@@ -12,6 +12,12 @@
 #define MAX_LINE_LENGTH         1024
 #define SYSTEM_CMD_BUFFER_SIZE  1024
 
+typedef union
+{
+    void *pHandle;
+    int   dPID;
+} SProcess;
+
 /******************************************************************************
  * HEADER FUNCTION DECLARATIONS
  ******************************************************************************/
@@ -98,13 +104,22 @@ AmberLauncher_PrintDefaultSystemInformation(void);
  * 
  * @param       sCommand Launch command.
  * @param       sWorkingDirectory Child process directory; launcher cwd is unchanged.
+ * @param       pProcess Receives the process handle or PID.
  * @return      int Nonzero on success.
  */
 extern CAPI int
 AmberLauncher_ProcessLaunch(
     const char *sCommand,
-    const char *sWorkingDirectory
+    const char *sWorkingDirectory,
+    SProcess *pProcess
 );
+
+/* Returns 0 while running, 1 when exited, or -1 on failure. */
+extern CAPI int
+AmberLauncher_ProcessPoll(SProcess *pProcess, unsigned long *pExitCode);
+
+extern CAPI void
+AmberLauncher_ProcessClose(SProcess *pProcess);
 
 extern CAPI int
 AmberLauncher_SetRegistryKey(const char* sValueName, uint32 dValueData);

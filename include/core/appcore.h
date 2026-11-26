@@ -2,6 +2,7 @@
 #define __AMBER_LAUNCHER_APPCORE_H_
 
 #include <core/common.h>
+#include <core/opsys.h>
 
 /******************************************************************************
  * FORWARD DECLARATION
@@ -15,6 +16,14 @@
   ******************************************************************************/
 
 typedef struct AppCore AppCore;
+typedef struct SGameLaunch
+{
+    SProcess            tProcess;
+    double              fDeadline; /* -1 before first poll, 0 after startup check. */
+    CBOOL               bCloseOnLaunch;
+    struct SGameLaunch *pNext;
+} SGameLaunch;
+
 typedef SVarKeyBundle (*UICallback)(
   AppCore *pAppCore,
   uint32 ID,
@@ -31,6 +40,7 @@ struct AppCore
     UICallback cbUIEvent;
     void (*cbLog)(AppCore *pAppCore, const char *sMessage);
     char *sLaunchCmd;
+    SGameLaunch *pGameLaunches;
     unsigned int dActiveGameID;
     CBOOL bChangingGame;
 };

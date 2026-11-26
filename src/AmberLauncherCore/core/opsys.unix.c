@@ -160,11 +160,10 @@ AmberLauncher_PrintDefaultSystemInformation(void)
 }
 
 CAPI int
-AmberLauncher_ProcessLaunch(const char *sCommand, const char *sWorkingDirectory)
+AmberLauncher_ProcessLaunch(const char *sCommand, const char *sWorkingDirectory, SProcess *pProcess)
 {
     char *pArguments[] = {"sh", "-c", (char *)sCommand, NULL};
     posix_spawn_file_actions_t tActions;
-    pid_t dPID;
     int   dError;
 
     dError = posix_spawn_file_actions_init(&tActions);
@@ -176,7 +175,12 @@ AmberLauncher_ProcessLaunch(const char *sCommand, const char *sWorkingDirectory)
         }
         if (dError == 0)
         {
+            pid_t dPID;
             dError = posix_spawn(&dPID, "/bin/sh", &tActions, NULL, pArguments, environ);
+            if (dError == 0)
+            {
+                pProcess->dPID = (int)dPID;
+            }
         }
         posix_spawn_file_actions_destroy(&tActions);
     }
@@ -185,6 +189,31 @@ AmberLauncher_ProcessLaunch(const char *sCommand, const char *sWorkingDirectory)
         fprintf(stderr, "Failed to start %s: %s\n", sCommand, strerror(dError));
     }
     return dError == 0;
+}
+
+CAPI int
+AmberLauncher_ProcessPoll(SProcess *pProcess, unsigned long *pExitCode)
+{
+    int dStatus;
+    pid_t dResult = waitpid((pid_t)pProcess->dPID, &dStatus, WNOHANG);
+
+    if (dResult == 0 || (dResult == -1 && errno == EINTR))
+    {
+        return 0;
+    }
+    if (dResult == -1)
+    {
+        return -1;
+    }
+    *pExitCode = WIFEXITED(dStatus) ? (unsigned long)WEXITSTATUS(dStatus) :
+        (unsigned long)(128 + WTERMSIG(dStatus));
+    return 1;
+}
+
+CAPI void
+AmberLauncher_ProcessClose(SProcess *pProcess)
+{
+    UNUSED(pProcess);
 }
 
 

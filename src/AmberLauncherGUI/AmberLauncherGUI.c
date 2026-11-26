@@ -3665,6 +3665,10 @@ GUIThread_SchedulePanelSet(AppGUI *pApp, EPanelType eType, FPanelFlags dFlags)
 static void
 _Nappgui_Update(AppGUI *pApp, const real64_t prtime, const real64_t crtime)
 {
+    if (AmberLauncher_PollGameLaunches(pApp->pAppCore, crtime) && !pApp->bExitRequested)
+    {
+        _ProcessUIEvent(pApp->pAppCore, UIEVENT_EXITAPP, NULL, 0);
+    }
     if (!pApp->bExitRequested && pApp->pOperation == NULL)
     {
         if (pApp->bPanelPending)
@@ -3680,7 +3684,6 @@ _Nappgui_Update(AppGUI *pApp, const real64_t prtime, const real64_t crtime)
         }
     }
     unref(prtime);
-    unref(crtime);
 }
 
 /******************************************************************************

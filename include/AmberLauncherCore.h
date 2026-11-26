@@ -41,6 +41,9 @@ AmberLauncher_ConfigureStart(struct AppCore* pApp);
 extern CAPI void
 AmberLauncher_Play(struct AppCore* pApp);
 
+extern CAPI CBOOL
+AmberLauncher_PollGameLaunches(struct AppCore *pApp, double fTime);
+
 extern CAPI void
 AmberLauncher_Update(struct AppCore* pApp, CBOOL bIsPostUpdate);
 

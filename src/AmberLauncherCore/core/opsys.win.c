@@ -162,10 +162,11 @@ AmberLauncher_PrintDefaultSystemInformation(void)
 }
 
 CAPI int
-AmberLauncher_ProcessLaunch(const char *sCommand, const char *sWorkingDirectory)
+AmberLauncher_ProcessLaunch(const char *sCommand, const char *sWorkingDirectory, SProcess *pProcess)
 {
     STARTUPINFOA si;
     PROCESS_INFORMATION pi;
+    DWORD dError;
     char *cmdLine = (char *)malloc(strlen(sCommand) + 1);
 
     if (cmdLine == NULL)
@@ -189,13 +190,38 @@ AmberLauncher_ProcessLaunch(const char *sCommand, const char *sWorkingDirectory)
     {
         free(cmdLine);
         CloseHandle(pi.hThread);
-        CloseHandle(pi.hProcess);
+        pProcess->pHandle = pi.hProcess;
         return 1;
     }
 
+    dError = GetLastError();
     free(cmdLine);
-    fprintf(stderr, "CreateProcess failed (%d): %s\n", GetLastError(), sCommand);
+    fprintf(stderr, "CreateProcess failed (%lu): %s\n", (unsigned long)dError, sCommand);
     return 0;
+}
+
+CAPI int
+AmberLauncher_ProcessPoll(SProcess *pProcess, unsigned long *pExitCode)
+{
+    DWORD dResult = WaitForSingleObject(pProcess->pHandle, 0);
+    DWORD dExitCode;
+
+    if (dResult == WAIT_TIMEOUT)
+    {
+        return 0;
+    }
+    if (dResult != WAIT_OBJECT_0 || !GetExitCodeProcess(pProcess->pHandle, &dExitCode))
+    {
+        return -1;
+    }
+    *pExitCode = dExitCode;
+    return 1;
+}
+
+CAPI void
+AmberLauncher_ProcessClose(SProcess *pProcess)
+{
+    CloseHandle(pProcess->pHandle);
 }
 
 CAPI int

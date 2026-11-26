@@ -226,13 +226,8 @@ function OnPlay()
     if OS_NAME ~= "Windows" and not FS.IsFileExecutable(executable) then
         os.execute("chmod +x "..quoted.." 2>/dev/null")
     end
-    local launched = AL.LaunchGame(command, GAME_DESTINATION_PATH)
-    if not launched then
+    if not AL.LaunchGame(command, GAME_DESTINATION_PATH, closeOnLaunch > 0) then
         AL_print("Failed to start game.")
-        return
-    end
-    if closeOnLaunch > 0 then
-        AL.UICall(UIEVENT.EXITAPP)
     end
 end
 

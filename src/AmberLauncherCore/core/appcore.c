@@ -38,6 +38,7 @@ AppCore_init(AppCore *pAppCore)
         pAppCore->pLuaState            = SLuaState_new();
         pAppCore->pOnUserEventNotifier = SSubject_new();
         pAppCore->sLaunchCmd           = NULL;
+        pAppCore->pGameLaunches        = NULL;
         pAppCore->dActiveGameID        = 0;
         pAppCore->bChangingGame        = CFALSE;
         pAppCore->pOwner               = NULL;
@@ -70,6 +71,13 @@ AppCore_free(AppCore** pAppCore)
     SSubject_delete(&(*pAppCore)->pOnUserEventNotifier);
 
     free((*pAppCore)->sLaunchCmd);
+    while ((*pAppCore)->pGameLaunches != NULL)
+    {
+        SGameLaunch *pLaunch = (*pAppCore)->pGameLaunches;
+        (*pAppCore)->pGameLaunches = pLaunch->pNext;
+        AmberLauncher_ProcessClose(&pLaunch->tProcess);
+        free(pLaunch);
+    }
 
     free(*pAppCore);
     *pAppCore = NULL;

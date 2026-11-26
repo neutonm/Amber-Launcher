@@ -545,9 +545,26 @@ _LUA_SetLaunchCommand(lua_State* L)
 static int
 _LUA_LaunchGame(lua_State *L)
 {
-    const char  *sCommand    = luaL_checkstring(L, 1);
-    const char  *sDirectory  = luaL_checkstring(L, 2);
-    lua_pushboolean(L, AmberLauncher_ProcessLaunch(sCommand, sDirectory) != 0);
+    const char  *sCommand   = luaL_checkstring(L, 1);
+    const char  *sDirectory = luaL_checkstring(L, 2);
+    AppCore     *pAppCore   = AmberLauncher_LuaAppCore(L);
+    SGameLaunch *pLaunch    = calloc(1, sizeof(*pLaunch));
+
+    if (pLaunch == NULL)
+    {
+        return luaL_error(L, "Failed to allocate game launch");
+    }
+    pLaunch->bCloseOnLaunch = lua_toboolean(L, 3) ? CTRUE : CFALSE;
+    pLaunch->fDeadline      = -1;
+    if (!AmberLauncher_ProcessLaunch(sCommand, sDirectory, &pLaunch->tProcess))
+    {
+        free(pLaunch);
+        lua_pushboolean(L, 0);
+        return 1;
+    }
+    pLaunch->pNext          = pAppCore->pGameLaunches;
+    pAppCore->pGameLaunches = pLaunch;
+    lua_pushboolean(L, 1);
     return 1;
 }
 
@@ -959,6 +976,52 @@ AmberLauncher_Play(AppCore* pAppCore)
         ELuaFunctionEventTypeStrings[SLUA_EVENT_PLAY]
     );
     SLuaState_CallReferencedFunction(pAppCore->pLuaState, SLUA_FUNC_PLAY,NULL);
+}
+
+CAPI CBOOL
+AmberLauncher_PollGameLaunches(AppCore *pAppCore, double fTime)
+{
+    SGameLaunch **ppLaunch = &pAppCore->pGameLaunches;
+    CBOOL        bClose   = CFALSE;
+
+    while (*ppLaunch != NULL)
+    {
+        SGameLaunch  *pLaunch   = *ppLaunch;
+        unsigned long dExitCode = 0;
+        int           dState    = AmberLauncher_ProcessPoll(&pLaunch->tProcess, &dExitCode);
+
+        if (pLaunch->fDeadline < 0)
+        {
+            pLaunch->fDeadline = fTime + 2;
+        }
+        if (pLaunch->fDeadline > 0 && (dState != 0 || fTime >= pLaunch->fDeadline))
+        {
+            if (dState < 0)
+            {
+                AmberLauncher_Log(pAppCore, "Failed to monitor game startup.\n");
+            }
+            else if (dState > 0 && dExitCode != 0)
+            {
+                AmberLauncher_Log(pAppCore, "Game launch failed (exit code %lu).\n", dExitCode);
+            }
+            else if (pLaunch->bCloseOnLaunch)
+            {
+                bClose = CTRUE;
+            }
+            pLaunch->fDeadline = 0;
+        }
+        if (dState != 0)
+        {
+            *ppLaunch = pLaunch->pNext;
+            AmberLauncher_ProcessClose(&pLaunch->tProcess);
+            free(pLaunch);
+        }
+        else
+        {
+            ppLaunch = &pLaunch->pNext;
+        }
+    }
+    return bClose;
 }
 
 CAPI void
