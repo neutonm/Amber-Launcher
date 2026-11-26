@@ -4,20 +4,21 @@
 local _Options      = {}
 local _OptionsByID  = {}
 local _Generation   = 0
+local _NextLineID   = 0
 
 -- Readers run when the modal opens.
 function AL_RegisterOption(option)
 
     assert(type(option) == "table", "Option definition must be a table")
-    for _, field in ipairs({"id", "section", "title"}) do
+    for _, field in ipairs(option.type == UIWIDGET.LINE and {"id", "section"} or {"id", "section", "title"}) do
         assert(type(option[field]) == "string" and option[field] ~= "",
             "Option field '"..field.."' must be a non-empty string")
     end
     assert(option.id ~= "status", "Option ID 'status' is reserved by the GUI")
     assert(type(option.type) == "number" and option.type > UIWIDGET.NULL and
         option.type < UIWIDGET.MAX and option.type % 1 == 0, "Invalid option widget type")
-    assert(type(option.read) == "function", "Option read must be a function")
-    assert(type(option.callback) == "function", "Option callback must be a function")
+    assert(option.type == UIWIDGET.LINE or type(option.read) == "function", "Option read must be a function")
+    assert(option.type == UIWIDGET.LINE or type(option.callback) == "function", "Option callback must be a function")
     assert(option.optTitle == nil or type(option.optTitle) == "table" or
         type(option.optTitle) == "function", "Option optTitle must be a table or function")
 
@@ -45,6 +46,16 @@ function AL_RegisterOption(option)
     end
     _OptionsByID[entry.id] = entry
     return entry.id
+end
+
+function AL_RegisterOptionLine(section)
+
+    local id
+    repeat
+        _NextLineID = _NextLineID + 1
+        id = "_line_".._NextLineID
+    until not _OptionsByID[id]
+    return AL_RegisterOption({id = id, section = section or "General", type = UIWIDGET.LINE})
 end
 
 function AL_UnregisterOption(id)
@@ -161,4 +172,5 @@ function events.InitLauncher()
             context:Set("launcher", "Settings", "CloseOnLaunch", option.value)
         end
     })
+    AL_RegisterOptionLine()
 end

@@ -123,6 +123,7 @@ local function _WidgetValue(option, value)
 end
 
 local function _RuntimeValue(option, value)
+    if option.type == UIWIDGET.LINE then return nil end
     if option.type == UIWIDGET.CHECKBOX then return value == 1 end
     if option.type == UIWIDGET.EDIT then return value end
     local choices = option.values or option.optTitle
@@ -141,6 +142,7 @@ local function _Options(mod, overrides, saved)
     for _, option in ipairs(mod.options or {}) do
         local value = overrides and overrides[option.id]
         if value == nil then value = saved[option.id] end
+        if option.type == UIWIDGET.LINE then value = nil end
         local widget = _WidgetValue(option, value)
         if widget == nil then widget = _WidgetValue(option, option.default) end
         assert(AL_ValidateOptionValue(option, widget, option.optTitle), "Invalid mod option: "..tostring(option.id))

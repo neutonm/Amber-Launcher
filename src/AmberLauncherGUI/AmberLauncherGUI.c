@@ -1360,6 +1360,10 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
                     pElem->sOptTitle[pElem->dNumOfOptions++] = str_c(SVAR_GET_CONSTCHAR(*pLabel));
                 }
             }
+            if (pElem->eType == UI_WIDGET_LINE)
+            {
+                continue;
+            }
             if (pElem->eType == UI_WIDGET_EDIT)
             {
                 if (!SVAR_IS_CONSTCHAR(*pDefault))
@@ -1407,6 +1411,10 @@ _Options_Values(const GUIOptions *pOptions)
     {
         const GUIOptElement *pElem = &pOptions->tElements[i];
         SVar tValue;
+        if (pElem->eType == UI_WIDGET_LINE)
+        {
+            continue;
+        }
         if (pElem->eType == UI_WIDGET_EDIT)
         {
             _SVar_String(&tValue, tc(pElem->sOutputString));
@@ -1451,6 +1459,12 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions)
 
         if (pElem->eType == UI_WIDGET_NULL)
         {
+            continue;
+        }
+
+        if (pElem->eType == UI_WIDGET_LINE)
+        {
+            layout_line(pLayoutMain, line_horizontal(), 0, dRow++);
             continue;
         }
 
@@ -1593,6 +1607,7 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions)
                     dRow += 2;
                 }
                 break;
+            case UI_WIDGET_LINE:
             case UI_WIDGET_NULL:
             case UI_WIDGET_MAX:
             default:
@@ -2985,6 +3000,7 @@ Callback_OnButtonModalOptions(GUIOptions *pOptions, Event *e)
                             }
                         }
                         break;
+                    case UI_WIDGET_LINE:
                     case UI_WIDGET_NULL:
                     case UI_WIDGET_MAX:
                     default:

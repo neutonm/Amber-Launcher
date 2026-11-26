@@ -2,6 +2,7 @@
 
 function AL_ValidateOptionValue(option, value, choices)
 
+    if option.type == UIWIDGET.LINE then return value == nil or value == 0 end
     if option.type == UIWIDGET.EDIT then return type(value) == "string" end
     if type(value) ~= "number" or value % 1 ~= 0 then return false end
     local count = choices and #choices or 2
@@ -17,7 +18,7 @@ function AL_BuildOptions(options, context, read, scope)
     local sections, byName, displayed, ids = {}, {}, {}, {}
     for _, option in ipairs(options) do
         assert(type(option.id) == "string" and option.id ~= "" and not ids[option.id], "Invalid option ID")
-        assert(type(option.title) == "string", "Option title is required")
+        assert(option.type == UIWIDGET.LINE or type(option.title) == "string", "Option title is required")
         assert(type(option.type) == "number" and option.type % 1 == 0 and
             option.type > UIWIDGET.NULL and option.type < UIWIDGET.MAX, "Invalid option widget type")
         ids[option.id] = true
@@ -36,7 +37,8 @@ function AL_BuildOptions(options, context, read, scope)
                 end
             end
             local value = option.default
-            if read then value = read(option, context[option.id])
+            if option.type == UIWIDGET.LINE then value = 0
+            elseif read then value = read(option, context[option.id])
             elseif option.read then value = option.read(context) end
             assert(AL_ValidateOptionValue(option, value, choices), "Invalid default for "..option.id)
             local labels = choices and {}
@@ -44,7 +46,7 @@ function AL_BuildOptions(options, context, read, scope)
                 local key = type(option.optTitle) == "function" and "choice."..title or option.id..".choice."..i
                 labels[i] = AL_Text(scope, key, title)
             end
-            local widget = {id = option.id, title = AL_Text(scope, option.id..".title", option.title),
+            local widget = {id = option.id, title = option.type == UIWIDGET.LINE and "" or AL_Text(scope, option.id..".title", option.title),
                             type = option.type, optTitle = labels, default = value}
             local section = option.section or "General"
             local name = AL_Text(scope, "section."..section, AL_Text("launcher", "section."..section, section))

@@ -34,7 +34,8 @@ UIWIDGET = {
     POPUP               = 3,
     EDIT                = 4,
     LISTBOX             = 5,
-    MAX                 = 6
+    LINE                = 6,
+    MAX                 = 7
 }
 
 UISIDEBUTTON = {

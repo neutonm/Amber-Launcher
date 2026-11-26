@@ -36,6 +36,7 @@ typedef enum
     UI_WIDGET_POPUP,
     UI_WIDGET_EDIT,
     UI_WIDGET_LISTBOX,
+    UI_WIDGET_LINE,
     UI_WIDGET_MAX
 } EUIWidgetType;
 
