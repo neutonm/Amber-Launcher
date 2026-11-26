@@ -48,7 +48,7 @@ if(AL_USE_BUNDLED_NAPPGUI)
     FetchContent_Declare(
         nappgui_src
         GIT_REPOSITORY https://github.com/frang75/nappgui_src.git
-        GIT_TAG v1.5.2
+        GIT_TAG v1.6.3
     )
     FetchContent_Populate(nappgui_src)
 
