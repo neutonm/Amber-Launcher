@@ -277,6 +277,8 @@ typedef struct _AppGUI
     FPanelFlags         dPendingPanelFlags;
     bool_t              bPanelPending;
     bool_t              bCheckUpdates;
+    bool_t              bStartupCheckRunning;
+    unsigned int        dUpdateCheckGeneration;
     bool_t              bExitRequested;
 } AppGUI;
 

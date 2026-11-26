@@ -145,6 +145,17 @@ typedef struct
     String             *sOrigin;
 } InetUpdaterSession;
 
+typedef struct
+{
+    AppGUI             *pApp;
+    String             *sLauncherURL;
+    String             *sModURL;
+    int32_t             dLauncherVersion;
+    int32_t             dModVersion;
+    unsigned int        dGameID;
+    unsigned int        dGeneration;
+} GUIUpdateCheck;
+
 /******************************************************************************
  * STATIC DECLARATIONS
  ******************************************************************************/
@@ -299,14 +310,15 @@ _AutoUpdate_LoadManifest(AppGUI *pApp, InetUpdaterSession *pSession, const char 
 
 static void
 _AutoUpdate_CheckVersions(
-    AppGUI *pApp,
+    int32_t dLauncherVersion,
+    int32_t dModVersion,
     const InetUpdaterJSONData *pLauncher,
     const InetUpdaterJSONData *pMod,
     bool_t *bLauncherUpdate,
     bool_t *bModUpdate);
 
 static bool_t
-_AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession);
+_AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GUIUpdateCheck *pCheck);
 
 static bool_t
 _AutoUpdate_EnsureDirectory(const char *sPath);
@@ -329,7 +341,7 @@ static bool_t
 _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDownload);
 
 static bool_t
-_AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload);
+_AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUIUpdateCheck *pCheck);
 
 static void
 _Operation_DispatchUI(GUIOperation *pOperation, Event *e);
@@ -353,6 +365,21 @@ _Operation_UIRequest(GUIOperation *pOperation, EUIEventType eEvent,
 static SVarKeyBundle
 _ProcessUIEvent(AppCore *pAppCore, EUIEventType eEventType,
     const SVar *pUserData, const unsigned int dNumArgs);
+
+static void
+_UpdateCheck_Init(AppGUI *pApp, GUIUpdateCheck *pCheck);
+
+static void
+_UpdateCheck_Icon(AppGUI *pApp, bool_t bAvailable);
+
+static uint32_t
+_UpdateCheck_Main(GUIUpdateCheck *pCheck);
+
+static void
+_UpdateCheck_End(GUIUpdateCheck *pCheck, const uint32_t dResult);
+
+static void
+_UpdateCheck_Start(AppGUI *pApp);
 
 /******************************************************************************
  * STATIC CALLBACK DECLARATIONS
@@ -2632,18 +2659,14 @@ _AutoUpdate_LoadManifest(AppGUI *pApp, InetUpdaterSession *pSession, const char 
 
 static void
 _AutoUpdate_CheckVersions(
-    AppGUI *pApp,
+    int32_t dLauncherVersion,
+    int32_t dModVersion,
     const InetUpdaterJSONData *pLauncher,
     const InetUpdaterJSONData *pMod,
     bool_t *bLauncherUpdate,
     bool_t *bModUpdate)
 {
-    const SVar tLauncherVersion = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_LAUNCHER_VERSION);
-    const SVar tModVersion      = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_MOD_VERSION);
-
-    const int32_t dLauncherVersion = SVAR_IS_DOUBLE(tLauncherVersion) ? (int32_t)SVAR_GET_DOUBLE(tLauncherVersion) : 0;
-    const int32_t dModVersion      = SVAR_IS_DOUBLE(tModVersion) ? (int32_t)SVAR_GET_DOUBLE(tModVersion) : 0;
-    const int32_t dLauncherBuild   = str_to_i32(BUILD_NUMBER, 10, NULL);
+    const int32_t dLauncherBuild = str_to_i32(BUILD_NUMBER, 10, NULL);
 
     *bLauncherUpdate = dLauncherVersion < pLauncher->launcher->version ||
         (dLauncherVersion == pLauncher->launcher->version && dLauncherBuild < pLauncher->launcher->build);
@@ -2651,7 +2674,7 @@ _AutoUpdate_CheckVersions(
 }
 
 static bool_t
-_AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession)
+_AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GUIUpdateCheck *pCheck)
 {
     bool_t              bUpdateRequired = FALSE;
     bool_t              bLauncherUpdate = FALSE;
@@ -2659,31 +2682,24 @@ _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession)
     InetUpdaterJSONData *pJsonLauncher   = NULL;
     InetUpdaterJSONData *pJsonMod        = NULL;
 
-    const SVar tLuaLauncherVersion     = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_LAUNCHER_VERSION);
-    const SVar tLuaModVersion          = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_MOD_VERSION);
-    const SVar tLuaLauncherManifestURL = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_URL_UPDATER_LAUNCHER_MANIFEST);
-    const SVar tLuaModManifestURL      = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_URL_UPDATER_MOD_MANIFEST);
-    const int32_t dLauncherBuild       = str_to_i32(BUILD_NUMBER, 10, NULL);
-    const int32_t dLauncherVersion     = SVAR_IS_DOUBLE(tLuaLauncherVersion) ? (int32_t)SVAR_GET_DOUBLE(tLuaLauncherVersion) : 0;
-    const int32_t dModVersion          = SVAR_IS_DOUBLE(tLuaModVersion) ? (int32_t)SVAR_GET_DOUBLE(tLuaModVersion) : 0;
+    const int32_t dLauncherBuild   = str_to_i32(BUILD_NUMBER, 10, NULL);
+    const int32_t dLauncherVersion = pCheck->dLauncherVersion;
+    const int32_t dModVersion      = pCheck->dModVersion;
 
-    pJsonLauncher = _AutoUpdate_LoadManifest(pApp, pSession,
-        SVAR_IS_CONSTCHAR(tLuaLauncherManifestURL) ?
-            SVAR_GET_CONSTCHAR(tLuaLauncherManifestURL) : _sDefaultUpdaterLauncherManifestURL);
+    pJsonLauncher = _AutoUpdate_LoadManifest(pApp, pSession, tc(pCheck->sLauncherURL));
     if (pJsonLauncher == NULL)
     {
         return FALSE;
     }
 
-    pJsonMod = _AutoUpdate_LoadManifest(pApp, pSession,
-        SVAR_IS_CONSTCHAR(tLuaModManifestURL) ? SVAR_GET_CONSTCHAR(tLuaModManifestURL) : NULL);
+    pJsonMod = _AutoUpdate_LoadManifest(pApp, pSession, tc(pCheck->sModURL));
     if (pJsonMod == NULL)
     {
         _al_printf(pApp,
             "[Updater] Warning: mod manifest unavailable. Checking launcher updates only.\n");
     }
 
-    _AutoUpdate_CheckVersions(pApp, pJsonLauncher, pJsonMod, &bLauncherUpdate, &bModUpdate);
+    _AutoUpdate_CheckVersions(dLauncherVersion, dModVersion, pJsonLauncher, pJsonMod, &bLauncherUpdate, &bModUpdate);
     bUpdateRequired = bLauncherUpdate || bModUpdate;
 
     _al_printf(pApp, "[Updater] Update required: %s\n", bUpdateRequired ? "true" : "false");
@@ -2855,6 +2871,9 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     bool_t              bLauncherUpdate = FALSE;
     bool_t              bModUpdate      = FALSE;
 
+    const SVar tLauncherVersion = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_LAUNCHER_VERSION);
+    const SVar tModVersion      = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_MOD_VERSION);
+
     const SVar tLuaLauncherManifestURL = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_URL_UPDATER_LAUNCHER_MANIFEST);
     const SVar tLuaModManifestURL      = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_URL_UPDATER_MOD_MANIFEST);
 
@@ -2886,7 +2905,10 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
             "[Updater] Warning: mod manifest unavailable. Updating launcher only; mod update skipped.\n");
     }
 
-    _AutoUpdate_CheckVersions(pApp, pJsonLauncher, pJsonMod, &bLauncherUpdate, &bModUpdate);
+    _AutoUpdate_CheckVersions(
+        SVAR_IS_DOUBLE(tLauncherVersion) ? (int32_t)SVAR_GET_DOUBLE(tLauncherVersion) : 0,
+        SVAR_IS_DOUBLE(tModVersion) ? (int32_t)SVAR_GET_DOUBLE(tModVersion) : 0,
+        pJsonLauncher, pJsonMod, &bLauncherUpdate, &bModUpdate);
     if (!bLauncherUpdate && !bModUpdate)
     {
         json_destroy(&pJsonLauncher, InetUpdaterJSONData);
@@ -2943,11 +2965,23 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
 }
 
 static bool_t
-_AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload)
+_AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUIUpdateCheck *pCheck)
 {
     InetUpdaterSession tSession = {NULL, NULL};
-    bool_t             bSuccess = _AutoUpdate_CheckForUpdates(pApp, &tSession);
+    GUIUpdateCheck     tCheck;
+    bool_t             bSuccess;
 
+    if (pCheck == NULL)
+    {
+        _UpdateCheck_Init(pApp, &tCheck);
+        pCheck = &tCheck;
+    }
+    bSuccess = _AutoUpdate_CheckForUpdates(pApp, &tSession, pCheck);
+    if (pCheck == &tCheck)
+    {
+        str_destroy(&tCheck.sLauncherURL);
+        str_destroy(&tCheck.sModURL);
+    }
     if (bSuccess && bDownload)
     {
         bSuccess = _AutoUpdate_Update(pApp, &tSession, bForceDownload);
@@ -2963,13 +2997,13 @@ _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload)
 bool_t
 AutoUpdate_CheckForUpdates(AppGUI *pApp)
 {
-    return _AutoUpdate_Run(pApp, FALSE, FALSE);
+    return _AutoUpdate_Run(pApp, FALSE, FALSE, NULL);
 }
 
 bool_t
 AutoUpdate_Update(AppGUI *pApp, bool_t bForceDownload)
 {
-    return _AutoUpdate_Run(pApp, TRUE, bForceDownload);
+    return _AutoUpdate_Run(pApp, TRUE, bForceDownload, NULL);
 }
 
 void
@@ -3345,6 +3379,78 @@ Callback_OnDrawLocalisation(AppGUI *pApp, Event *e)
 
 
 static void
+_UpdateCheck_Init(AppGUI *pApp, GUIUpdateCheck *pCheck)
+{
+    const SVar tLauncherURL     = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_URL_UPDATER_LAUNCHER_MANIFEST);
+    const SVar tModURL          = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_URL_UPDATER_MOD_MANIFEST);
+    const SVar tLauncherVersion = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_LAUNCHER_VERSION);
+    const SVar tModVersion      = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_MOD_VERSION);
+
+    pCheck->pApp             = pApp;
+    pCheck->sLauncherURL     = str_c(SVAR_IS_CONSTCHAR(tLauncherURL) ? SVAR_GET_CONSTCHAR(tLauncherURL) : _sDefaultUpdaterLauncherManifestURL);
+    pCheck->sModURL          = str_c(SVAR_IS_CONSTCHAR(tModURL) ? SVAR_GET_CONSTCHAR(tModURL) : "");
+    pCheck->dLauncherVersion = SVAR_IS_DOUBLE(tLauncherVersion) ? (int32_t)SVAR_GET_DOUBLE(tLauncherVersion) : 0;
+    pCheck->dModVersion      = SVAR_IS_DOUBLE(tModVersion) ? (int32_t)SVAR_GET_DOUBLE(tModVersion) : 0;
+    pCheck->dGameID          = pApp->pAppCore->dActiveGameID;
+    pCheck->dGeneration      = pApp->dUpdateCheckGeneration;
+}
+
+static void
+_UpdateCheck_Icon(AppGUI *pApp, bool_t bAvailable)
+{
+    const Image *pIcon;
+    if (gui_dark_mode())
+    {
+        pIcon = bAvailable ? (const Image*)ICO_UPDATE_AVAILABLE_DARK_PNG : (const Image*)ICO_UPDATE_DARK_PNG;
+    }
+    else
+    {
+        pIcon = bAvailable ? (const Image*)ICO_UPDATE_AVAILABLE_PNG : (const Image*)ICO_UPDATE_PNG;
+    }
+    button_image(pApp->pWidgets->pUpdateButton, pIcon);
+}
+
+static uint32_t
+_UpdateCheck_Main(GUIUpdateCheck *pCheck)
+{
+    /* The background check uses only copied data and console logging. */
+    return _AutoUpdate_Run(NULL, FALSE, FALSE, pCheck) ? 1 : 0;
+}
+
+static void
+_UpdateCheck_End(GUIUpdateCheck *pCheck, const uint32_t dResult)
+{
+    AppGUI *pApp = pCheck->pApp;
+
+    pApp->bStartupCheckRunning = FALSE;
+    if (!pApp->bExitRequested && pApp->pOperation == NULL &&
+        pApp->pAppCore->dActiveGameID == pCheck->dGameID && pApp->dUpdateCheckGeneration == pCheck->dGeneration)
+    {
+        const SVar tVersion = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_MOD_VERSION);
+        if (SVAR_IS_DOUBLE(tVersion) && (int32_t)SVAR_GET_DOUBLE(tVersion) == pCheck->dModVersion)
+        {
+            _UpdateCheck_Icon(pApp, dResult != 0);
+        }
+    }
+    str_destroy(&pCheck->sLauncherURL);
+    str_destroy(&pCheck->sModURL);
+    heap_delete(&pCheck, GUIUpdateCheck);
+    if (pApp->bExitRequested && pApp->pOperation == NULL)
+    {
+        osapp_finish();
+    }
+}
+
+static void
+_UpdateCheck_Start(AppGUI *pApp)
+{
+    GUIUpdateCheck *pCheck = heap_new0(GUIUpdateCheck);
+    _UpdateCheck_Init(pApp, pCheck);
+    pApp->bStartupCheckRunning = TRUE;
+    osapp_task(pCheck, .04f, _UpdateCheck_Main, NULL, _UpdateCheck_End, GUIUpdateCheck);
+}
+
+static void
 _Operation_DispatchUI(GUIOperation *pOperation, Event *e)
 {
     AppGUI *pApp = pOperation->pApp;
@@ -3452,16 +3558,7 @@ _Operation_End(GUIOperation *pOperation, const uint32_t dResult)
     pApp->pOperation = NULL;
     if (pOperation->eType == GUIOP_CHECK_UPDATES)
     {
-        const Image *pIcon;
-        if (gui_dark_mode())
-        {
-            pIcon = dResult ? (const Image*)ICO_UPDATE_AVAILABLE_DARK_PNG : (const Image*)ICO_UPDATE_DARK_PNG;
-        }
-        else
-        {
-            pIcon = dResult ? (const Image*)ICO_UPDATE_AVAILABLE_PNG : (const Image*)ICO_UPDATE_PNG;
-        }
-        button_image(pApp->pWidgets->pUpdateButton, pIcon);
+        _UpdateCheck_Icon(pApp, dResult != 0);
     }
     else if (pOperation->eType == GUIOP_UPDATE && (dResult != 0 || pApp->bExitRequested))
     {
@@ -3470,7 +3567,7 @@ _Operation_End(GUIOperation *pOperation, const uint32_t dResult)
     }
     bmutex_close(&pOperation->pMutex);
     heap_delete(&pOperation, GUIOperation);
-    if (pApp->bExitRequested)
+    if (pApp->bExitRequested && !pApp->bStartupCheckRunning)
     {
         osapp_finish();
     }
@@ -3484,6 +3581,10 @@ _Operation_Start(AppGUI *pApp, EGUIOperation eType)
     if (pApp->pOperation != NULL || pApp->bExitRequested)
     {
         return FALSE;
+    }
+    if (eType == GUIOP_CHECK_UPDATES || eType == GUIOP_UPDATE)
+    {
+        ++pApp->dUpdateCheckGeneration;
     }
     pOperation            = heap_new0(GUIOperation);
     pOperation->pApp      = pApp;
@@ -3575,7 +3676,7 @@ _Nappgui_Update(AppGUI *pApp, const real64_t prtime, const real64_t crtime)
         if (pApp->bCheckUpdates && pApp->pWindows->pWindowModal == NULL)
         {
             pApp->bCheckUpdates = FALSE;
-            _Operation_Start(pApp, GUIOP_CHECK_UPDATES);
+            _UpdateCheck_Start(pApp);
         }
     }
     unref(prtime);
@@ -3611,6 +3712,10 @@ _al_printf(AppGUI *pApp, const char* fmt, ...)
     va_end(args);
 
     bstd_printf("%s", buffer);
+    if (pApp == NULL)
+    {
+        return;
+    }
 
     if (bthread_current_id() != pApp->dGUIThreadID)
     {
@@ -4143,6 +4248,13 @@ _Callback_OnCloseMainWindow(AppGUI *pApp, Event *e)
         case ekGUI_CLOSE_DEACT:
         default:
             pApp->bExitRequested = TRUE;
+            if (pApp->bStartupCheckRunning)
+            {
+                bool_t *pResult = event_result(e, bool_t);
+                *pResult = FALSE;
+                window_hide(pApp->pWindows->pWindow);
+                return;
+            }
             osapp_finish();
             break;
     }
@@ -4389,9 +4501,13 @@ _ProcessUIEvent(
         case UIEVENT_EXITAPP:
             {
                 pApp->bExitRequested = TRUE;
-                if (pApp->pOperation == NULL)
+                if (pApp->pOperation == NULL && !pApp->bStartupCheckRunning)
                 {
                     osapp_finish();
+                }
+                else if (pApp->bStartupCheckRunning)
+                {
+                    window_hide(pApp->pWindows->pWindow);
                 }
             }
             break;
