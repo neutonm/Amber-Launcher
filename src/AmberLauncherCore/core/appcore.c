@@ -39,6 +39,8 @@ AppCore_init(AppCore *pAppCore)
         pAppCore->pOnUserEventNotifier = SSubject_new();
         pAppCore->sLaunchCmd           = NULL;
         pAppCore->pGameLaunches        = NULL;
+        pAppCore->bLaunchError         = CFALSE;
+        pAppCore->dLaunchExitCode       = 0;
         pAppCore->dActiveGameID        = 0;
         pAppCore->bChangingGame        = CFALSE;
         pAppCore->pOwner               = NULL;

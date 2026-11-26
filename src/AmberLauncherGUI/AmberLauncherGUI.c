@@ -170,6 +170,9 @@ typedef struct
 static void
 _al_printf(AppGUI *pApp, const char* fmt, ...);
 
+static Panel*
+_Panel_GetLaunchError(AppGUI *pApp);
+
 /**
  * @relatedalso Window
  * @brief       Centers window on screen
@@ -794,6 +797,43 @@ Panel_GetModalMessage(AppGUI* pApp)
     unref(pApp);
 
     return pPanelMain;
+}
+
+static Panel*
+_Panel_GetLaunchError(AppGUI *pApp)
+{
+    Panel    *pPanel  = panel_create();
+    Layout   *pLayout = layout_create(1, 3);
+    Label    *pIntro  = label_create();
+    TextView *pReason = textview_create();
+    Button   *pOK     = button_push();
+
+    label_text(pIntro, TXT_ERROR_LAUNCH_INTRO);
+    label_multiline(pIntro, TRUE);
+    textview_size(pReason, s2df(464, 176));
+    textview_wrap(pReason, TRUE);
+    textview_editable(pReason, FALSE);
+    textview_scroll_visible(pReason, FALSE, TRUE);
+    textview_writef(pReason, tc(pApp->pWidgets->pString));
+    button_text(pOK, TXT_BTN_OK);
+    button_width(pOK, 96.f);
+    button_tag(pOK, MODAL_ACCEPT);
+    button_OnClick(pOK, listener(pApp, Callback_OnButtonModalMessage, AppGUI));
+
+    layout_label(pLayout, pIntro, 0, 0);
+    layout_textview(pLayout, pReason, 0, 1);
+    layout_button(pLayout, pOK, 0, 2);
+    layout_margin(pLayout, 16.f);
+    layout_hsize(pLayout, 0, 480.f);
+    layout_vsize(pLayout, 1, 192.f);
+    layout_vexpand(pLayout, 1);
+    layout_vmargin(pLayout, 0, 12.f);
+    layout_vmargin(pLayout, 1, 12.f);
+    cell_padding(layout_cell(pLayout, 0, 1), 8.f);
+    layout_halign(pLayout, 0, 2, ekRIGHT);
+    layout_valign(pLayout, 0, 2, ekBOTTOM);
+    panel_layout(pPanel, pLayout);
+    return pPanel;
 }
 
 Panel*
@@ -3665,12 +3705,22 @@ GUIThread_SchedulePanelSet(AppGUI *pApp, EPanelType eType, FPanelFlags dFlags)
 static void
 _Nappgui_Update(AppGUI *pApp, const real64_t prtime, const real64_t crtime)
 {
-    if (AmberLauncher_PollGameLaunches(pApp->pAppCore, crtime) && !pApp->bExitRequested)
+    if (AmberLauncher_PollGameLaunches(pApp->pAppCore, crtime) &&
+        !pApp->bExitRequested && !pApp->pAppCore->bLaunchError)
     {
         _ProcessUIEvent(pApp->pAppCore, UIEVENT_EXITAPP, NULL, 0);
     }
     if (!pApp->bExitRequested && pApp->pOperation == NULL)
     {
+        if (pApp->pAppCore->bLaunchError && pApp->pWindows->pWindowModal == NULL)
+        {
+            unsigned long dExitCode = pApp->pAppCore->dLaunchExitCode;
+            str_destopt(&pApp->pWidgets->pString);
+            pApp->pWidgets->pString = dExitCode ?
+                str_printf(gui_text(TXT_ERROR_LAUNCH_EXIT), dExitCode) : str_c(gui_text(TXT_ERROR_LAUNCH));
+            _Nappgui_ShowModal(pApp, _Panel_GetLaunchError(pApp), TXT_TITLE_ERROR);
+            pApp->pAppCore->bLaunchError = CFALSE;
+        }
         if (pApp->bPanelPending)
         {
             EPanelType ePanel = pApp->ePendingPanel;

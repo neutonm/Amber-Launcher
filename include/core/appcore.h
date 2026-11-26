@@ -41,6 +41,8 @@ struct AppCore
     void (*cbLog)(AppCore *pAppCore, const char *sMessage);
     char *sLaunchCmd;
     SGameLaunch *pGameLaunches;
+    CBOOL bLaunchError;
+    unsigned long dLaunchExitCode;
     unsigned int dActiveGameID;
     CBOOL bChangingGame;
 };

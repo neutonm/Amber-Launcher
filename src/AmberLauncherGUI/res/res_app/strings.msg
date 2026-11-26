@@ -3,6 +3,7 @@ TXT_TITLE_DEBUG         Debug Console
 TXT_TITLE_LAUNCHER      Amber Island Launcher
 TXT_TITLE_GAMENOTFOUND  Game not found!
 TXT_TITLE_MESSAGE       Message
+TXT_TITLE_ERROR         Error
 TXT_TITLE_QUESTION      Question
 TXT_TITLE_TWEAKER       Tweaker
 TXT_TITLE_LOCALISATION  Localisation
@@ -10,6 +11,10 @@ TXT_TITLE_OPTIONS       Options
 TXT_TITLE_MODS          Mod Manager
 TXT_TITLE_TOOLS         Tools
 TXT_TITLE_UPDATER       Update
+
+TXT_ERROR_LAUNCH        Failed to start the game. Check your launch command and game installation.
+TXT_ERROR_LAUNCH_INTRO  An error occurred while trying to launch the game.
+TXT_ERROR_LAUNCH_EXIT   Game launch failed (exit code %lu). Check your launch command and game installation.
 
 /* Buttons */
 TXT_BTN_YES             Yes

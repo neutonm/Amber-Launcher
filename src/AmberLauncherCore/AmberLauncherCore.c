@@ -558,6 +558,8 @@ _LUA_LaunchGame(lua_State *L)
     pLaunch->fDeadline      = -1;
     if (!AmberLauncher_ProcessLaunch(sCommand, sDirectory, &pLaunch->tProcess))
     {
+        pAppCore->bLaunchError    = CTRUE;
+        pAppCore->dLaunchExitCode = 0;
         free(pLaunch);
         lua_pushboolean(L, 0);
         return 1;
@@ -996,13 +998,18 @@ AmberLauncher_PollGameLaunches(AppCore *pAppCore, double fTime)
         }
         if (pLaunch->fDeadline > 0 && (dState != 0 || fTime >= pLaunch->fDeadline))
         {
-            if (dState < 0)
+            if (dState < 0 || dExitCode != 0)
             {
-                AmberLauncher_Log(pAppCore, "Failed to monitor game startup.\n");
-            }
-            else if (dState > 0 && dExitCode != 0)
-            {
-                AmberLauncher_Log(pAppCore, "Game launch failed (exit code %lu).\n", dExitCode);
+                pAppCore->bLaunchError    = CTRUE;
+                pAppCore->dLaunchExitCode = dExitCode;
+                if (dState < 0)
+                {
+                    AmberLauncher_Log(pAppCore, "Failed to monitor game startup.\n");
+                }
+                else
+                {
+                    AmberLauncher_Log(pAppCore, "Game launch failed (exit code %lu).\n", dExitCode);
+                }
             }
             else if (pLaunch->bCloseOnLaunch)
             {
