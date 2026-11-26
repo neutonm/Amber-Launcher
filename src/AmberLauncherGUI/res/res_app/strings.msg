@@ -24,7 +24,7 @@ TXT_BTN_OK              OK
 TXT_BTN_CONTINUE        Continue
 TXT_BTN_NEXT            Next
 TXT_BTN_PREVIOUS        Previous
-TXT_BTN_UPDATE_CHECK    Check for update
+TXT_BTN_UPDATE_CHECK    Check for Updates
 TXT_BTN_UPDATE_APP      Update
 
 /* Extra labels */

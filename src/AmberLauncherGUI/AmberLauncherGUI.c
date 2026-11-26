@@ -109,6 +109,7 @@ static const real32_t _fMinBtnWidth         = 128.f;
 #define MODAL_PREVIOUS                      1034
 #define MODAL_NEXT                          1035
 #define MODAL_UPDATE_APP                    1036
+#define MODAL_UPDATE_CHECK                  1037
 
 typedef enum
 {
@@ -2337,6 +2338,7 @@ _Panel_GetModalUpdaterSubpanel(AppGUI *pApp)
     Label    *pLabelInfo           = label_create();
     TextView *pTextView            = textview_create();
     Progress *pProgressbar         = progress_create();
+    Font     *pFontLog             = font_monospace(font_regular_size(), ekFNORMAL);
 
     pApp->pWidgets->pProgressbar   = pProgressbar;
 
@@ -2346,6 +2348,7 @@ _Panel_GetModalUpdaterSubpanel(AppGUI *pApp)
 
     /* Text View: Log */
     pApp->pWidgets->pTextView = pTextView;
+    textview_family(pTextView, font_family(pFontLog));
     textview_size(pTextView, s2df(480, 128));
 
     /* Progress: Download */
@@ -2372,6 +2375,7 @@ _Panel_GetModalUpdaterSubpanel(AppGUI *pApp)
     /* Panel: Main */
     panel_layout(pPanelMain, pLayoutMain);
 
+    font_destroy(&pFontLog);
     unref(pApp);
 
     return pPanelMain;
@@ -2387,6 +2391,7 @@ Panel_GetModalUpdater(AppGUI* pApp)
     Layout      *pLayoutHeader      = layout_create(1,1);
     Layout      *pLayoutButtons     = layout_create(4,1);
     Button      *pButtonCancel      = button_push();
+    Button      *pButtonCheck       = button_push();
     Button      *pButtonUpdate      = button_push();
     ImageView   *pImageViewHeader   = imageview_create();
 
@@ -2400,6 +2405,11 @@ Panel_GetModalUpdater(AppGUI* pApp)
     button_tag(pButtonCancel, MODAL_CANCEL);
     button_OnClick(pButtonCancel, listener(pApp, Callback_OnButtonModalUpdater, AppGUI));
     button_width(pButtonCancel, 128.f);
+
+    button_text(pButtonCheck, TXT_BTN_UPDATE_CHECK);
+    button_tag(pButtonCheck, MODAL_UPDATE_CHECK);
+    button_OnClick(pButtonCheck, listener(pApp, Callback_OnButtonModalUpdater, AppGUI));
+    button_width(pButtonCheck, 128.f);
 
     /* Button: Update App */
     button_text(pButtonUpdate, TXT_BTN_UPDATE_APP);
@@ -2417,10 +2427,14 @@ Panel_GetModalUpdater(AppGUI* pApp)
     /* Layout: Buttons */
     layout_margin4(pLayoutButtons, _fDefMarg * 2.f, _fDefMarg, _fDefMarg, _fDefMarg);
     layout_halign(pLayoutButtons, 0, 0, ekLEFT);
+    layout_halign(pLayoutButtons, 2, 0, ekRIGHT);
     layout_halign(pLayoutButtons, 3, 0, ekRIGHT);
+    layout_hexpand(pLayoutButtons, 1);
     layout_button(pLayoutButtons, pButtonCancel, 0, 0);
+    layout_button(pLayoutButtons, pButtonCheck, 2, 0);
     layout_button(pLayoutButtons, pButtonUpdate, 3, 0);
     pApp->pWidgets->pUpdateCell       = layout_cell(pLayoutButtons, 3, 0);
+    pApp->pWidgets->pUpdateCheckCell  = layout_cell(pLayoutButtons, 2, 0);
     pApp->pWidgets->pUpdateCancelCell = layout_cell(pLayoutButtons, 0, 0);
 
     /* Layout: Main */
@@ -2673,14 +2687,14 @@ _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession)
     bUpdateRequired = bLauncherUpdate || bModUpdate;
 
     _al_printf(pApp, "[Updater] Update required: %s\n", bUpdateRequired ? "true" : "false");
-    _al_printf(pApp, "• App version: \t\t%d\n", dLauncherVersion);
-    _al_printf(pApp, "• Net version: \t\t%d\n", pJsonLauncher->launcher->version);
-    _al_printf(pApp, "• App build: \t\t%d\n", dLauncherBuild);
-    _al_printf(pApp, "• Net build: \t\t%d\n", pJsonLauncher->launcher->build);
-    _al_printf(pApp, "• Mod version: \t\t%d\n", dModVersion);
+    _al_printf(pApp, "• %-18s%d\n", "App version:", dLauncherVersion);
+    _al_printf(pApp, "• %-18s%d\n", "Net version:", pJsonLauncher->launcher->version);
+    _al_printf(pApp, "• %-18s%d\n", "App build:", dLauncherBuild);
+    _al_printf(pApp, "• %-18s%d\n", "Net build:", pJsonLauncher->launcher->build);
+    _al_printf(pApp, "• %-18s%d\n", "Mod version:", dModVersion);
     if (pJsonMod != NULL)
     {
-        _al_printf(pApp, "• Mod Net version: \t%d\n", pJsonMod->launcher->version);
+        _al_printf(pApp, "• %-18s%d\n", "Mod Net version:", pJsonMod->launcher->version);
     }
 
     json_destroy(&pJsonLauncher, InetUpdaterJSONData);
@@ -3253,6 +3267,10 @@ Callback_OnButtonModalUpdater(AppGUI* pApp, Event *e)
     {
         _Operation_Start(pApp, GUIOP_UPDATE);
     }
+    else if (dButtonTag == MODAL_UPDATE_CHECK)
+    {
+        _Operation_Start(pApp, GUIOP_CHECK_UPDATES);
+    }
     else
     {
         pApp->pWidgets->pTextView = NULL;
@@ -3419,6 +3437,7 @@ _Operation_Controls(AppGUI *pApp, bool_t bEnabled)
     if (pApp->pWidgets->pUpdateCell != NULL)
     {
         cell_enabled(pApp->pWidgets->pUpdateCell, bEnabled);
+        cell_enabled(pApp->pWidgets->pUpdateCheckCell, bEnabled);
         cell_enabled(pApp->pWidgets->pUpdateCancelCell, bEnabled);
     }
 }
@@ -3471,7 +3490,8 @@ _Operation_Start(AppGUI *pApp, EGUIOperation eType)
     pOperation->pMutex    = bmutex_create();
     pOperation->eType     = eType;
     pOperation->pWindow   = pApp->pWindows->pWindowModal;
-    pOperation->pTextView = eType == GUIOP_CHECK_UPDATES ? NULL : pApp->pWidgets->pTextView;
+    pOperation->pTextView = eType == GUIOP_CHECK_UPDATES && pOperation->pWindow == NULL ?
+        NULL : pApp->pWidgets->pTextView;
     pOperation->pProgress = eType == GUIOP_UPDATE ? pApp->pWidgets->pProgressbar : NULL;
     pApp->pOperation      = pOperation;
     _Operation_Controls(pApp, FALSE);
@@ -5000,6 +5020,7 @@ _ProcessUIEvent(
                 pApp->pWidgets->pTextView         = NULL;
                 pApp->pWidgets->pProgressbar      = NULL;
                 pApp->pWidgets->pUpdateCell       = NULL;
+                pApp->pWidgets->pUpdateCheckCell  = NULL;
                 pApp->pWidgets->pUpdateCancelCell = NULL;
                 switch (dModalRetVal)
                 {

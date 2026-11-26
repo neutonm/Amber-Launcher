@@ -225,6 +225,7 @@ typedef struct _AppGUIWidgets
     Cell               *pConfigureCell;
     Cell               *pPlayCell;
     Cell               *pUpdateCell;
+    Cell               *pUpdateCheckCell;
     Cell               *pUpdateCancelCell;
 } AppGUIWidgets;
 
