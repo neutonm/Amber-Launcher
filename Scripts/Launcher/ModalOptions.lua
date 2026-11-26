@@ -48,14 +48,17 @@ function AL_RegisterOption(option)
     return entry.id
 end
 
-function AL_RegisterOptionLine(section, tab)
+function AL_RegisterOptionLine(id, section, tab)
 
-    local id
-    repeat
-        _NextLineID = _NextLineID + 1
-        id = "_line_".._NextLineID
-    until not _OptionsByID[id]
-    return AL_RegisterOption({id = id, section = section or "General", tab = tab, type = UIWIDGET.LINE})
+    local previous = _Options[#_Options]
+    if id == nil then
+        repeat
+            _NextLineID = _NextLineID + 1
+            id = "_line_".._NextLineID
+        until not _OptionsByID[id]
+    end
+    section = section or (previous and previous.section) or "General"
+    return AL_RegisterOption({id = id, section = section, tab = tab, type = UIWIDGET.LINE})
 end
 
 function AL_UnregisterOption(id)
@@ -129,8 +132,8 @@ function events.InitLauncher()
 
     AL_RegisterOption({
         id       = "uilanguage",
-        section  = "General",
-        title    = "Launcher language:",
+        section  = "Launcher",
+        title    = "Launcher Language:",
         type     = UIWIDGET.POPUP,
         optTitle = function()
             local names = {}
@@ -149,8 +152,8 @@ function events.InitLauncher()
     })
     AL_RegisterOption({
         id       = "cmdargs",
-        section  = "General",
-        title    = "Launch arguments:",
+        section  = "Launcher",
+        title    = "Launch Arguments:",
         type     = UIWIDGET.EDIT,
         read     = function(context)
             return context:Get("project", "Settings", "LaunchCommand", AL.GetLaunchCommand())
@@ -160,9 +163,10 @@ function events.InitLauncher()
             context:Set("project", "Settings", "LaunchCommand", option.value)
         end
     })
+    AL_RegisterOptionLine("launcherSep1")
     AL_RegisterOption({
         id       = "closeonlaunch",
-        section  = "General",
+        section  = "Launcher",
         title    = "Close App On Game Launch:",
         type     = UIWIDGET.CHECKBOX,
         read     = function(context)
@@ -172,5 +176,4 @@ function events.InitLauncher()
             context:Set("launcher", "Settings", "CloseOnLaunch", option.value)
         end
     })
-    AL_RegisterOptionLine()
 end

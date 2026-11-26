@@ -1607,6 +1607,7 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions, unsigned int dFirst, unsigne
 
         if (pElem->eType == UI_WIDGET_LINE)
         {
+            layout_vsize(pLayoutMain, dRow, _fDefMarg * 2.f + 1.f);
             layout_line(pLayoutMain, line_horizontal(), 0, dRow++);
             continue;
         }
@@ -1814,7 +1815,7 @@ Panel_GetModalOptions(GUIOptions *pOptions)
         for (i = pCommon->dFirst; i < pCommon->dEnd; ++i)
         {
             EUIWidgetType eType = pOptions->tElements[i].eType;
-            fCommonHeight += eType == UI_WIDGET_LINE ? _fDefMarg :
+            fCommonHeight += eType == UI_WIDGET_LINE ? _fDefMarg * 2.f + 1.f :
                 eType == UI_WIDGET_RADIO || eType == UI_WIDGET_LISTBOX ? 80.f : 40.f;
         }
         if (fCommonHeight > fHeight / 3.f)

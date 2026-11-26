@@ -79,7 +79,7 @@ GAME_OPTIONS = {
     rendermode   = {
         id       = "rendermode",
         section  = "General",
-        title    = "Rendering mode:",
+        title    = "Rendering Mode:",
         type     = UIWIDGET.RADIO,
         optTitle = {"Software", "Hardware"},
         read     = function()
@@ -92,7 +92,7 @@ GAME_OPTIONS = {
     },
     languagecore = _Language("core", "Language (Core Game):"),
     languagemod  = _Language("mod",  "Language (Mod):"),
-    strafe       = _GameINI("strafe", "Gameplay", "Side movement behavior:",
+    strafe       = _GameINI("strafe", "Gameplay", "Side Movement Behavior:",
         UIWIDGET.RADIO, "AlwaysStrafe", "1", {"Turn", "Move (strafe)"}, _EnabledByDefault),
     ui           = _GameINI("ui", "Gameplay", "User Interface:",
         UIWIDGET.RADIO, "UILayout", "0", {"Modern (HD)", "Original"},
