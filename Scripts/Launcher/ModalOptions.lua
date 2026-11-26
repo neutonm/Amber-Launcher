@@ -153,14 +153,15 @@ function events.InitLauncher()
     AL_RegisterOption({
         id       = "cmdargs",
         section  = "Launcher",
-        title    = "Launch Arguments:",
+        title    = "Launch Command:",
         type     = UIWIDGET.EDIT,
         read     = function(context)
             return context:Get("project", "Settings", "LaunchCommand", AL.GetLaunchCommand())
         end,
         callback = function(option, context)
-            AL.SetLaunchCommand(option.value)
-            context:Set("project", "Settings", "LaunchCommand", option.value)
+            local command = option.value:match("^%s*$") and AL_DefaultLaunchCommand() or option.value
+            AL.SetLaunchCommand(command)
+            return context:Set("project", "Settings", "LaunchCommand", command)
         end
     })
     AL_RegisterOptionLine("launcherSep1")

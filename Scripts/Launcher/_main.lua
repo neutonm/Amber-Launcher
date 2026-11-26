@@ -212,7 +212,7 @@ function OnPlay()
     if GAME_CURRENT == GAME_NULL then return end
     local context       = AL_ConfigContext()
     local closeOnLaunch = tonumber(context:Get("launcher", "Settings", "CloseOnLaunch", "0")) or 0
-    local command       = context:Get("project", "Settings", "LaunchCommand", GAME_EXECUTABLE_NAME)
+    local command       = context:Get("project", "Settings", "LaunchCommand", "%command%")
     context:Close(false)
 
     local executable = FS.PathResolveCaseInsensitive(GAME_DESTINATION_PATH, GAME_EXECUTABLE_NAME) or
@@ -220,29 +220,16 @@ function OnPlay()
     local quoted     = OS_NAME == "Windows" and ('"'..executable..'"') or
         ("'"..executable:gsub("'", "'\"'\"'").."'")
 
-    -- Replace only the bare executable token, keeping user-supplied wrappers and
-    -- arguments (e.g. wine mm7.exe -windowed). Absolute custom commands stay intact.
-    local start = 1
-    while true do
-        local first, last = command:find(GAME_EXECUTABLE_NAME, start, true)
-        if not first then break end
-        local left, right = first, last
-        local before      = command:sub(first - 1, first - 1)
-        if (before == '"' or before == "'") and command:sub(last + 1, last + 1) == before then
-            left, right = first - 1, last + 1
-        end
-        if (left == 1 or command:sub(left - 1, left - 1):match("%s")) and
-            (right == #command or command:sub(right + 1, right + 1):match("%s")) then
-            command = command:sub(1, left - 1)..quoted..command:sub(right + 1)
-            break
-        end
-        start = last + 1
-    end
-    AL.SetLaunchCommand(command)
-    print("Starting game in "..GAME_DESTINATION_PATH..": "..command)
+    command = command:gsub("%%command%%", function() return quoted end)
+    AL_print("Starting game in "..GAME_DESTINATION_PATH..": "..command)
 
     if OS_NAME ~= "Windows" and not FS.IsFileExecutable(executable) then
         os.execute("chmod +x "..quoted.." 2>/dev/null")
+    end
+    local launched = AL.LaunchGame(command, GAME_DESTINATION_PATH)
+    if not launched then
+        AL_print("Failed to start game.")
+        return
     end
     if closeOnLaunch > 0 then
         AL.UICall(UIEVENT.EXITAPP)

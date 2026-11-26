@@ -162,19 +162,17 @@ AmberLauncher_PrintDefaultSystemInformation(void)
 }
 
 CAPI int
-AmberLauncher_ProcessLaunch(const char* sAppPath, int argc, char **argv, CBOOL bCloseOnLaunch,
-                            const char *sWorkingDirectory)
+AmberLauncher_ProcessLaunch(const char *sCommand, const char *sWorkingDirectory)
 {
     STARTUPINFOA si;
     PROCESS_INFORMATION pi;
-    char *cmdLine = (char *)malloc(strlen(sAppPath) + 1);
+    char *cmdLine = (char *)malloc(strlen(sCommand) + 1);
 
-    UNUSED(argc);
-    UNUSED(argv);
-    UNUSED(bCloseOnLaunch);
     if (cmdLine == NULL)
+    {
         return 0;
-    strcpy(cmdLine, sAppPath);
+    }
+    strcpy(cmdLine, sCommand);
 
     ZeroMemory(&si, sizeof(si));
     si.cb = sizeof(si);
@@ -196,7 +194,7 @@ AmberLauncher_ProcessLaunch(const char* sAppPath, int argc, char **argv, CBOOL b
     }
 
     free(cmdLine);
-    fprintf(stderr, "CreateProcess failed (%d): %s\n", GetLastError(), sAppPath);
+    fprintf(stderr, "CreateProcess failed (%d): %s\n", GetLastError(), sCommand);
     return 0;
 }
 

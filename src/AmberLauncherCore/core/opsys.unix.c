@@ -6,12 +6,12 @@
 #if defined(__linux__)
 
 #include <sys/types.h>
-#include <sys/wait.h>
 #include <sys/syscall.h>
 #include <sys/utsname.h>
 #endif
 
 #include <pthread.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include <stdio.h> 
@@ -32,11 +32,9 @@ AmberLauncher_Sleep(unsigned int dMilliseconds)
     }
 }
 
-#if _XOPEN_SOURCE >= 600 
 #include <spawn.h>
 
 extern char **environ;
-#endif
 
 #if defined(__GLIBC__)
 #include <execinfo.h>
@@ -162,33 +160,33 @@ AmberLauncher_PrintDefaultSystemInformation(void)
 }
 
 CAPI int
-AmberLauncher_ProcessLaunch(const char* sAppPath, int argc, char **argv, CBOOL bCloseOnLaunch,
-                            const char *sWorkingDirectory)
+AmberLauncher_ProcessLaunch(const char *sCommand, const char *sWorkingDirectory)
 {
-    pid_t dPID = fork();
-    UNUSED(argc);
-    UNUSED(argv);
+    char *pArguments[] = {"sh", "-c", (char *)sCommand, NULL};
+    posix_spawn_file_actions_t tActions;
+    pid_t dPID;
+    int   dError;
 
-    if (dPID < 0)
+    dError = posix_spawn_file_actions_init(&tActions);
+    if (dError == 0)
     {
-        fprintf(stderr, "Failed to fork: %s\n", strerror(errno));
-        return 0;
-    }
-    if (dPID == 0)
-    {
-        /* Only the child changes directory; launcher assets stay rooted. */
-        if (sWorkingDirectory != NULL && chdir(sWorkingDirectory) != 0)
+        if (sWorkingDirectory != NULL)
         {
-            fprintf(stderr, "Failed to enter game directory: %s\n", strerror(errno));
-            _exit(127);
+            dError = posix_spawn_file_actions_addchdir_np(&tActions, sWorkingDirectory);
         }
-        execl("/bin/sh", "sh", "-c", sAppPath, (char *)NULL);
-        _exit(127);
+        if (dError == 0)
+        {
+            dError = posix_spawn(&dPID, "/bin/sh", &tActions, NULL, pArguments, environ);
+        }
+        posix_spawn_file_actions_destroy(&tActions);
     }
-    if (bCloseOnLaunch)
-        exit(EXIT_SUCCESS);
-    return (int)dPID;
+    if (dError != 0)
+    {
+        fprintf(stderr, "Failed to start %s: %s\n", sCommand, strerror(dError));
+    }
+    return dError == 0;
 }
+
 
 CAPI int
 AmberLauncher_SetRegistryKey(const char* sValueName, uint32 dValueData)
@@ -364,6 +362,8 @@ AmberLauncher_GetRegistryKey(const char* sValueName, uint32* pValueData)
 /******************************************************************************
  * STATIC FUNCTION DEFINITIONS
  ******************************************************************************/
+
+
 
  #if 0
 static int

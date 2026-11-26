@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
-static const char *sDefaultAppName = "mm7.exe";
+static const char *sDefaultAppName = "%command%";
 
 /******************************************************************************
  * HEADER DEFINITIONS

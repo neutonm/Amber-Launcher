@@ -217,7 +217,7 @@ function AL_ApplyCurrentGame()
     MOD_ACTIVE_PATH         = FS.PathJoin(GAME_DESTINATION_PATH, "Data", "Launcher", "Mods", "_active.lua")
     URL_UPDATER_MOD_MANIFEST = URL_UPDATER_GAMES_ROOT..game.name.."/"..game.name.."_manifest.json"
 
-    AL.SetLaunchCommand(game.exeName)
+    AL.SetLaunchCommand("%command%")
 end
 
 function AL_ResetCurrentGame()

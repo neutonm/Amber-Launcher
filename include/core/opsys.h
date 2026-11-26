@@ -96,19 +96,13 @@ AmberLauncher_PrintDefaultSystemInformation(void);
  * @relatedalso AmberLauncher
  * @brief       Launches separate process
  * 
- * @param       sAppPath 
- * @param       argc
- * @param       argv
- * @param       bCloseOnLaunch
+ * @param       sCommand Launch command.
  * @param       sWorkingDirectory Child process directory; launcher cwd is unchanged.
- * @return      int Success
+ * @return      int Nonzero on success.
  */
 extern CAPI int
 AmberLauncher_ProcessLaunch(
-    const char* sAppPath, 
-    int argc, 
-    char **argv, 
-    CBOOL bCloseOnLaunch,
+    const char *sCommand,
     const char *sWorkingDirectory
 );
 

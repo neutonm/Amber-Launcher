@@ -27,7 +27,8 @@ local function _FillConfig(path, values)
     local dirty = false
     for _, entry in ipairs(values) do
         if entry[3] ~= nil and not _Value(ini, entry[1], entry[2]) then
-            if not AL.INISet(ini, entry[1], entry[2], entry[3]) then
+            local value = type(entry[3]) == "function" and entry[3]() or entry[3]
+            if not AL.INISet(ini, entry[1], entry[2], value) then
                 AL.INIClose(ini)
                 AL_print("Failed to set config key: "..path..": "..entry[2])
                 return false
@@ -60,7 +61,7 @@ function AL_InitProjectConfig()
     local language = _Value(launcher, "Settings", "DefaultLanguage") or "English"
     if launcher then AL.INIClose(launcher) end
     local values = {
-        {"Settings", "LaunchCommand", GAME_EXECUTABLE_NAME},
+        {"Settings", "LaunchCommand", AL_DefaultLaunchCommand},
         {"Localisation", "Core", language}
     }
     if GAME_CURRENT.requiresMod then
@@ -69,8 +70,18 @@ function AL_InitProjectConfig()
     local saved = _FillConfig(INI_PATH_PROJECT, values)
     if saved then
         local context = AL_ConfigContext()
-        AL.SetLaunchCommand(context:Get("project", "Settings", "LaunchCommand", GAME_EXECUTABLE_NAME))
-        context:Close(false)
+        local previous = context:Get("project", "Settings", "LaunchCommand", "%command%")
+        local command  = previous:gsub("{exe}", "%%command%%")
+        if previous == GAME_EXECUTABLE_NAME or previous == "auto" then
+            command = AL_DefaultLaunchCommand()
+        elseif previous == "wine "..GAME_EXECUTABLE_NAME then
+            command = "wine %command%"
+        end
+        if command ~= previous then
+            saved = context:Set("project", "Settings", "LaunchCommand", command)
+        end
+        AL.SetLaunchCommand(command)
+        saved = context:Close(saved) and saved
     end
     return saved
 end

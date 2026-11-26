@@ -5,7 +5,7 @@ return {
     ["configSuccess"]               = "Setup complete! Press Next to continue.",
     ["gameNotFound"]                = "The game installation could not be located. Please select its executable.",
     ["uilanguage.title"]            = "Launcher Language:",
-    ["cmdargs.title"]               = "Launch Arguments:",
+    ["cmdargs.title"]               = "Launch Command:",
     ["closeonlaunch.title"]         = "Close App On Game Launch:",
     ["checkupdates.title"]          = "Check for Updates on Startup:",
     ["windowmode.title"]            = "Window Mode:",

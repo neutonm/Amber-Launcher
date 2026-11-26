@@ -31,6 +31,13 @@ static const char* STR_AL_APPCORE   = "AL.AppCore";
 
 #define AL_SHA_BUF 65536U
 
+/******************************************************************************
+ * STATIC DECLARATIONS
+ ******************************************************************************/
+
+static int
+_LUA_LaunchGame(lua_State *L);
+
 static CBOOL
 _SCommand_Callback_Null(const SCommand* pSelf, const SVar* pArgs, const unsigned int dNumArgs)
 {
@@ -536,6 +543,15 @@ _LUA_SetLaunchCommand(lua_State* L)
 }
 
 static int
+_LUA_LaunchGame(lua_State *L)
+{
+    const char  *sCommand    = luaL_checkstring(L, 1);
+    const char  *sDirectory  = luaL_checkstring(L, 2);
+    lua_pushboolean(L, AmberLauncher_ProcessLaunch(sCommand, sDirectory) != 0);
+    return 1;
+}
+
+static int
 _LUA_GetLaunchCommand(lua_State* L)
 {
     AppCore        *pAppCore = NULL;
@@ -615,6 +631,7 @@ luaL_Reg AL[] =
     {"UICall",                      _LUA_UICall                 },
     {"SetLaunchCommand",            _LUA_SetLaunchCommand       },
     {"GetLaunchCommand",            _LUA_GetLaunchCommand       },
+    {"LaunchGame",                  _LUA_LaunchGame             },
     {"SetRegistryKey",              LUA_SetRegistryKey          },
     {"GetRegistryKey",              LUA_GetRegistryKey          },
     {"ConvertMP3ToWAV",             LUA_ConvertMP3ToWAV         },
@@ -933,7 +950,6 @@ AmberLauncher_ConfigureStart(AppCore* pAppCore)
 CAPI void
 AmberLauncher_Play(AppCore* pAppCore)
 {
-    SVar tDestination;
     if (pAppCore->dActiveGameID == 0)
     {
         return;
@@ -943,14 +959,6 @@ AmberLauncher_Play(AppCore* pAppCore)
         ELuaFunctionEventTypeStrings[SLUA_EVENT_PLAY]
     );
     SLuaState_CallReferencedFunction(pAppCore->pLuaState, SLUA_FUNC_PLAY,NULL);
-    tDestination = AmberLauncher_GetGlobalVariable(pAppCore, "GAME_DESTINATION_PATH");
-    AmberLauncher_ProcessLaunch(
-        pAppCore->sLaunchCmd,
-        0,
-        NULL,
-        CFALSE,
-        SVAR_IS_CONSTCHAR(tDestination) ? SVAR_GET_CONSTCHAR(tDestination) : NULL
-    );
 }
 
 CAPI void
