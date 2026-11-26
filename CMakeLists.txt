@@ -13,12 +13,25 @@ set(PROJECT_TITLE 			"Might and Magic 7: Amber Island")
 set(PROJECT_EXE_NAME		"AmberLauncher")
 
 # ------------------------------------------------------------------------------
+# Pre-options
+# ------------------------------------------------------------------------------
+
+# Default ASan configuration based on architecture
+set(AL_ASAN_DEFAULT ON)
+
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+    set(AL_ASAN_DEFAULT OFF)
+endif()
+
+# ------------------------------------------------------------------------------
 # Options
 # ------------------------------------------------------------------------------
 option(AL_STATIC_LINKING    "Link libraries statically"                 OFF)
 option(AL_BUILD_DOCS        "Build documentation with Doxygen"          OFF)
 option(AL_BUILD_TESTS       "Build tests with CTest"                    OFF)
 option(AL_AUTOVERSION       "Enable Automated Build Version updates"    ON)
+option(AL_ENABLE_UBSAN      "Enable UndefinedBehaviorSanitizer"         ON)
+option(AL_ENABLE_ASAN       "Enable AddressSanitizer and LeakSanitizer" ${AL_ASAN_DEFAULT})
 
 # ------------------------------------------------------------------------------
 # C Standard Configuration
@@ -179,14 +192,38 @@ else()
             -fPIE")
         
         if(UNIX AND NOT APPLE)
-            set(CMAKE_C_FLAGS_DEBUG
-                "${CMAKE_C_FLAGS_DEBUG} -fsanitize=address -fsanitize=leak -fsanitize-recover=address"
-                CACHE STRING "C flags for Debug" FORCE)
-            
-            set(CMAKE_EXE_LINKER_FLAGS_DEBUG
-                "${CMAKE_EXE_LINKER_FLAGS_DEBUG} -fsanitize=address -fsanitize=leak -fno-omit-frame-pointer -g3"
-                CACHE STRING "Linker flags for Debug" FORCE)
+
+            foreach(TARGET AmberLauncher AmberLauncherGUI)
+
+                target_compile_options(${TARGET} PRIVATE
+                    $<$<CONFIG:Debug>:-fno-omit-frame-pointer>
+                    $<$<CONFIG:Debug>:-g3>
+                )
+
+                if(AL_ENABLE_ASAN)
+                    target_compile_options(${TARGET} PRIVATE
+                        $<$<CONFIG:Debug>:-fsanitize=address,leak>
+                        $<$<CONFIG:Debug>:-fsanitize-recover=address>
+                    )
+
+                    target_link_options(${TARGET} PRIVATE
+                        $<$<CONFIG:Debug>:-fsanitize=address,leak>
+                    )
+                endif()
+
+                if(AL_ENABLE_UBSAN)
+                    target_compile_options(${TARGET} PRIVATE
+                        $<$<CONFIG:Debug>:-fsanitize=undefined>
+                    )
+
+                    target_link_options(${TARGET} PRIVATE
+                        $<$<CONFIG:Debug>:-fsanitize=undefined>
+                    )
+                endif()
+
+            endforeach()
         endif()
+
 endif()
 
 # ------------------------------------------------------------------------------
