@@ -15,13 +15,26 @@ function AL_BuildOptions(options, context, read, scope)
 
     scope = scope or "game"
 
-    local sections, byName, displayed, ids = {}, {}, {}, {}
+    local sections, bySection, displayed, ids = {}, {}, {}, {}
     for _, option in ipairs(options) do
         assert(type(option.id) == "string" and option.id ~= "" and not ids[option.id], "Invalid option ID")
         assert(option.type == UIWIDGET.LINE or type(option.title) == "string", "Option title is required")
         assert(type(option.type) == "number" and option.type % 1 == 0 and
             option.type > UIWIDGET.NULL and option.type < UIWIDGET.MAX, "Invalid option widget type")
+        assert(option.tab == nil or type(option.tab) == "boolean" or
+            type(option.tab) == "string" and option.tab ~= "", "Invalid option tab")
         ids[option.id] = true
+        local key = option.section or "General"
+        assert(type(key) == "string" and key ~= "", "Invalid option section")
+        local section = bySection[key]
+        if not section then
+            section = {key = key}
+            bySection[key] = section
+        end
+        if option.tab ~= nil then
+            assert(section.tab == nil or section.tab == option.tab, "Conflicting tab for section "..key)
+            section.tab = option.tab
+        end
         local choices = option.optTitle
         if type(choices) == "function" then choices = choices(context) end
         assert(choices == nil or type(choices) == "table", "Invalid option choices")
@@ -48,17 +61,25 @@ function AL_BuildOptions(options, context, read, scope)
             end
             local widget = {id = option.id, title = option.type == UIWIDGET.LINE and "" or AL_Text(scope, option.id..".title", option.title),
                             type = option.type, optTitle = labels, default = value}
-            local section = option.section or "General"
-            local name = AL_Text(scope, "section."..section, AL_Text("launcher", "section."..section, section))
-            if not byName[name] then
-                byName[name] = {sectionName = name}
-                sections[#sections + 1] = byName[name]
-            end
-            byName[name][#byName[name] + 1] = widget
+            section[#section + 1] = widget
+            if #section == 1 then sections[#sections + 1] = section end
             displayed[#displayed + 1] = {definition = option, widget = widget, choices = choices}
         end
     end
-    return sections, displayed
+    local pages, byPage = {}, {}
+    for _, section in ipairs(sections) do
+        local key = section.tab
+        if key == nil or key == true then key = section.key end
+        local page = byPage[key]
+        if not page then
+            page = {tab = key ~= false, sectionName = key == false and "" or
+                AL_Text(scope, "section."..key, AL_Text("launcher", "section."..key, key))}
+            byPage[key] = page
+            pages[#pages + 1] = page
+        end
+        for _, widget in ipairs(section) do page[#page + 1] = widget end
+    end
+    return pages, displayed
 end
 
 function AL_ReadOptionValues(displayed, values)

@@ -43,20 +43,6 @@
 #include <windows.h>
 #include <fcntl.h>
 #include <io.h>
-
-static void
-_Win32_SetupConsole(void)
-{
-    if (AttachConsole(ATTACH_PARENT_PROCESS)) 
-    {
-        freopen("CONOUT$", "w", stdout);
-        freopen("CONOUT$", "w", stderr);
-        freopen("CONIN$", "r", stdin);
-
-        setvbuf(stdout, NULL, _IONBF, 0);
-    }
-}
-
 #endif
 
 /******************************************************************************
@@ -172,9 +158,6 @@ typedef struct
 static void
 _al_printf(AppGUI *pApp, const char* fmt, ...);
 
-static void
-_Callback_Log(AppCore *pAppCore, const char *sMessage);
-
 /**
  * @relatedalso Window
  * @brief       Centers window on screen
@@ -253,9 +236,129 @@ _SVar_TableNew(size_t dInitialCap);
 static void
 _SVar_TableAdd(SVarTable *pTable, const char *sKey, const SVar *pVal);
 
+#ifdef _WIN32
+static void
+_Win32_SetupConsole(void);
+#endif
+
+static uint32_t
+_LocalisationIndex(const AppGUI *pApp, ELocTier eTier, uint32_t dChoice);
+
+static const SVar *
+_SVar_Field(const SVarTable *pTable, const char *sKey);
+
+static const SVar *
+_SVar_Index(const SVarTable *pTable, size_t dIndex);
+
+static void
+_SVar_String(SVar *pValue, const char *sText);
+
+static void
+_Options_Free(GUIOptions **pOptions);
+
+static GUIOptions *
+_Options_Load(AppGUI *pApp, const SVarTable *pTable);
+
+static bool_t
+_Options_Show(GUIOptions *pOptions, const char *sTitle);
+
+static SVarTable *
+_Options_Values(const GUIOptions *pOptions);
+
+static Panel*
+_Panel_GetModalOptionSubpanel(GUIOptions *pOptions, unsigned int dFirst, unsigned int dEnd, real32_t fHeight);
+
+static void
+_Mods_Clear(AppGUI *pApp);
+
+static String *
+_Mod_Text(const SVarTable *pTable, const char *sKey);
+
+static Panel*
+_Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex);
+
+static Panel*
+_Panel_GetModalToolsSubpanel(AppGUI *pApp);
+
+static Panel*
+_Panel_GetModalUpdaterSubpanel(AppGUI *pApp);
+
+static bool_t
+_AutoUpdate_IsRelativePath(const char *sPath);
+
+static const char *
+_AutoUpdate_NetworkError(ierror_t eError);
+
+static Stream *
+_AutoUpdate_Get(InetUpdaterSession *pSession, const char *sURL,
+    uint32_t *pStatus, ierror_t *pError);
+
+static InetUpdaterJSONData *
+_AutoUpdate_LoadManifest(AppGUI *pApp, InetUpdaterSession *pSession, const char *sURL);
+
+static void
+_AutoUpdate_CheckVersions(
+    AppGUI *pApp,
+    const InetUpdaterJSONData *pLauncher,
+    const InetUpdaterJSONData *pMod,
+    bool_t *bLauncherUpdate,
+    bool_t *bModUpdate);
+
+static bool_t
+_AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession);
+
+static bool_t
+_AutoUpdate_EnsureDirectory(const char *sPath);
+
+static String *
+_AutoUpdate_FileURL(const char *sManifestURL, const char *sPath);
+
+static bool_t
+_AutoUpdate_Update_DownloadFiles(
+    AppGUI *pApp,
+    InetUpdaterSession *pSession,
+    InetUpdaterJSONData *pJson,
+    const char *sManifestURL,
+    const char *sDestination,
+    real32_t *fProgressIndex,
+    real32_t fProgressMax,
+    bool_t bForceDownload);
+
+static bool_t
+_AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDownload);
+
+static bool_t
+_AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload);
+
+static void
+_Operation_DispatchUI(GUIOperation *pOperation, Event *e);
+
+static void
+_Operation_Update(GUIOperation *pOperation);
+
+static uint32_t
+_Operation_Main(GUIOperation *pOperation);
+
+static void
+_Operation_Controls(AppGUI *pApp, bool_t bEnabled);
+
+static void
+_Operation_End(GUIOperation *pOperation, const uint32_t dResult);
+
+static SVarKeyBundle
+_Operation_UIRequest(GUIOperation *pOperation, EUIEventType eEvent,
+    const SVar *pArgs, unsigned int dNumArgs);
+
+static SVarKeyBundle
+_ProcessUIEvent(AppCore *pAppCore, EUIEventType eEventType,
+    const SVar *pUserData, const unsigned int dNumArgs);
+
 /******************************************************************************
  * STATIC CALLBACK DECLARATIONS
  ******************************************************************************/
+
+static void
+_Callback_Log(AppCore *pAppCore, const char *sMessage);
 
 /**
  * @relatedalso GUI
@@ -302,13 +405,27 @@ _Callback_UIEvent(
     const SVar *pUserData,
     const unsigned int dNumArgs);
 
-static SVarKeyBundle
-_ProcessUIEvent(AppCore *pAppCore, EUIEventType eEventType,
-    const SVar *pUserData, const unsigned int dNumArgs);
-
 
 static void
 _Callback_LocalisationPopupSelector(AppGUI *pApp, Event *e);
+
+static void
+_Callback_OnButtonModalModManager(AppGUI *pApp, Event *e);
+
+static void
+_Callback_OptionTabSelect(GUIOptions *pOptions, Event *e);
+
+static void
+_Callback_OnLabelModManagerSubpanel(String *pLabelText, Event *e);
+
+static void
+_Callback_ModSettings(GUIModElement *pMod, Event *e);
+
+static void
+_Callback_OnModManagerListbox(AppGUI *pApp, Event *e);
+
+static void
+_Callback_OnButtonModalToolsLuaCall(GUIToolElement *pElem, Event *e);
 
 /******************************************************************************
  * HEADER DEFINITIONS
@@ -1289,6 +1406,10 @@ _Options_Free(GUIOptions **pOptions)
             str_destopt(&pElem->sOptTitle[j]);
         }
     }
+    for (i = 0; i < (*pOptions)->dSectionCount; ++i)
+    {
+        str_destopt(&(*pOptions)->tSections[i].sTitle);
+    }
     heap_delete(pOptions, GUIOptions);
 }
 
@@ -1302,11 +1423,32 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
     {
         const SVar *pSection = _SVar_Index(pTable, i);
         const SVarTable *pGroup;
+        const SVar *pName, *pTab;
+        GUIOptionSection *pPage;
         if (pSection == NULL || pSection->eType != CTYPE_LUATABLE)
         {
             continue;
         }
         pGroup = (SVarTable*)SVAR_GET_LUATABLE(*pSection);
+        pName  = _SVar_Field(pGroup, "sectionName");
+        pTab   = _SVar_Field(pGroup, "tab");
+        if (pName == NULL || !SVAR_IS_CONSTCHAR(*pName) ||
+            (pTab != NULL && !SVAR_IS_BOOL(*pTab)) || pOptions->dSectionCount == MAX_OPT_ELEMS)
+        {
+            goto invalid;
+        }
+        pPage          = &pOptions->tSections[pOptions->dSectionCount++];
+        pPage->sTitle  = str_c(SVAR_GET_CONSTCHAR(*pName));
+        pPage->dFirst  = pOptions->dCount;
+        pPage->bTabbed = pTab == NULL || SVAR_GET_BOOL(*pTab);
+        if (pPage->bTabbed)
+        {
+            ++pOptions->dTabCount;
+        }
+        else if (pOptions->dSectionCount - pOptions->dTabCount > 1)
+        {
+            goto invalid;
+        }
         for (j = 1; j <= pGroup->dCount; ++j)
         {
             const SVar *pEntry = _SVar_Index(pGroup, j);
@@ -1387,6 +1529,7 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
             }
             pElem->dChoice = (unsigned int)fValue;
         }
+        pPage->dEnd = pOptions->dCount;
     }
     return pOptions;
 
@@ -1429,10 +1572,10 @@ _Options_Values(const GUIOptions *pOptions)
 }
 
 static Panel*
-_Panel_GetModalOptionSubpanel(GUIOptions *pOptions)
+_Panel_GetModalOptionSubpanel(GUIOptions *pOptions, unsigned int dFirst, unsigned int dEnd, real32_t fHeight)
 {
     Panel       *pPanelMain  = panel_scroll(FALSE,TRUE);
-    Layout      *pLayoutMain = layout_create(1, MAX_OPT_ELEMS * 2);
+    Layout      *pLayoutMain = layout_create(1, (dEnd - dFirst) * 2 + 1);
     Font        *pFontBold   = font_system(16, ekFBOLD);
 
     unsigned int i      = 0;
@@ -1448,7 +1591,7 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions)
     layout_skcolor(pLayoutMain, gui_line_color());
     layout_margin4(pLayoutMain, _fDefMarg, _fDefMarg * 4.f, _fDefMarg, _fDefMarg);
 
-    for(i = 0; i < pOptions->dCount; i ++)
+    for(i = dFirst; i < dEnd; i ++)
     {
         Label           *pLabel;
         Layout          *pLayoutLabelRow;
@@ -1621,9 +1764,10 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions)
         }
     }
 
+    layout_vexpand(pLayoutMain, dRow);
+
     /* Panel: Main */
-    panel_size(pPanelMain,
-        s2df(0.f, PANEL_DEFAULT_H - (PANEL_DEFAULT_H / 8.f)));
+    panel_size(pPanelMain, s2df(0.f, fHeight));
     panel_layout(pPanelMain, pLayoutMain);
 
     /* cleanup */
@@ -1632,15 +1776,89 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions)
     return pPanelMain;
 }
 
+static void
+_Callback_OptionTabSelect(GUIOptions *pOptions, Event *e)
+{
+    const EvButton *pButton = event_params(e, EvButton);
+    if (pButton->index < pOptions->dTabCount)
+    {
+        panel_visible_layout(pOptions->pPages, pButton->index);
+        panel_update(pOptions->pPages);
+    }
+}
+
 Panel*
 Panel_GetModalOptions(GUIOptions *pOptions)
 {
     Panel       *pPanelMain         = panel_create();
-    Panel       *pPanelSubpanel     = _Panel_GetModalOptionSubpanel(pOptions);
-    Layout      *pLayoutMain        = layout_create(1,2);
+    Layout      *pLayoutMain        = layout_create(1,4);
     Layout      *pLayoutButtons     = layout_create(4,1);
     Button      *pButtonAccept      = button_push();
     Button      *pButtonCancel      = button_push();
+    Tabs        *pTabs              = NULL;
+    const GUIOptionSection *pCommon = NULL;
+    real32_t fHeight = PANEL_DEFAULT_H - PANEL_DEFAULT_H / 8.f - (pOptions->dTabCount > 1 ? 32.f : 0.f);
+    real32_t fCommonHeight = 0.f;
+    unsigned int i;
+
+    for (i = 0; i < pOptions->dSectionCount; ++i)
+    {
+        if (!pOptions->tSections[i].bTabbed)
+        {
+            pCommon = &pOptions->tSections[i];
+        }
+    }
+    if (pCommon != NULL && pOptions->dTabCount > 0)
+    {
+        fCommonHeight = _fDefMarg * 2.f;
+        for (i = pCommon->dFirst; i < pCommon->dEnd; ++i)
+        {
+            EUIWidgetType eType = pOptions->tElements[i].eType;
+            fCommonHeight += eType == UI_WIDGET_LINE ? _fDefMarg :
+                eType == UI_WIDGET_RADIO || eType == UI_WIDGET_LISTBOX ? 80.f : 40.f;
+        }
+        if (fCommonHeight > fHeight / 3.f)
+        {
+            fCommonHeight = fHeight / 3.f;
+        }
+        fHeight -= fCommonHeight + _fDefMarg;
+    }
+    if (pCommon != NULL || pOptions->dTabCount == 0)
+    {
+        Panel *pContent = _Panel_GetModalOptionSubpanel(pOptions,
+            pCommon ? pCommon->dFirst : 0, pCommon ? pCommon->dEnd : 0,
+            pOptions->dTabCount ? fCommonHeight : fHeight);
+        layout_panel(pLayoutMain, pContent, 0, 0);
+        layout_vmargin(pLayoutMain, 0, _fDefMarg);
+    }
+    pOptions->pPages = pOptions->dTabCount ? panel_create() : NULL;
+    if (pOptions->dTabCount > 1)
+    {
+        pTabs = tabs_create(ekGUI_POS_TOP);
+        tabs_length(pTabs, PANEL_DEFAULT_W - _fDefMarg * 4.f);
+        tabs_OnSelect(pTabs, listener(pOptions, _Callback_OptionTabSelect, GUIOptions));
+        layout_tabs(pLayoutMain, pTabs, 0, 1);
+        layout_vmargin(pLayoutMain, 1, _fDefMarg);
+    }
+    for (i = 0; i < pOptions->dSectionCount; ++i)
+    {
+        const GUIOptionSection *pSection = &pOptions->tSections[i];
+        if (pSection->bTabbed)
+        {
+            Layout *pPage = layout_create(1, 1);
+            Panel *pContent = _Panel_GetModalOptionSubpanel(pOptions, pSection->dFirst, pSection->dEnd, fHeight);
+            layout_panel(pPage, pContent, 0, 0);
+            panel_layout(pOptions->pPages, pPage);
+            if (pTabs != NULL)
+            {
+                tabs_add_elem(pTabs, tc(pSection->sTitle), NULL);
+            }
+        }
+    }
+    if (pTabs != NULL)
+    {
+        tabs_selected(pTabs, 0);
+    }
 
     /* Button: Accept */
     button_text(pButtonAccept, TXT_BTN_ACCEPT);
@@ -1663,10 +1881,16 @@ Panel_GetModalOptions(GUIOptions *pOptions)
     
     /* Layout: Main */
     layout_margin(pLayoutMain, LAYOUT_DEFAULT_MARGIN);
-    layout_valign(pLayoutMain, 0, 0, ekTOP);
-    layout_valign(pLayoutMain, 0, 1, ekBOTTOM);
-    layout_panel(pLayoutMain, pPanelSubpanel, 0,0);
-    layout_layout(pLayoutMain, pLayoutButtons, 0, 1);
+    layout_vexpand(pLayoutMain, pOptions->dTabCount ? 2 : 0);
+    layout_valign(pLayoutMain, 0, 3, ekBOTTOM);
+    if (pOptions->pPages != NULL)
+    {
+        layout_panel(pLayoutMain, pOptions->pPages, 0, 2);
+    }
+    layout_layout(pLayoutMain, pLayoutButtons, 0, 3);
+    layout_show_row(pLayoutMain, 0, pCommon != NULL || pOptions->dTabCount == 0);
+    layout_show_row(pLayoutMain, 1, pTabs != NULL);
+    layout_show_row(pLayoutMain, 2, pOptions->dTabCount > 0);
 
     /* Panel: Main */
     panel_size(pPanelMain,s2df(PANEL_DEFAULT_W, PANEL_DEFAULT_H));
@@ -3340,6 +3564,21 @@ _Nappgui_Update(AppGUI *pApp, const real64_t prtime, const real64_t crtime)
 /******************************************************************************
  * STATIC DEFINITIONS
  ******************************************************************************/
+#ifdef _WIN32
+static void
+_Win32_SetupConsole(void)
+{
+    if (AttachConsole(ATTACH_PARENT_PROCESS))
+    {
+        freopen("CONOUT$", "w", stdout);
+        freopen("CONOUT$", "w", stderr);
+        freopen("CONIN$", "r", stdin);
+
+        setvbuf(stdout, NULL, _IONBF, 0);
+    }
+}
+#endif
+
 static void
 _al_printf(AppGUI *pApp, const char* fmt, ...)
 {

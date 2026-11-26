@@ -130,11 +130,23 @@ typedef struct _GUIOptElement
     unsigned int        dChoice;
 } GUIOptElement;
 
+typedef struct _GUIOptionSection
+{
+    String             *sTitle;
+    unsigned int        dFirst;
+    unsigned int        dEnd;
+    bool_t              bTabbed;
+} GUIOptionSection;
+
 typedef struct _GUIOptions
 {
     struct _AppGUI     *pApp;
     GUIOptElement       tElements[MAX_OPT_ELEMS];
+    GUIOptionSection    tSections[MAX_OPT_ELEMS];
     unsigned int        dCount;
+    unsigned int        dSectionCount;
+    unsigned int        dTabCount;
+    Panel              *pPages;
 } GUIOptions;
 
 typedef struct _GUIToolElement

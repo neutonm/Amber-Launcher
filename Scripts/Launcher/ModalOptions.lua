@@ -48,14 +48,14 @@ function AL_RegisterOption(option)
     return entry.id
 end
 
-function AL_RegisterOptionLine(section)
+function AL_RegisterOptionLine(section, tab)
 
     local id
     repeat
         _NextLineID = _NextLineID + 1
         id = "_line_".._NextLineID
     until not _OptionsByID[id]
-    return AL_RegisterOption({id = id, section = section or "General", type = UIWIDGET.LINE})
+    return AL_RegisterOption({id = id, section = section or "General", tab = tab, type = UIWIDGET.LINE})
 end
 
 function AL_UnregisterOption(id)
