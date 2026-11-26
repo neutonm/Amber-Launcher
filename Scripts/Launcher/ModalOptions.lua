@@ -176,4 +176,16 @@ function events.InitLauncher()
             context:Set("launcher", "Settings", "CloseOnLaunch", option.value)
         end
     })
+    AL_RegisterOption({
+        id       = "checkupdates",
+        section  = "Launcher",
+        title    = "Check for Updates on Startup:",
+        type     = UIWIDGET.CHECKBOX,
+        read     = function(context)
+            return tonumber(context:Get("launcher", "Settings", "CheckForUpdatesOnStartup", "1")) == 1 and 1 or 0
+        end,
+        callback = function(option, context)
+            return context:Set("launcher", "Settings", "CheckForUpdatesOnStartup", option.value)
+        end
+    })
 end

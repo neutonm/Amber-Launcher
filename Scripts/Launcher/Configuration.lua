@@ -42,11 +42,16 @@ end
 
 function AL_InitLauncherConfig()
 
-    return _FillConfig(INI_PATH_LAUNCHER, {
-        {"Settings", "CloseOnLaunch",   "1"},
-        {"Settings", "UILanguage",      "en_US"},
-        {"Settings", "DefaultLanguage", "English"}
-    })
+    if not _FillConfig(INI_PATH_LAUNCHER, {
+        {"Settings", "CloseOnLaunch",            "1"},
+        {"Settings", "CheckForUpdatesOnStartup", "1"},
+        {"Settings", "UILanguage",               "en_US"},
+        {"Settings", "DefaultLanguage",          "English"}
+    }) then return false end
+    local context = AL_ConfigContext()
+    LAUNCHER_CHECK_UPDATES = tonumber(context:Get("launcher", "Settings", "CheckForUpdatesOnStartup", "1")) == 1
+    context:Close(false)
+    return true
 end
 
 function AL_InitProjectConfig()

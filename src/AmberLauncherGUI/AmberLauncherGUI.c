@@ -3833,7 +3833,6 @@ _Nappgui_Start(void)
     pApp = heap_new0(AppGUI);
     cassert_no_null(pApp);
     pApp->dGUIThreadID  = bthread_current_id();
-    pApp->bCheckUpdates = TRUE;
 
     pApp->pAppCore            = AppCore_create();
     AppCore_init(pApp->pAppCore);
@@ -3874,6 +3873,10 @@ _Nappgui_Start(void)
     /* AmberLauncher */
     AutoUpdate_Init();
     AmberLauncher_Start(pApp->pAppCore);
+    {
+        const SVar tCheckUpdates = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_CHECK_UPDATES");
+        pApp->bCheckUpdates = !SVAR_IS_BOOL(tCheckUpdates) || SVAR_GET_BOOL(tCheckUpdates);
+    }
 
     /* Push argc/argv */
     {

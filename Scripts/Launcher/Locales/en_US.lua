@@ -7,6 +7,7 @@ return {
     ["uilanguage.title"]            = "Launcher Language:",
     ["cmdargs.title"]               = "Launch Arguments:",
     ["closeonlaunch.title"]         = "Close App On Game Launch:",
+    ["checkupdates.title"]          = "Check for Updates on Startup:",
     ["windowmode.title"]            = "Window Mode:",
     ["windowmode.choice.1"]         = "Fullscreen",
     ["windowmode.choice.2"]         = "Windowed",
