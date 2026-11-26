@@ -395,8 +395,8 @@ Panel_GetAutoConfigure(AppGUI* pApp, FPanelFlags dFlags)
     Label       *pLabelGreet = label_create();
     Button      *pButtonCfg  = button_push();
     TextView    *pConsole    = textview_create();
-    Font        *pFontGreet  = font_system(18, ekFNORMAL | ekFPIXELS);
-    Font        *pFontCfg    = font_system(24, ekFNORMAL | ekFPIXELS);
+    Font        *pFontGreet  = font_system(18, ekFNORMAL);
+    Font        *pFontCfg    = font_system(24, ekFNORMAL);
     bool_t      bIsStateEnd  = FLAG_HAS(dFlags, FLAG_PANEL_STATE_END);
     EGameText   eText        = bIsStateEnd ? GAME_TEXT_CONFIG_SUCCESS : GAME_TEXT_CONFIG_INTRO;
 
@@ -457,7 +457,7 @@ Panel_GetMain(AppGUI* pApp)
     Layout  *pLayoutTxt  = layout_create(1,1);
     Label   *pLabelTemp  = label_create();
     Button  *pButtonPlay = button_push();
-    Font    *pFontPlay   = font_system(24, ekFNORMAL | ekFPIXELS);
+    Font    *pFontPlay   = font_system(24, ekFNORMAL);
 
     pApp->pWidgets->pTextView = NULL;
 
@@ -721,8 +721,8 @@ Panel_GetModalGameNotFound(AppGUI* pApp)
     Button      *pButtonSubmit  = button_push();
     Button      *pButtonCancel  = button_push();
     Button      *pButtonBrowse  = button_push();
-    Font        *pFontInfo      = font_system(18, ekFNORMAL | ekFPIXELS);
-    Font        *pFontSubmit    = font_system(20, ekFNORMAL | ekFPIXELS);
+    Font        *pFontInfo      = font_system(18, ekFNORMAL);
+    Font        *pFontSubmit    = font_system(20, ekFNORMAL);
 
     /* Label: Greetings Text */
     label_text(pLabelInfo, pApp->sGameText[GAME_TEXT_NOT_FOUND] ? tc(pApp->sGameText[GAME_TEXT_NOT_FOUND]) : TXT_GAMENOTFOUND);
@@ -737,7 +737,7 @@ Panel_GetModalGameNotFound(AppGUI* pApp)
     button_font(pButtonSubmit, pFontSubmit);
     button_vpadding (pButtonSubmit, 16);
     button_tag(pButtonSubmit, MODAL_ACCEPT);
-    button_min_width(pButtonSubmit, _fMinBtnWidth);
+    button_width(pButtonSubmit, _fMinBtnWidth);
     button_OnClick(pButtonSubmit, listener(pApp, Callback_OnButtonModalGameNotFound, AppGUI));
 
     /* Button: Cancel */
@@ -745,7 +745,7 @@ Panel_GetModalGameNotFound(AppGUI* pApp)
     button_font(pButtonCancel, pFontSubmit);
     button_vpadding (pButtonCancel, 16);
     button_tag(pButtonCancel, MODAL_CANCEL);
-    button_min_width(pButtonCancel, _fMinBtnWidth);
+    button_width(pButtonCancel, _fMinBtnWidth);
     button_OnClick(pButtonCancel, listener(pApp, Callback_OnButtonModalGameNotFound, AppGUI));
 
     /* Button: Browse (file) */
@@ -937,40 +937,40 @@ _Panel_TweakerButtons(AppGUI *pApp)
     button_text(pButtonCancel, TXT_BTN_CANCEL);
     button_tag(pButtonCancel, MODAL_CANCEL);
     button_OnClick(pButtonCancel, listener(pApp, Callback_OnButtonModalTweaker, AppGUI));
-    button_min_width(pButtonCancel, _fMinBtnWidth);
+    button_width(pButtonCancel, _fMinBtnWidth);
 
     /* Button: Confirm */
     button_text(pButtonConfirm, TXT_BTN_ACCEPT);
     button_tag(pButtonConfirm, MODAL_ACCEPT);
     button_OnClick(pButtonConfirm, listener(pApp, Callback_OnButtonModalTweaker, AppGUI));
-    button_min_width(pButtonConfirm, _fMinBtnWidth);
+    button_width(pButtonConfirm, _fMinBtnWidth);
 
     button_text(pButtonFirstConfirm, TXT_BTN_ACCEPT);
     button_tag(pButtonFirstConfirm, MODAL_ACCEPT);
     button_OnClick(pButtonFirstConfirm, listener(pApp, Callback_OnButtonModalTweaker, AppGUI));
-    button_min_width(pButtonFirstConfirm, _fMinBtnWidth);
+    button_width(pButtonFirstConfirm, _fMinBtnWidth);
 
     /* Button: Previous */
     button_text(pButtonPrev, TXT_BTN_PREVIOUS);
     button_tag(pButtonPrev, MODAL_PREVIOUS);
     button_OnClick(pButtonPrev, listener(pApp, Callback_OnButtonModalTweaker, AppGUI));
-    button_min_width(pButtonPrev, _fMinBtnWidth);
+    button_width(pButtonPrev, _fMinBtnWidth);
 
     button_text(pButtonLastPrev, TXT_BTN_PREVIOUS);
     button_tag(pButtonLastPrev, MODAL_PREVIOUS);
     button_OnClick(pButtonLastPrev, listener(pApp, Callback_OnButtonModalTweaker, AppGUI));
-    button_min_width(pButtonLastPrev, _fMinBtnWidth);
+    button_width(pButtonLastPrev, _fMinBtnWidth);
 
     /* Button: Next */
     button_text(pButtonFirstNext, TXT_BTN_NEXT);
     button_tag(pButtonFirstNext, MODAL_NEXT);
     button_OnClick(pButtonFirstNext, listener(pApp, Callback_OnButtonModalTweaker, AppGUI));
-    button_min_width(pButtonFirstNext, _fMinBtnWidth);
+    button_width(pButtonFirstNext, _fMinBtnWidth);
 
     button_text(pButtonNext, TXT_BTN_NEXT);
     button_tag(pButtonNext, MODAL_NEXT);
     button_OnClick(pButtonNext, listener(pApp, Callback_OnButtonModalTweaker, AppGUI));
-    button_min_width(pButtonNext, _fMinBtnWidth);
+    button_width(pButtonNext, _fMinBtnWidth);
 
     /* Layout: Single Page */
     layout_button(pLayoutSinglePage, pButtonFirstConfirm, 5,0);
@@ -1173,13 +1173,13 @@ Panel_GetModalLocalisation(AppGUI *pApp)
     /* Button: Accept */
     button_text(pButtonAccept, TXT_BTN_ACCEPT);
     button_tag(pButtonAccept, MODAL_ACCEPT);
-    button_min_width(pButtonAccept, _fMinBtnWidth);
+    button_width(pButtonAccept, _fMinBtnWidth);
     button_OnClick(pButtonAccept, listener(pApp, Callback_OnButtonModalLocalisation, AppGUI));
 
     /* Button: Cancel */
     button_text(pButtonCancel, TXT_BTN_CANCEL);
     button_tag(pButtonCancel, MODAL_CANCEL);
-    button_min_width(pButtonCancel, _fMinBtnWidth);
+    button_width(pButtonCancel, _fMinBtnWidth);
     button_OnClick(pButtonCancel, listener(pApp, Callback_OnButtonModalLocalisation, AppGUI));
 
     /* Layout: Description */
@@ -1420,7 +1420,7 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions)
 {
     Panel       *pPanelMain  = panel_scroll(FALSE,TRUE);
     Layout      *pLayoutMain = layout_create(1, MAX_OPT_ELEMS * 2);
-    Font        *pFontBold   = font_system(16, ekFBOLD | ekFPIXELS);
+    Font        *pFontBold   = font_system(16, ekFBOLD);
 
     unsigned int i      = 0;
     unsigned int j      = 0;
@@ -1626,13 +1626,13 @@ Panel_GetModalOptions(GUIOptions *pOptions)
     button_text(pButtonAccept, TXT_BTN_ACCEPT);
     button_tag(pButtonAccept, MODAL_ACCEPT);
     button_OnClick(pButtonAccept, listener(pOptions, Callback_OnButtonModalOptions, GUIOptions));
-    button_min_width(pButtonAccept, 128.f);
+    button_width(pButtonAccept, 128.f);
 
     /* Button: Cancel */
     button_text(pButtonCancel, TXT_BTN_CANCEL);
     button_tag(pButtonCancel, MODAL_CANCEL);
     button_OnClick(pButtonCancel, listener(pOptions, Callback_OnButtonModalOptions, GUIOptions));
-    button_min_width(pButtonCancel, 128.f);
+    button_width(pButtonCancel, 128.f);
 
     /* Layout: Buttons */
     layout_margin4(pLayoutButtons, _fDefMarg * 2.f, _fDefMarg, _fDefMarg, _fDefMarg);
@@ -1713,8 +1713,8 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
     Label       *pLabelModWebsite   = label_create();
     Button      *pSettings         = button_push();
     ImageView   *pImageViewScreen   = imageview_create();
-    Font        *pFontBold          = font_system(16, ekFBOLD | ekFPIXELS);
-    Font        *pFontItalic        = font_system(16, ekFITALIC | ekFPIXELS );
+    Font        *pFontBold          = font_system(16, ekFBOLD);
+    Font        *pFontItalic        = font_system(16, ekFITALIC );
     Image       *pImage;
     ferror_t    eError;
 
@@ -1851,13 +1851,13 @@ Panel_GetModalModManager(AppGUI* pApp)
     button_text(pButtonCancel, TXT_BTN_CANCEL);
     button_tag(pButtonCancel, MODAL_CANCEL);
     button_OnClick(pButtonCancel, listener(pApp, _Callback_OnButtonModalModManager, AppGUI));
-    button_min_width(pButtonCancel, 128.f);
+    button_width(pButtonCancel, 128.f);
 
     /* Button: OK */
     button_text(pButtonOK, TXT_BTN_ACCEPT);
     button_tag(pButtonOK, MODAL_ACCEPT);
     button_OnClick(pButtonOK, listener(pApp, _Callback_OnButtonModalModManager, AppGUI));
-    button_min_width(pButtonOK, 128.f);
+    button_width(pButtonOK, 128.f);
 
     /* Listboxes: */
     listbox_checkbox(pListboxMods, TRUE);
@@ -1936,7 +1936,7 @@ _Panel_GetModalToolsSubpanel(AppGUI *pApp)
 {
     Panel       *pPanelMain  = panel_scroll(FALSE,TRUE);
     Layout      *pLayoutMain = layout_create(1,MAX_TOOL_ELEMS);
-    Font        *pFontBold   = font_system(18, ekFBOLD | ekFPIXELS);
+    Font        *pFontBold   = font_system(18, ekFBOLD);
 
     unsigned int i = 0;
 
@@ -2056,7 +2056,7 @@ Panel_GetModalTools(AppGUI *pApp)
     button_text(pButtonCancel, TXT_BTN_CANCEL);
     button_tag(pButtonCancel, MODAL_CANCEL);
     button_OnClick(pButtonCancel, listener(pApp, Callback_OnButtonModalTools, AppGUI));
-    button_min_width(pButtonCancel, 128.f);
+    button_width(pButtonCancel, 128.f);
 
     /* Layout: Buttons */
     layout_margin4(pLayoutButtons, _fDefMarg * 2.f, _fDefMarg, _fDefMarg, _fDefMarg);
@@ -2148,13 +2148,13 @@ Panel_GetModalUpdater(AppGUI* pApp)
     button_text(pButtonCancel, TXT_BTN_CANCEL);
     button_tag(pButtonCancel, MODAL_CANCEL);
     button_OnClick(pButtonCancel, listener(pApp, Callback_OnButtonModalUpdater, AppGUI));
-    button_min_width(pButtonCancel, 128.f);
+    button_width(pButtonCancel, 128.f);
 
     /* Button: Update App */
     button_text(pButtonUpdate, TXT_BTN_UPDATE_APP);
     button_tag(pButtonUpdate, MODAL_UPDATE_APP);
     button_OnClick(pButtonUpdate, listener(pApp, Callback_OnButtonModalUpdater, AppGUI));
-    button_min_width(pButtonUpdate, 128.f);
+    button_width(pButtonUpdate, 128.f);
 
     /* Layout: External */
     layout_panel(pLayoutExt, pPanelExt, 0, 0);
@@ -2798,10 +2798,10 @@ Callback_OnButtonModalGameNotFound(AppGUI *pApp, Event *e)
 
     /* Button clicked: Browse */
     {
-        const char *sBrowserPath = comwin_open_file(pApp->pWindows->pWindowModal, NULL, sFileFormat, 1, NULL);
+        const char *sBrowserPath = comwin_open_file(pApp->pWindows->pWindowModal, NULL, sFileFormat, 1, NULL, NULL);
         str_upd(&pApp->pWidgets->pString, sBrowserPath ? sBrowserPath : "");
     }
-
+    
     if (pApp->pWidgets->pEdit)
     {
         edit_text(pApp->pWidgets->pEdit, tc(pApp->pWidgets->pString));
