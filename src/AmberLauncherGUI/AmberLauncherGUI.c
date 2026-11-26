@@ -30,6 +30,11 @@
 #include <string.h>
 #include <stdarg.h>
 
+/* Keep NAppGUI's member type check unevaluated under UBSan. */
+#undef CHECK_STRUCT_MEMBER_TYPE
+#define CHECK_STRUCT_MEMBER_TYPE(type, member, mtype) \
+    ((void)sizeof(&((type*)0)->member == (mtype*)&((type*)0)->member))
+
 /******************************************************************************
  * WINDOWS
  ******************************************************************************/
@@ -287,13 +292,13 @@ _Callback_OnCloseModalWindow(AppGUI* pApp, Event* e);
  * @brief       Related to various UI events called from (mostly) Lua
  *
  * @param       pApp
- * @param       eEventType         EUserEventType
+ * @param       dEventID
  * @param       pUserData
  */
 static SVarKeyBundle
 _Callback_UIEvent(
     AppCore *pAppCore,
-    EUIEventType eEventType,
+    uint32 dEventID,
     const SVar *pUserData,
     const unsigned int dNumArgs);
 
@@ -3933,11 +3938,12 @@ _SVar_TableAdd(SVarTable *pTable, const char *sKey, const SVar *pVal)
 }
 
 static SVarKeyBundle
-_Callback_UIEvent(AppCore *pAppCore, EUIEventType eEventType,
+_Callback_UIEvent(AppCore *pAppCore, uint32 dEventID,
     const SVar *pUserData, const unsigned int dNumArgs)
 {
-    AppGUI *pApp = (AppGUI*)pAppCore->pOwner;
-    SVarKeyBundle tResult;
+    AppGUI            *pApp       = (AppGUI*)pAppCore->pOwner;
+    const EUIEventType eEventType = (EUIEventType)dEventID;
+    SVarKeyBundle      tResult;
 
     SVARKEYB_INIT(tResult);
     if (eEventType == UIEVENT_PRINT)
