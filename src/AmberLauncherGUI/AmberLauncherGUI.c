@@ -1701,10 +1701,11 @@ _Callback_ModSettings(GUIModElement *pMod, Event *e)
 static Panel*
 _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
 {
-    Panel       *pPanelMain         = panel_scroll(FALSE,TRUE);
-    Layout      *pLayoutMain        = layout_create(1,1);
+    Panel       *pPanelMain         = panel_create();
+    Panel       *pPanelPreview      = panel_scroll(FALSE,TRUE);
+    Layout      *pLayoutMain        = layout_create(1,2);
     Layout      *pLayoutScreen      = layout_create(1,1);
-    Layout      *pLayoutModPreview  = layout_create(1, 7);
+    Layout      *pLayoutModPreview  = layout_create(1, 6);
     Layout      *pLayoutDescription = layout_create(1,1);
     Label       *pLabelModTitle     = label_create();
     Label       *pLabelModAuthor    = label_create();
@@ -1756,7 +1757,7 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
     layout_label(pLayoutDescription, pLabelModDesc, 0, 0);
 
     /* Layout: Mod Preview */
-    layout_hsize(pLayoutModPreview, 0, PANEL_DEFAULT_W);
+    layout_hsize(pLayoutModPreview, 0, PANEL_DEFAULT_W / 2.f);
     layout_vsize(pLayoutModPreview, 0, 240);
     layout_vsize(pLayoutModPreview, 1, 32);
     layout_vsize(pLayoutModPreview, 2, 32);
@@ -1782,14 +1783,19 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
 
     button_text(pSettings, TXT_TOOLTIP_SETTINGS);
     button_OnClick(pSettings, listener(pElem, _Callback_ModSettings, GUIModElement));
-    layout_button(pLayoutModPreview, pSettings, 0, 6);
-    layout_show_row(pLayoutModPreview, 6, pElem->pOptions != NULL && pElem->pOptions->dCount > 0);
+
+    panel_size(pPanelPreview, s2df(0.f, PANEL_DEFAULT_H - 32.f - _fDefMarg * 4.f));
+    panel_layout(pPanelPreview, pLayoutModPreview);
 
     /* Layout: Main */
-    layout_margin4(pLayoutMain, 0, _fDefMarg, 0, _fDefMarg);
-    layout_valign(pLayoutMain, 0, 0, ekTOP);
-    layout_hsize(pLayoutModPreview, 0, PANEL_DEFAULT_W / 2.f);
-    layout_layout(pLayoutMain, pLayoutModPreview, 0, 0);
+    layout_margin4(pLayoutMain, 0, _fDefMarg, _fDefMarg * 2.f, _fDefMarg);
+    layout_vexpand(pLayoutMain, 0);
+    layout_vmargin(pLayoutMain, 0, _fDefMarg * 2.f);
+    layout_vsize(pLayoutMain, 1, 32.f);
+    layout_valign(pLayoutMain, 0, 1, ekBOTTOM);
+    layout_panel(pLayoutMain, pPanelPreview, 0, 0);
+    layout_button(pLayoutMain, pSettings, 0, 1);
+    layout_show_row(pLayoutMain, 1, pElem->pOptions != NULL && pElem->pOptions->dCount > 0);
 
     /* Panel: Main */
     panel_size(pPanelMain, 
@@ -1888,7 +1894,7 @@ Panel_GetModalModManager(AppGUI* pApp)
     layout_hsize(pLayoutCore, 0, (PANEL_DEFAULT_W / 2.f) - 16.f);
     /* layout_hsize(pLayoutCore, 1, PANEL_DEFAULT_W / 2.f); */
     layout_valign(pLayoutCore, 0, 0, ekTOP);
-    layout_valign(pLayoutCore, 1, 0, ekTOP);
+    layout_valign(pLayoutCore, 1, 0, ekJUSTIFY);
     layout_layout(pLayoutCore, pLayoutListboxes, 0, 0);
     layout_panel(pLayoutCore, pPanelModPreview, 1, 0);
 
