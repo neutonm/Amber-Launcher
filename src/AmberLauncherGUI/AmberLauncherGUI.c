@@ -80,6 +80,7 @@ const char* EUIEventTypeStrings[] = {
     "MODAL_TOOLS",
     "MODAL_UPDATER",
     "LANGUAGE",
+    "STATUSBAR",
     NULL
 };
 
@@ -118,6 +119,13 @@ typedef enum
     GUIOP_UPDATE,
     GUIOP_CHECK_UPDATES
 } EGUIOperation;
+
+enum
+{
+    UPDATE_CHECK_AVAILABLE = 1,
+    UPDATE_CHECK_FAILED    = 2,
+    UPDATE_CHECK_PARTIAL   = 4
+};
 
 typedef struct GUIOperation
 {
@@ -320,7 +328,7 @@ _AutoUpdate_CheckVersions(
     bool_t *bLauncherUpdate,
     bool_t *bModUpdate);
 
-static bool_t
+static uint32_t
 _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GUIUpdateCheck *pCheck);
 
 static bool_t
@@ -343,7 +351,7 @@ _AutoUpdate_Update_DownloadFiles(
 static bool_t
 _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDownload);
 
-static bool_t
+static uint32_t
 _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUIUpdateCheck *pCheck);
 
 static void
@@ -368,6 +376,15 @@ _Operation_UIRequest(GUIOperation *pOperation, EUIEventType eEvent,
 static SVarKeyBundle
 _ProcessUIEvent(AppCore *pAppCore, EUIEventType eEventType,
     const SVar *pUserData, const unsigned int dNumArgs);
+
+static void
+_StatusSet(AppGUI *pApp, const ResId sText);
+
+static void
+_StatusBar_Show(AppGUI *pApp, bool_t bVisible);
+
+static void
+_UpdateCheck_Result(AppGUI *pApp, uint32_t dResult);
 
 static void
 _UpdateCheck_Init(AppGUI *pApp, GUIUpdateCheck *pCheck);
@@ -2713,9 +2730,10 @@ _AutoUpdate_CheckVersions(
     *bModUpdate      = pMod != NULL && dModVersion < pMod->launcher->version;
 }
 
-static bool_t
+static uint32_t
 _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GUIUpdateCheck *pCheck)
 {
+    uint32_t            dResult;
     bool_t              bUpdateRequired = FALSE;
     bool_t              bLauncherUpdate = FALSE;
     bool_t              bModUpdate      = FALSE;
@@ -2729,7 +2747,7 @@ _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GU
     pJsonLauncher = _AutoUpdate_LoadManifest(pApp, pSession, tc(pCheck->sLauncherURL));
     if (pJsonLauncher == NULL)
     {
-        return FALSE;
+        return UPDATE_CHECK_FAILED;
     }
 
     pJsonMod = _AutoUpdate_LoadManifest(pApp, pSession, tc(pCheck->sModURL));
@@ -2753,13 +2771,15 @@ _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GU
         _al_printf(pApp, "• %-18s%d\n", "Mod Net version:", pJsonMod->launcher->version);
     }
 
+    dResult = (bUpdateRequired ? UPDATE_CHECK_AVAILABLE : 0) |
+        (pJsonMod == NULL ? UPDATE_CHECK_PARTIAL : 0);
     json_destroy(&pJsonLauncher, InetUpdaterJSONData);
     if (pJsonMod != NULL)
     {
         json_destroy(&pJsonMod, InetUpdaterJSONData);
     }
 
-    return bUpdateRequired;
+    return dResult;
 }
 
 static bool_t
@@ -3004,46 +3024,46 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     return TRUE;
 }
 
-static bool_t
+static uint32_t
 _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUIUpdateCheck *pCheck)
 {
     InetUpdaterSession tSession = {NULL, NULL};
     GUIUpdateCheck     tCheck;
-    bool_t             bSuccess;
+    uint32_t           dResult;
 
     if (pCheck == NULL)
     {
         _UpdateCheck_Init(pApp, &tCheck);
         pCheck = &tCheck;
     }
-    bSuccess = _AutoUpdate_CheckForUpdates(pApp, &tSession, pCheck);
+    dResult = _AutoUpdate_CheckForUpdates(pApp, &tSession, pCheck);
     if (pCheck == &tCheck)
     {
         str_destroy(&tCheck.sLauncherURL);
         str_destroy(&tCheck.sModURL);
     }
-    if (bSuccess && bDownload)
+    if (bDownload)
     {
-        bSuccess = _AutoUpdate_Update(pApp, &tSession, bForceDownload);
+        dResult = (dResult & UPDATE_CHECK_AVAILABLE) && _AutoUpdate_Update(pApp, &tSession, bForceDownload) ? 1 : 0;
     }
     if (tSession.pHttp != NULL)
     {
         http_destroy(&tSession.pHttp);
     }
     str_destopt(&tSession.sOrigin);
-    return bSuccess;
+    return dResult;
 }
 
 bool_t
 AutoUpdate_CheckForUpdates(AppGUI *pApp)
 {
-    return _AutoUpdate_Run(pApp, FALSE, FALSE, NULL);
+    return (_AutoUpdate_Run(pApp, FALSE, FALSE, NULL) & UPDATE_CHECK_AVAILABLE) != 0;
 }
 
 bool_t
 AutoUpdate_Update(AppGUI *pApp, bool_t bForceDownload)
 {
-    return _AutoUpdate_Run(pApp, TRUE, bForceDownload, NULL);
+    return _AutoUpdate_Run(pApp, TRUE, bForceDownload, NULL) != 0;
 }
 
 void
@@ -3419,6 +3439,52 @@ Callback_OnDrawLocalisation(AppGUI *pApp, Event *e)
 
 
 static void
+_StatusSet(AppGUI *pApp, const ResId sText)
+{
+    if (pApp->pWidgets->pStatus != NULL)
+    {
+        label_text(pApp->pWidgets->pStatus, sText);
+    }
+}
+
+static void
+_StatusBar_Show(AppGUI *pApp, bool_t bVisible)
+{
+    if (pApp->pWindows->pLayoutRoot != NULL)
+    {
+        layout_show_row(pApp->pWindows->pLayoutRoot, 1, bVisible);
+        if (pApp->pWindows->pWindow != NULL)
+        {
+            window_update(pApp->pWindows->pWindow);
+        }
+    }
+}
+
+static void
+_UpdateCheck_Result(AppGUI *pApp, uint32_t dResult)
+{
+    ResId sText = TXT_STATUS_UP_TO_DATE;
+
+    if (dResult & UPDATE_CHECK_FAILED)
+    {
+        sText = TXT_STATUS_CHECK_FAILED;
+    }
+    else
+    {
+        _UpdateCheck_Icon(pApp, (dResult & UPDATE_CHECK_AVAILABLE) != 0);
+        if (dResult & UPDATE_CHECK_PARTIAL)
+        {
+            sText = dResult & UPDATE_CHECK_AVAILABLE ? TXT_STATUS_PARTIAL_AVAILABLE : TXT_STATUS_PARTIAL_CHECK;
+        }
+        else if (dResult & UPDATE_CHECK_AVAILABLE)
+        {
+            sText = TXT_STATUS_UPDATES_AVAILABLE;
+        }
+    }
+    _StatusSet(pApp, sText);
+}
+
+static void
 _UpdateCheck_Init(AppGUI *pApp, GUIUpdateCheck *pCheck)
 {
     const SVar tLauncherURL     = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_URL_UPDATER_LAUNCHER_MANIFEST);
@@ -3454,7 +3520,7 @@ static uint32_t
 _UpdateCheck_Main(GUIUpdateCheck *pCheck)
 {
     /* The background check uses only copied data and console logging. */
-    return _AutoUpdate_Run(NULL, FALSE, FALSE, pCheck) ? 1 : 0;
+    return _AutoUpdate_Run(NULL, FALSE, FALSE, pCheck);
 }
 
 static void
@@ -3467,9 +3533,14 @@ _UpdateCheck_End(GUIUpdateCheck *pCheck, const uint32_t dResult)
         pApp->pAppCore->dActiveGameID == pCheck->dGameID && pApp->dUpdateCheckGeneration == pCheck->dGeneration)
     {
         const SVar tVersion = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_MOD_VERSION);
-        if (SVAR_IS_DOUBLE(tVersion) && (int32_t)SVAR_GET_DOUBLE(tVersion) == pCheck->dModVersion)
+        int32_t dVersion = SVAR_IS_DOUBLE(tVersion) ? (int32_t)SVAR_GET_DOUBLE(tVersion) : 0;
+        if (dVersion == pCheck->dModVersion)
         {
-            _UpdateCheck_Icon(pApp, dResult != 0);
+            _UpdateCheck_Result(pApp, dResult);
+        }
+        else
+        {
+            _StatusSet(pApp, TXT_STATUS_READY);
         }
     }
     str_destroy(&pCheck->sLauncherURL);
@@ -3487,6 +3558,7 @@ _UpdateCheck_Start(AppGUI *pApp)
     GUIUpdateCheck *pCheck = heap_new0(GUIUpdateCheck);
     _UpdateCheck_Init(pApp, pCheck);
     pApp->bStartupCheckRunning = TRUE;
+    _StatusSet(pApp, TXT_STATUS_CHECKING_UPDATES);
     osapp_task(pCheck, .04f, _UpdateCheck_Main, NULL, _UpdateCheck_End, GUIUpdateCheck);
 }
 
@@ -3562,7 +3634,7 @@ _Operation_Main(GUIOperation *pOperation)
         case GUIOP_UPDATE:
             return AutoUpdate_Update(pApp, FALSE) ? 1 : 0;
         case GUIOP_CHECK_UPDATES:
-            return AutoUpdate_CheckForUpdates(pApp) ? 1 : 0;
+            return _AutoUpdate_Run(pApp, FALSE, FALSE, NULL);
         default:
             return 0;
     }
@@ -3598,7 +3670,7 @@ _Operation_End(GUIOperation *pOperation, const uint32_t dResult)
     pApp->pOperation = NULL;
     if (pOperation->eType == GUIOP_CHECK_UPDATES)
     {
-        _UpdateCheck_Icon(pApp, dResult != 0);
+        _UpdateCheck_Result(pApp, dResult);
     }
     else if (pOperation->eType == GUIOP_UPDATE && (dResult != 0 || pApp->bExitRequested))
     {
@@ -3622,9 +3694,10 @@ _Operation_Start(AppGUI *pApp, EGUIOperation eType)
     {
         return FALSE;
     }
-    if (eType == GUIOP_CHECK_UPDATES || eType == GUIOP_UPDATE)
+    if (eType == GUIOP_CHECK_UPDATES || eType == GUIOP_UPDATE || pApp->bStartupCheckRunning)
     {
         ++pApp->dUpdateCheckGeneration;
+        _StatusSet(pApp, eType == GUIOP_CHECK_UPDATES ? TXT_STATUS_CHECKING_UPDATES : TXT_STATUS_READY);
     }
     pOperation            = heap_new0(GUIOperation);
     pOperation->pApp      = pApp;
@@ -3705,6 +3778,13 @@ GUIThread_SchedulePanelSet(AppGUI *pApp, EPanelType eType, FPanelFlags dFlags)
 static void
 _Nappgui_Update(AppGUI *pApp, const real64_t prtime, const real64_t crtime)
 {
+    if (pApp->dStatusGameID != pApp->pAppCore->dActiveGameID)
+    {
+        pApp->dStatusGameID = pApp->pAppCore->dActiveGameID;
+        ++pApp->dUpdateCheckGeneration;
+        _StatusSet(pApp, TXT_STATUS_READY);
+        _UpdateCheck_Icon(pApp, FALSE);
+    }
     if (AmberLauncher_PollGameLaunches(pApp->pAppCore, crtime) &&
         !pApp->bExitRequested && !pApp->pAppCore->bLaunchError)
     {
@@ -3834,8 +3914,10 @@ _window_center(Window *pWindow)
 static Panel*
 _Panel_GetRoot(AppGUI *pApp)
 {
+    const SVar tStatusBar = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_SHOW_STATUSBAR");
     Panel       *pPanelMain         = panel_create();
     Panel       *pPanelExt          = panel_create();
+    Layout      *pLayoutRoot        = layout_create(1,2);
     Layout      *pLayoutCore        = layout_create(2,1);
     Layout      *pLayoutMain        = layout_create(1,2);
     Layout      *pLayoutButtons     = layout_create(1,3);
@@ -3850,6 +3932,7 @@ _Panel_GetRoot(AppGUI *pApp)
     Button      *pButtonWebHomepage = button_flat();
     Button      *pButtonWebDiscord  = button_flat();
     Button      *pButtonUpdate      = button_flat();
+    Label       *pStatus            = label_create();
 
     bool_t bUpdateAvailable = FALSE;
 
@@ -3858,6 +3941,7 @@ _Panel_GetRoot(AppGUI *pApp)
 
     pApp->pWindows->pLayoutMain     = pLayoutMain;
     pApp->pWindows->pLayoutWindow   = pLayoutCore;
+    pApp->pWindows->pLayoutRoot     = pLayoutRoot;
 
     /* Buttons */
     button_image(pButtonSettings, gui_dark_mode() ?
@@ -3968,8 +4052,21 @@ _Panel_GetRoot(AppGUI *pApp)
     layout_layout(pLayoutCore, pLayoutButtons, 0, 0);
     layout_layout(pLayoutCore, pLayoutMain, 1, 0);
 
+    pApp->pWidgets->pStatus = pStatus;
+    pApp->dStatusGameID     = pApp->pAppCore->dActiveGameID;
+    label_text(pStatus, TXT_STATUS_READY);
+    label_width(pStatus, TITLE_PNG_W);
+    label_trim(pStatus, ekELLIPEND);
+    layout_layout(pLayoutRoot, pLayoutCore, 0, 0);
+    layout_label(pLayoutRoot, pStatus, 0, 1);
+    layout_halign(pLayoutRoot, 0, 1, ekJUSTIFY);
+    layout_vsize(pLayoutRoot, 1, 28.f);
+    layout_vexpand(pLayoutRoot, 0);
+    cell_padding2(layout_cell(pLayoutRoot, 0, 1), 4.f, 8.f);
+
     /* Panel: Main */
-    panel_layout(pPanelMain, pLayoutCore);
+    panel_layout(pPanelMain, pLayoutRoot);
+    _StatusBar_Show(pApp, !SVAR_IS_BOOL(tStatusBar) || SVAR_GET_BOOL(tStatusBar));
 
     /* Starting panel */
     Panel_Set(pApp, CPANEL_MAIN, FLAG_PANEL_NONE);
@@ -4490,6 +4587,14 @@ _ProcessUIEvent(
                 }
 
                 _al_printf(pApp,"%s\n", sMessage);
+                SVARKEYB_BOOL(tRetVal, sStatusKey, CTRUE);
+            }
+            break;
+
+        case UIEVENT_STATUSBAR:
+            if (pUserData != NULL && dNumArgs == 1 && SVAR_IS_BOOL(pUserData[0]))
+            {
+                _StatusBar_Show(pApp, SVAR_GET_BOOL(pUserData[0]));
                 SVARKEYB_BOOL(tRetVal, sStatusKey, CTRUE);
             }
             break;

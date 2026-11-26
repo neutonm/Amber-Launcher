@@ -189,4 +189,19 @@ function events.InitLauncher()
             return context:Set("launcher", "Settings", "CheckForUpdatesOnStartup", option.value)
         end
     })
+    AL_RegisterOption({
+        id       = "showstatusbar",
+        section  = "Launcher",
+        title    = "Show Status Bar:",
+        type     = UIWIDGET.CHECKBOX,
+        read     = function(context)
+            return tonumber(context:Get("launcher", "Settings", "ShowStatusBar", "1")) == 1 and 1 or 0
+        end,
+        callback = function(option, context)
+            if not context:Set("launcher", "Settings", "ShowStatusBar", option.value) then return false end
+            LAUNCHER_SHOW_STATUSBAR = option.value == 1
+            local response = AL.UICall(UIEVENT.STATUSBAR, LAUNCHER_SHOW_STATUSBAR)
+            return response and response.status == true
+        end
+    })
 end

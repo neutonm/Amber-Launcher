@@ -12,6 +12,14 @@ TXT_TITLE_MODS          Mod Manager
 TXT_TITLE_TOOLS         Tools
 TXT_TITLE_UPDATER       Update
 
+TXT_STATUS_READY             Ready
+TXT_STATUS_CHECKING_UPDATES  Checking for updates...
+TXT_STATUS_UP_TO_DATE        Everything is up to date.
+TXT_STATUS_UPDATES_AVAILABLE Updates available.
+TXT_STATUS_CHECK_FAILED      Couldn't check for updates.
+TXT_STATUS_PARTIAL_CHECK     Launcher up to date; game update check unavailable.
+TXT_STATUS_PARTIAL_AVAILABLE Launcher update available; game update check unavailable.
+
 TXT_ERROR_LAUNCH        Failed to start the game. Check your launch command and game installation.
 TXT_ERROR_LAUNCH_INTRO  An error occurred while trying to launch the game.
 TXT_ERROR_LAUNCH_EXIT   Game launch failed (exit code %lu). Check your launch command and game installation.

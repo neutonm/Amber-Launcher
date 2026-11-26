@@ -46,11 +46,13 @@ function AL_InitLauncherConfig()
     if not _FillConfig(INI_PATH_LAUNCHER, {
         {"Settings", "CloseOnLaunch",            "1"},
         {"Settings", "CheckForUpdatesOnStartup", "1"},
+        {"Settings", "ShowStatusBar",            "1"},
         {"Settings", "UILanguage",               "en_US"},
         {"Settings", "DefaultLanguage",          "English"}
     }) then return false end
     local context = AL_ConfigContext()
     LAUNCHER_CHECK_UPDATES = tonumber(context:Get("launcher", "Settings", "CheckForUpdatesOnStartup", "1")) == 1
+    LAUNCHER_SHOW_STATUSBAR = tonumber(context:Get("launcher", "Settings", "ShowStatusBar", "1")) == 1
     context:Close(false)
     return true
 end

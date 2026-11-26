@@ -90,6 +90,7 @@ typedef enum
     UIEVENT_MODAL_TOOLS,
     UIEVENT_MODAL_UPDATER,
     UIEVENT_LANGUAGE,
+    UIEVENT_STATUSBAR,
     UIEVENT_MAX
 } EUIEventType;
 
@@ -205,6 +206,7 @@ typedef struct _AppGUIWindows
     Panel              *pPanelMain;
     Panel              *pPanelModal;
     Layout             *pLayoutWindow;
+    Layout             *pLayoutRoot;
     Layout             *pLayoutModalMain;
     Layout             *pLayoutMain;
     Layout             *pLayoutExtra;
@@ -222,6 +224,7 @@ typedef struct _AppGUIWidgets
     PopUp              *pPopupMod;
     View               *pLocaleView;
     Button             *pUpdateButton;
+    Label              *pStatus;
     Cell               *pConfigureCell;
     Cell               *pPlayCell;
     Cell               *pUpdateCell;
@@ -279,6 +282,7 @@ typedef struct _AppGUI
     bool_t              bCheckUpdates;
     bool_t              bStartupCheckRunning;
     unsigned int        dUpdateCheckGeneration;
+    unsigned int        dStatusGameID;
     bool_t              bExitRequested;
 } AppGUI;
 

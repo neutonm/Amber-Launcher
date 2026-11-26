@@ -8,6 +8,7 @@ return {
     ["cmdargs.title"]               = "Launch Command:",
     ["closeonlaunch.title"]         = "Close App On Game Launch:",
     ["checkupdates.title"]          = "Check for Updates on Startup:",
+    ["showstatusbar.title"]         = "Show Status Bar:",
     ["windowmode.title"]            = "Window Mode:",
     ["windowmode.choice.1"]         = "Fullscreen",
     ["windowmode.choice.2"]         = "Windowed",

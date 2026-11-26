@@ -24,7 +24,8 @@ UIEVENT = {
     MODAL_TOOLS         = 15, -- Modal: External App/Command launcher
     MODAL_UPDATER       = 16, -- Modal: Auto Update
     LANGUAGE            = 17, -- Launcher language and game UI texts
-    MAX                 = 18
+    STATUSBAR           = 18,
+    MAX                 = 19
 }
 
 UIWIDGET = {
