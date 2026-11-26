@@ -363,47 +363,6 @@ sha_u64_shr(sha_u64 x,
 #endif /* ! ULONG_MAX >= 0xFFFFFFFFFFFFFFFFUL */
 
 
-#if ULONG_MAX >> 96 >= 0xFFFFFFFFUL
-
-typedef unsigned long sha_u128;
-
-#if ULONG_MAX >> 96 > 0xFFFFFFFFUL
-#define T128(x)           ((x) & 0x0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFUL)
-#else
-#define T128(x)           (x)
-#endif
-
-#define sha_u128_set(b3, b2, b1, b0)                                     \
-                                (  SHA_T128((sha_u128) (b3) << 96)  \
-                                 | SHA_T128((sha_u128) (b2) << 64)  \
-                                 | SHA_T128((sha_u128) (b1) << 32)  \
-                                 | SHA_T128(b0))
-#define sha_u128_lt(x, y)       ((x) < (y))
-#define sha_u128_eq(x, y)       ((x) == (y))
-#define sha_u128_plus(x, y)     T128((x) + (y))
-#define sha_u128_low(x)         ((x) & 0xFFFFFFFFUL)
-#define sha_u128_shr(x, n)      ((x) >> (n))
-
-
-/*----------------------------------------------------------------*
- * Returns x + y or 0 value on overflow where x is a sha_u128
- *  while y is of type size_t
- *----------------------------------------------------------------*/
-
-#if defined defined NEED_U128_SIZET_PLUS
-static inline sha_u128
-sha_u64_sizet_plus(sha_u128 x,
-                   size_t   y)
-{
-    if (y >> 96 > 0xFFFFFFFFUL || SHA_T128(x + y) < x)
-        return 0;
-    return x + y;
-}
-#endif
-
-
-#else
-
 typedef struct {
     sha_u64 hi;
     sha_u64 lo;
@@ -564,9 +523,6 @@ sha_u128_shr(sha_u128 x,
     return r;
 }
 #endif
-
-#endif /* ! ULONG_MAX >= 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFUL */
-
 
 #endif /* ! defined SHA_TYPES_HEADER_ */
  
