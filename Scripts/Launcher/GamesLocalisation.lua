@@ -63,7 +63,7 @@ function AL_CreateGameLocales(baseGame)
     for _, source in ipairs(profile.locales) do
         local locale = {}
         for key, value in pairs(source) do locale[key] = value end
-        locale.core = FS.PathJoin(LAUNCHER_PATH, "Data", "Launcher", "local-"..locale.code:sub(1, 2).."-core.png")
+        locale.core = FS.PathJoin(LAUNCHER_PATH, "Data", "Launcher", "Assets", "local-"..locale.code:sub(1, 2).."-core.png")
         locale.coreAvailable = locale.code == "en_en" or not not AL_LocalisationArchive("core", locale.code)
         result[#result + 1]   = locale
     end

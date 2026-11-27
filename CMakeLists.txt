@@ -400,8 +400,8 @@ set(CPACK_PACKAGE_VERSION            	"${PROJECT_VERSION}")
 set(CPACK_PACKAGE_VENDOR             	"Henrik Chukhran")
 set(CPACK_PACKAGE_CONTACT            	"dev@mightandmagicmod.com")
 
-#set(CPACK_NSIS_MUI_HEADERIMAGE 			"${PROJECT_SOURCE_DIR}/Data/Launcher/nsis_header.bmp")
-#set(CPACK_NSIS_MUI_WELCOMEFINISHPAGE_BITMAP "${PROJECT_SOURCE_DIR}/Data/Launcher/nsis_welcome.bmp")
+#set(CPACK_NSIS_MUI_HEADERIMAGE 			"${PROJECT_SOURCE_DIR}/Data/Launcher/Assets/nsis_header.bmp")
+#set(CPACK_NSIS_MUI_WELCOMEFINISHPAGE_BITMAP "${PROJECT_SOURCE_DIR}/Data/Launcher/Assets/nsis_welcome.bmp")
 
 # generators per-platform
 if(WIN32)

@@ -4009,7 +4009,7 @@ _TitleImage_Set(AppGUI *pApp)
     }
     if (SVAR_IS_CONSTCHAR(tRoot) && SVAR_IS_CONSTCHAR(tID))
     {
-        String *sPath = str_printf("%s/Data/Launcher/title_%s.jpg", SVAR_GET_CONSTCHAR(tRoot), SVAR_GET_CONSTCHAR(tID));
+        String *sPath = str_printf("%s/Data/Launcher/Assets/title_%s.jpg", SVAR_GET_CONSTCHAR(tRoot), SVAR_GET_CONSTCHAR(tID));
         if (hfile_exists(tc(sPath), NULL))
         {
             pImage = image_from_file(tc(sPath), NULL);

@@ -121,8 +121,8 @@ function events.InitLauncher()
     AL_RegisterTool({
         key          = "autoconfig",
         games        = {"*"},
-        iconPath     = "Data/Launcher/tool-autoconfig.png",
-        iconDarkPath = "Data/Launcher/tool-autoconfig_dark.png",
+        iconPath     = "Data/Launcher/Assets/tool-autoconfig.png",
+        iconDarkPath = "Data/Launcher/Assets/tool-autoconfig_dark.png",
         title        = "Autoconfig",
         description  = "Re-launches the automatic configuration wizard, letting you fine-tune performance, graphics, and gameplay settings in one guided flow.",
         onClick      = function()

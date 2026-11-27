@@ -14,18 +14,18 @@ local _TweakerWizardEntries = {
     },
     {
         tag = "strafe",
-        { imagePath = "Data/Launcher/tweak-strafe-a.gif" },
-        { imagePath = "Data/Launcher/tweak-strafe-b.gif" },
+        { imagePath = "Data/Launcher/Assets/tweak-strafe-a.gif" },
+        { imagePath = "Data/Launcher/Assets/tweak-strafe-b.gif" },
     },
     {
         tag = "gui",
-        { imagePath = "Data/Launcher/tweak-gui-a.jpg" },
-        { imagePath = "Data/Launcher/tweak-gui-b.jpg" }
+        { imagePath = "Data/Launcher/Assets/tweak-gui-a.jpg" },
+        { imagePath = "Data/Launcher/Assets/tweak-gui-b.jpg" }
     },
     {
         tag = "david",
-        { imagePath = "Data/Launcher/tweak-daveher-a.jpg" },
-        { imagePath = "Data/Launcher/tweak-daveher-b.jpg" }
+        { imagePath = "Data/Launcher/Assets/tweak-daveher-a.jpg" },
+        { imagePath = "Data/Launcher/Assets/tweak-daveher-b.jpg" }
     },
     {
         tag = "desktoplink",

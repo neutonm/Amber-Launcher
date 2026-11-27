@@ -24,7 +24,7 @@ function events.GameActivated(gameID)
             locale.modAvailable = true
             locale.mod          = ""
             if locale.code == "en_en" then
-                locale.mod = FS.PathJoin(LAUNCHER_PATH, "Data", "Launcher", "local-en-mod.png")
+                locale.mod = FS.PathJoin(LAUNCHER_PATH, "Data", "Launcher", "Assets", "local-en-mod.png")
             end
         end
     end
