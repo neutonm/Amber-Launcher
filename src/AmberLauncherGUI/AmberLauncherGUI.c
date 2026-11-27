@@ -3970,6 +3970,11 @@ _al_printf(AppGUI *pApp, const char* fmt, ...)
         textview_printf(pApp->pWidgets->pTextView, "%s\n", buffer);
         textview_scroll_caret(pApp->pWidgets->pTextView);
     }
+    if (pApp->pDebugData->pConsoleTextView != NULL)
+    {
+        textview_printf(pApp->pDebugData->pConsoleTextView, "%s\n", buffer);
+        textview_scroll_caret(pApp->pDebugData->pConsoleTextView);
+    }
 }
 
 static void
@@ -4689,12 +4694,16 @@ _ProcessUIEvent(
             break;
         case UIEVENT_DEBUG:
             {
+                TextView *pConsoleTextView = pApp->pDebugData->pConsoleTextView;
+                Edit     *pConsoleInput    = pApp->pDebugData->pConsoleInput;
                 _Nappgui_ShowModal
                 (
                     pApp,
                     Panel_GetModalDebug(pApp),
                     TXT_TITLE_DEBUG
                 );
+                pApp->pDebugData->pConsoleTextView = pConsoleTextView;
+                pApp->pDebugData->pConsoleInput    = pConsoleInput;
             }
             break;
         case UIEVENT_PRINT:

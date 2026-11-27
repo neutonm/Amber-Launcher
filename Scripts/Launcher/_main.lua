@@ -58,11 +58,15 @@ function sleep(sec)
 end
 
 ---Prints to current textview and duplicates to stdout
----@param msg string
-function AL_print(msg)
-    AL.UICall(UIEVENT.PRINT, msg)
-    print(msg)
+function AL_print(...)
+    local args = {}
+    for i = 1, select("#", ...) do
+        args[i] = tostring(select(i, ...))
+    end
+    AL.UICall(UIEVENT.PRINT, table.concat(args, "\t"))
 end
+
+print = AL_print
 
 ---Parses version: "major.minor.patch" or "major.minor"
 ---@param v string
