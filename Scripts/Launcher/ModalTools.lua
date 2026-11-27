@@ -113,7 +113,7 @@ function ModalShowTools()
     local tools      = AL_GetToolsForCurrentGame()
     local uiResponse = AL.UICall(UIEVENT.MODAL_TOOLS, tools)
     if uiResponse and uiResponse.status == true then
-        print(dump(uiResponse))
+        print("[Launcher] "..dump(uiResponse))
     end
 end
 

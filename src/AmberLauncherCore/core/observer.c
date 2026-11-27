@@ -22,7 +22,7 @@ SObserver_new(void)
         fprintf
         (
             stderr,
-            "SObserver_new() -> Failed to allocate memory."
+            "[Launcher] SObserver_new() -> Failed to allocate memory.\n"
         );
 
         return NULL;
@@ -42,8 +42,8 @@ SObserver_delete(SObserver** pObserver)
         fprintf
         (
             stderr,
-            "SObserver_delete(SObserver** pObserver) -> "
-            "received \"pObserver\" as NULL."
+            "[Launcher] SObserver_delete(SObserver** pObserver) -> "
+            "received \"pObserver\" as NULL.\n"
         );
         return CFALSE;
     }
@@ -69,7 +69,7 @@ SSubject_new(void)
         fprintf
         (
             stderr,
-            "SSubject_new() -> Failed to allocate memory."
+            "[Launcher] SSubject_new() -> Failed to allocate memory.\n"
         );
 
         return NULL;
@@ -90,8 +90,8 @@ SSubject_delete(SSubject** pSubject)
         fprintf
         (
             stderr,
-            "SSubject_delete(SSubject** pSubject) -> "
-            "received \"pSubject\" as NULL."
+            "[Launcher] SSubject_delete(SSubject** pSubject) -> "
+            "received \"pSubject\" as NULL.\n"
         );
         return CFALSE;
     }

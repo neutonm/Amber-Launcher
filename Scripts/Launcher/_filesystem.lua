@@ -182,9 +182,9 @@ function fs.FilesCheck(dst, fileList)
     if #missing == 0 then
         return true
     end
-    print("Failure: The following files are missing in "..dst..":")
+    print("[Game] Failure: The following files are missing in "..dst..":")
     for _,f in ipairs(missing) do
-        print("  - "..f)
+        print("[Game] - "..f)
     end
     return false
 end
@@ -192,7 +192,7 @@ end
 function fs.FileCopy(srcRoot, dstRoot, rel)
     local src = fs.PathResolveCaseInsensitive(srcRoot, rel)
     if not src then
-        print("Error: Source file not found: "..rel)
+        print("[Game] Error: Source file not found: "..rel)
         return false
     end
     local dest       = fs.PathResolveCaseInsensitive(dstRoot, rel) or
@@ -222,7 +222,7 @@ function fs.FileCopy(srcRoot, dstRoot, rel)
         os.remove(dest)
         return false
     end
-    print("Copied: "..rel)
+    print("[Game] Copied: "..rel)
     return true
 end
 
@@ -230,7 +230,7 @@ function fs.FilesCopy(srcRoot, dstRoot, list)
     for _, rel in ipairs(list) do
         fs.FileCopy(srcRoot, dstRoot, rel)
     end
-    print("File copying completed.")
+    print("[Game] File copying completed.")
 end
 
 -- Move contents of one directory into another (includes hidden files)

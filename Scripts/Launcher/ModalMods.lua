@@ -182,7 +182,7 @@ local function _CopyRule(mod, rule)
     end
     local readClosed, writeClosed = input:close(), output:close()
     if not success or not readClosed or not writeClosed then return nil, "Cannot copy: "..relative end
-    AL_print("[Mod "..mod.id.."] Copied "..relative)
+    AL_print("[Mods] "..mod.id..": Copied "..relative)
     return true
 end
 
@@ -197,7 +197,7 @@ local function _MakeCtx(mod, options, previous, force, languages, previousLangua
     local context = {FS = FS, gameRoot = GAME_DESTINATION_PATH, modRoot = mod.root,
                      options = options, previous = previous or {}, force = force or false,
                      languages = languages, previousLanguages = previousLanguages}
-    context.log = function(message) AL_print("[Mod "..mod.id.."] "..tostring(message)) end
+    context.log = function(message) AL_print("[Mods] "..mod.id..": "..tostring(message)) end
     context.copy = function(src, dst)
         local ok, err = _CopyRule(mod, {src = src, dst = dst})
         if not ok then context.error = err end
@@ -320,7 +320,7 @@ function AL_SyncModLanguages()
     for _, mod in ipairs(AL_ScanMods()) do
         if _ActiveIndex(active, mod.id) then
             local ok, err = _ChangeMod(mod, nil, nil, false, active)
-            if not ok then AL_print("[Mod "..mod.id.."] "..tostring(err)); return false end
+            if not ok then AL_print("[Mods] "..mod.id..": "..tostring(err)); return false end
         end
     end
     return true
@@ -371,7 +371,7 @@ function ModalShowModManager()
         end
     end)
     if not ok then
-        AL_print("[ModManager] "..tostring(err))
+        AL_print("[Mods] "..tostring(err))
         AL.UICall(UIEVENT.MODAL_MESSAGE, "Failed to apply mod settings: "..tostring(err))
     end
     return ok

@@ -14,14 +14,14 @@ local _GameRegistryValues = {
 
 local function _RegistryTweaks()
 
-    AL_print("Tweaking windows registry...")
+    AL_print("[Game] Tweaking windows registry...")
 
     for i = 1, #_GameRegistryValues do
         local entry = _GameRegistryValues[i]
         AL.SetRegistryKey(entry.key, entry.value)
     end
 
-    AL_print("Done!")
+    AL_print("[Game] Done!")
     return true
 end
 

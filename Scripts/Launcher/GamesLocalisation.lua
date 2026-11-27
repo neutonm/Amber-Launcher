@@ -5,7 +5,7 @@ local function _DeleteFiles(root, files)
     for _, path in ipairs(files) do
         local actual = FS.PathResolveCaseInsensitive(root, path)
         if actual and not os.remove(actual) then
-            AL_print("Failed to remove localisation file: "..actual)
+            AL_print("[Game] Failed to remove localisation file: "..actual)
             return false
         end
     end
@@ -130,7 +130,7 @@ function AL_SetLocalisation(context, which, value)
     end
     local apply = locale[which.."Cb"]
     if not apply or not apply(locale, context.root) then
-        AL_print("Failed to apply "..which.." localisation: "..locale.name)
+        AL_print("[Game] Failed to apply "..which.." localisation: "..locale.name)
         return false
     end
     -- Reapplying the same locale can also overwrite optional mod files.
@@ -164,7 +164,7 @@ function AL_ConfigureLocalisation()
         return not response.mod or AL_SetLocalisation(context, "mod", response.mod)
     end)
     local saved = context:Close(true)
-    if not ok then AL_print("Failed to configure localisation: "..tostring(success)) end
+    if not ok then AL_print("[Game] Failed to configure localisation: "..tostring(success)) end
     return ok and success and saved and AL_SyncModLanguages()
 end
 
@@ -186,6 +186,6 @@ function AL_SyncLocalisation()
         return true
     end)
     local saved = context:Close(true)
-    if not ok then AL_print("Failed to synchronize localisation: "..tostring(success)) end
+    if not ok then AL_print("[Game] Failed to synchronize localisation: "..tostring(success)) end
     return ok and success and saved and AL_SyncModLanguages()
 end

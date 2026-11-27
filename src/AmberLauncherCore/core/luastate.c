@@ -73,7 +73,7 @@ SLuaState_new(void)
         fprintf
         (
             stderr,
-            "SLuaState_new() -> Failed to allocate memory."
+            "[Launcher] SLuaState_new() -> Failed to allocate memory."
         );
         return NULL;
     }
@@ -148,7 +148,7 @@ SLuaState_Init(SLuaState* pLuaState)
         fprintf
         (
             stderr, 
-            "SLuaState_Init"
+            "[Launcher] SLuaState_Init"
             "(SLuaState* pLuaState) -> "
             "Failed to load \"%s\" lua script.",
             pLuaState->sScriptNameConst
@@ -162,7 +162,7 @@ SLuaState_Init(SLuaState* pLuaState)
         fprintf
         (
             stderr, 
-            "SLuaState_Init"
+            "[Launcher] SLuaState_Init"
             "(SLuaState* pLuaState) -> "
             "Failed to load \"%s\" lua script.",
             pLuaState->sScriptNameMain
@@ -204,7 +204,7 @@ SLuaState_RegisterFunctionReference(
         fprintf
         (   
             stderr, 
-            "SLuaState_RegisterFunctionReference"
+            "[Launcher] SLuaState_RegisterFunctionReference"
             "(SLuaState* pLuaState, ELuaFunctionRefType RefType,"
             "const char* LuaFunctionName) -> "
             "Lua function not found: %s",
@@ -235,7 +235,7 @@ SLuaState_GetGlobalVariable(
         fprintf
         (   
             stderr, 
-            "SLuaState_GetGlobalVariable"
+            "[Launcher] SLuaState_GetGlobalVariable"
             "(SLuaState* pLuaState, const char* sVariableName, SLuaVar* pVarOut) -> "
             "received \"LuaState\" as NULL."
         );
@@ -270,7 +270,7 @@ SLuaState_GetGlobalVariable(
             fprintf
             (   
                 stderr, 
-                "SLuaState_GetGlobalVariable"
+                "[Launcher] SLuaState_GetGlobalVariable"
                 "(SLuaState* pLuaState, "
                 "const char* sVariableName, "
                 "SLuaVar* pVarOut) -> "
@@ -298,7 +298,7 @@ SLuaState_SetGlobalVariable(
         fprintf
         (
             stderr,
-            "SLuaState_GetGlobalVariable"
+            "[Launcher] SLuaState_GetGlobalVariable"
             "(SLuaState* pLuaState, const char* sVariableName, SLuaVar* pVarOut) -> "
             "received \"LuaState\" as NULL."
         );
@@ -340,7 +340,7 @@ SLuaState_ExecuteCode(SLuaState* pLuaState, const char *sCode)
 
     if (luaL_dostring(pLuaState->pState, sCode)) 
     {
-        fprintf(stderr, "Error: %s\n", lua_tostring(pLuaState->pState, -1));
+        fprintf(stderr, "[Launcher] Error: %s\n", lua_tostring(pLuaState->pState, -1));
         lua_pop(pLuaState->pState, 1);
         
         return CFALSE;
@@ -368,14 +368,14 @@ SLuaState_ExecuteLuaFunction(SLuaState *pLuaState, unsigned int dLuaRef)
     if (!lua_isfunction(L, -1))
     {
         lua_pop(L, 1);
-        fprintf(stderr, "Error: SLuaState_ExecuteLuaFunction requested to execute non-function #%u\n", dLuaRef);
+        fprintf(stderr, "[Launcher] Error: SLuaState_ExecuteLuaFunction requested to execute non-function #%u\n", dLuaRef);
         return CFALSE;
     }
 
     if (lua_pcall(L, 0, 0, dTracebackFunc) != LUA_OK)
     {
         const char* sErrorMsg = lua_tostring(L, -1);
-        fprintf(stderr, "Error executing Lua function '#%u': %s\n", dLuaRef, sErrorMsg);
+        fprintf(stderr, "[Launcher] Error executing Lua function '#%u': %s\n", dLuaRef, sErrorMsg);
         lua_pop(L, 1);
         return CFALSE;
     }
@@ -395,7 +395,7 @@ SLuaState_LoadScript(SLuaState* pLuaState, const char* sScriptPath)
         fprintf
         (   
             stderr, 
-            "SLuaState_LoadScript"
+            "[Launcher] SLuaState_LoadScript"
             "(SLuaState* pLuaState, const char* sScriptPath) -> "
             "received \"pLuaState\" as NULL or \"sScriptPath\" is empty."
         );
@@ -423,7 +423,7 @@ SLuaState_LoadScript(SLuaState* pLuaState, const char* sScriptPath)
         fprintf
         (
             stderr, 
-            "SLuaState_LoadScript"
+            "[Launcher] SLuaState_LoadScript"
             "(SLuaState* LuaState, const char* scriptPath) -> "
             "Error loading Lua script: %s",
             (IS_VALID(sLuaMessage) ? sLuaMessage : "<Unknown>")
@@ -441,7 +441,7 @@ SLuaState_LoadScript(SLuaState* pLuaState, const char* sScriptPath)
         fprintf
         (   
             stderr, 
-            "SLuaState_LoadScript"
+            "[Launcher] SLuaState_LoadScript"
             "(SLuaState* pLuaState, const char* sScriptPath) -> "
             "Error executing Lua script: %s",
             (IS_VALID(sLuaMessage) ? sLuaMessage : "<Unknown>")
@@ -478,7 +478,7 @@ SLuaState_CallReferencedFunctionArgs(
     if (!IS_VALID(pLuaState) || !IS_VALID(pLuaState->pState))
     {
         fprintf(stderr,
-                "SLuaState_CallReferencedFunctionArgs() -> invalid pLuaState\n");
+                "[Launcher] SLuaState_CallReferencedFunctionArgs() -> invalid pLuaState\n");
 
         return CFALSE;
     }
@@ -486,7 +486,7 @@ SLuaState_CallReferencedFunctionArgs(
     if (dNumArgs && !IS_VALID(pArgs))
     {
         fprintf(stderr,
-                "SLuaState_CallReferencedFunctionArgs() -> pArgs is NULL while "
+                "[Launcher] SLuaState_CallReferencedFunctionArgs() -> pArgs is NULL while "
                 "dNumArgs=%lu\n",
                 (unsigned long)dNumArgs);
 
@@ -513,7 +513,7 @@ SLuaState_CallReferencedFunctionArgs(
         fprintf
         (   
             stderr, 
-            "SLuaState_CallReferencedFunction"
+            "[Launcher] SLuaState_CallReferencedFunction"
             "(SLuaState* LuaState, ELuaFunctionRefType RefType) -> "
             "Error calling function %s\n",
 
@@ -583,7 +583,7 @@ SLuaState_CallEventArgs(SLuaState* pLuaState, const char* sEventName, const SVar
         fprintf
         (
             stderr,
-            "Error calling event handler '%s': %s\n",
+            "[Launcher] Error calling event handler '%s': %s\n",
             sEventName, lua_tostring(L, -1)
         );
         lua_pop(L, 3);
@@ -743,7 +743,7 @@ SCommand_ExecuteLuaBasedCommand(
     if (!lua_isfunction(L, -1)) 
     {
         lua_pop(L, 1);
-        fprintf(stderr, "Error: Command '%s' does not have a valid Lua function.\n", pSelf->sName);
+        fprintf(stderr, "[Launcher] Error: Command '%s' does not have a valid Lua function.\n", pSelf->sName);
         return;
     }
     
@@ -755,7 +755,7 @@ SCommand_ExecuteLuaBasedCommand(
     if (lua_pcall(L, pSelf->dNumArgs, 0, dTracebackFunc) != LUA_OK)
     {
         const char* error_msg = lua_tostring(L, -1);
-        fprintf(stderr, "Error executing Lua command '%s': %s\n", pSelf->sName, error_msg);
+        fprintf(stderr, "[Launcher] Error executing Lua command '%s': %s\n", pSelf->sName, error_msg);
         lua_pop(L, 1);
     }
 }
@@ -794,7 +794,7 @@ _LoadAllLuaScripts(lua_State* L, const char* folder_path)
 
     if (hFind == INVALID_HANDLE_VALUE) 
     {
-        fprintf(stderr, "Error opening directory: %s\n", folder_path);
+        fprintf(stderr, "[Launcher] Error opening directory: %s\n", folder_path);
         return;
     }
 
@@ -810,7 +810,7 @@ _LoadAllLuaScripts(lua_State* L, const char* folder_path)
 
         if (luaL_dofile(L, script_path) != LUA_OK) 
         {
-            fprintf(stderr, "Error loading %s: %s\n", script_path, lua_tostring(L, -1));
+            fprintf(stderr, "[Launcher] Error loading %s: %s\n", script_path, lua_tostring(L, -1));
             lua_pop(L, 1);
         }
 
@@ -867,7 +867,7 @@ _LoadAllLuaScripts(lua_State* L, const char* folder_path)
 
         if (luaL_dofile(L, script_path) != LUA_OK) 
         {
-            fprintf(stderr, "Error loading %s: %s\n", script_path, lua_tostring(L, -1));
+            fprintf(stderr, "[Launcher] Error loading %s: %s\n", script_path, lua_tostring(L, -1));
             lua_pop(L, 1);
         }
     }

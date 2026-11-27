@@ -87,7 +87,7 @@ function ModalShowOptions()
     local ok, data, displayed = pcall(AL_BuildOptions, _Options, context)
     context:Close(false)
     if not ok then
-        AL_print("[Error]: failed to read settings: "..tostring(data))
+        AL_print("[Launcher] failed to read settings: "..tostring(data))
         return false
     end
 
@@ -116,7 +116,7 @@ function ModalShowOptions()
     end)
     local saved = context:Close(applied)
     if not applied then
-        AL_print("[Error]: failed to apply settings: "..tostring(err))
+        AL_print("[Launcher] failed to apply settings: "..tostring(err))
     end
     if not applied or not saved then return false end
     AL_InitUILanguage()

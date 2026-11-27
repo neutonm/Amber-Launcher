@@ -7,7 +7,7 @@ local function _DetectMod(destination)
         local ok, info = pcall(dofile, manifest)
         if ok and type(info) == "table" and info.name == "Amber Island" and
             type(info.version) == "string" then
-            AL_print("Detected Amber Island "..info.version)
+            AL_print("[Game] Detected Amber Island "..info.version)
             return true, info.version, info.updated
         end
     end
@@ -27,25 +27,25 @@ local function InstallMod(destinationFolder)
     local modZip        = FS.PathResolveCaseInsensitive(archivesDir, modZipName)
 
     if not patchZip then
-        AL_print('Failed to find archive: ' .. FS.PathJoin(archivesDir, patchZipName))
+        AL_print('[Game] Failed to find archive: ' .. FS.PathJoin(archivesDir, patchZipName))
         return false
     end
     if not modZip then
-        AL_print('Failed to find archive: ' .. FS.PathJoin(archivesDir, modZipName))
+        AL_print('[Game] Failed to find archive: ' .. FS.PathJoin(archivesDir, modZipName))
         return false
     end
 
     if not AL.ArchiveExtract(patchZip, destinationFolder) then
-        AL_print("Failed to extract _grayfacePatch257")
+        AL_print("[Game] Failed to extract _grayfacePatch257")
         return false
     end
     if not AL.ArchiveExtract(modZip, destinationFolder) then
-        AL_print("Failed to extract _mod.zip")
+        AL_print("[Game] Failed to extract _mod.zip")
         return false
     end
     local obsolete = FS.PathResolveCaseInsensitive(destinationFolder, "mod.ini")
     if obsolete and not os.remove(obsolete) then
-        AL_print("Failed to remove obsolete config: "..obsolete)
+        AL_print("[Game] Failed to remove obsolete config: "..obsolete)
     end
 
     return true
@@ -53,13 +53,13 @@ end
 
 local function _DetectAndInstallMod()
 
-    AL_print("Installing Amber Island...")
+    AL_print("[Game] Installing Amber Island...")
     if not InstallMod(GAME_DESTINATION_PATH) then
         return false
     end
     if not AL_DetectMod(GAME_DESTINATION_PATH, true) then return false end
 
-    AL_print("Done!")
+    AL_print("[Game] Done!")
 
     return true
 end

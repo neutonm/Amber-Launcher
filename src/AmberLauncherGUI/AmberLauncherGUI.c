@@ -1629,7 +1629,7 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
     return pOptions;
 
 invalid:
-    _al_printf(pApp, "Invalid settings form.\n");
+    _al_printf(pApp, "[Launcher] Invalid settings form.\n");
     _Options_Free(&pOptions);
     return NULL;
 }
@@ -2771,14 +2771,14 @@ _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GU
     bUpdateRequired = bLauncherUpdate || bModUpdate;
 
     _al_printf(pApp, "[Updater] Update required: %s\n", bUpdateRequired ? "true" : "false");
-    _al_printf(pApp, "• %-18s%d\n", "App version:", dLauncherVersion);
-    _al_printf(pApp, "• %-18s%d\n", "Net version:", pJsonLauncher->launcher->version);
-    _al_printf(pApp, "• %-18s%d\n", "App build:", dLauncherBuild);
-    _al_printf(pApp, "• %-18s%d\n", "Net build:", pJsonLauncher->launcher->build);
-    _al_printf(pApp, "• %-18s%d\n", "Mod version:", dModVersion);
+    _al_printf(pApp, "[Updater] • %-18s%d\n", "App version:", dLauncherVersion);
+    _al_printf(pApp, "[Updater] • %-18s%d\n", "Net version:", pJsonLauncher->launcher->version);
+    _al_printf(pApp, "[Updater] • %-18s%d\n", "App build:", dLauncherBuild);
+    _al_printf(pApp, "[Updater] • %-18s%d\n", "Net build:", pJsonLauncher->launcher->build);
+    _al_printf(pApp, "[Updater] • %-18s%d\n", "Mod version:", dModVersion);
     if (pJsonMod != NULL)
     {
-        _al_printf(pApp, "• %-18s%d\n", "Mod Net version:", pJsonMod->launcher->version);
+        _al_printf(pApp, "[Updater] • %-18s%d\n", "Mod Net version:", pJsonMod->launcher->version);
     }
 
     dResult = (bUpdateRequired ? UPDATE_CHECK_AVAILABLE : 0) |
@@ -3121,7 +3121,7 @@ Callback_OnButtonModalDebug(AppGUI *pApp, Event *e)
 
     sEditText = edit_get_text(pApp->pDebugData->pConsoleInput);
 
-    _al_printf(pApp, "> %s\n", sEditText);
+    _al_printf(pApp, "[Launcher] > %s\n", sEditText);
 
     AmberLauncher_ExecuteLua(pApp->pAppCore, sEditText);
 
@@ -3176,7 +3176,7 @@ Callback_OnButtonModalGameNotFound(AppGUI *pApp, Event *e)
         edit_text(pApp->pWidgets->pEdit, tc(pApp->pWidgets->pString));
     }
 
-    _al_printf(pApp, "Game path: %s\n", tc(pApp->pWidgets->pString));
+    _al_printf(pApp, "[Game] Game path: %s\n", tc(pApp->pWidgets->pString));
 }
 
 void
@@ -4584,7 +4584,7 @@ _ProcessUIEvent(
     #ifdef __DEBUG__
     if (eEventType < UIEVENT_MAX)
     {
-        _al_printf(pApp,"UI EVENT: %s\n", EUIEventTypeStrings[eEventType]);
+        _al_printf(pApp,"[Launcher] UI EVENT: %s\n", EUIEventTypeStrings[eEventType]);
     }
     #endif
 
@@ -4623,7 +4623,7 @@ _ProcessUIEvent(
 
                 if (!SVAR_IS_CONSTCHAR(pUserData[0]))
                 {
-                    _al_printf(pApp, "Bad UIEVENT_PRINT argument\n");
+                    _al_printf(pApp, "[Launcher] Bad UIEVENT_PRINT argument\n");
                     SVARKEYB_BOOL(tRetVal, sStatusKey, CFALSE);
                     break;
                 }
@@ -4832,7 +4832,7 @@ _ProcessUIEvent(
                 /* Idea: Process multidata lua table as argument */
                 pTable = (SVarTable *)SVAR_GET_LUATABLE(pUserData[0]);
 
-                _al_printf(pApp, "Processing %zu groups\n", pTable->dCount);
+                _al_printf(pApp, "[Launcher] Processing %zu groups\n", pTable->dCount);
 
                 /* Process each group */
                 for (i = 0; i < pTable->dCount && i < APP_MAX_ELEMENTS; ++i)
@@ -4932,7 +4932,7 @@ _ProcessUIEvent(
                                 pApp->tGUITweaker[i].sImagePath[dOptionIndex] = str_c(sImagePath);
                             }
 
-                            _al_printf(pApp, "Group %zu - Option %zu: %s, Asset: %s\n",
+                            _al_printf(pApp, "[Launcher] Group %zu - Option %zu: %s, Asset: %s\n",
                                         i + 1, dOptionIndex + 1,
                                         sOptionName ? sOptionName : "Unknown",
                                         sImagePath ? sImagePath : "No image");
@@ -4943,7 +4943,7 @@ _ProcessUIEvent(
 
                     pApp->tGUITweaker[i].dMaxOptions = (unsigned int)dOptionIndex;
 
-                    _al_printf(pApp, "Group %zu Info: %s (%zu options)\n",
+                    _al_printf(pApp, "[Launcher] Group %zu Info: %s (%zu options)\n",
                                 i + 1,
                                 sGroupInfo ? sGroupInfo : "No description",
                                 dOptionIndex);
@@ -4965,7 +4965,7 @@ _ProcessUIEvent(
                     str_upd(&pApp->pWidgets->pString, tc(pApp->tGUITweaker[0].sImagePath[0]));
                 }
 
-                _al_printf(pApp, "Total groups processed: %zu\n", dGroupCount);
+                _al_printf(pApp, "[Launcher] Total groups processed: %zu\n", dGroupCount);
 
                 /* Show modal dialog */
                 dModalRetVal = _Nappgui_ShowModal(
@@ -5103,7 +5103,7 @@ _ProcessUIEvent(
                         }
 
                         _al_printf(pApp,
-                            "Language detected: %s\n\tCore path: %s\n\tMod Path: %s\n",
+                            "[Game] Language detected: %s\n\tCore path: %s\n\tMod Path: %s\n",
                             sCode,sCorePath,sModPath);
                     }
                 }
@@ -5313,7 +5313,7 @@ _ProcessUIEvent(
 
 #ifdef __DEBUG__
                             _al_printf(pApp,
-                                "Tool %zu: id=%u title='%s' icon='%s' iconDark='%s' onClick='%d'\n",
+                                "[Launcher] Tool %zu: id=%u title='%s' icon='%s' iconDark='%s' onClick='%d'\n",
                                 dToolCount,
                                 (unsigned)pDst->dID,
                                 pDst->sTitle    ? tc(pDst->sTitle) : "(null)",
@@ -5370,7 +5370,7 @@ _ProcessUIEvent(
             SVARKEYB_NULL(tRetVal, sStatusKey);
 
             _al_printf(pApp,
-                "Behavior for %s (%d) is not defined!\n",
+                "[Launcher] Behavior for %s (%d) is not defined!\n",
                 eEventType < UIEVENT_MAX ? EUIEventTypeStrings[eEventType] : "?", eEventType);
             break;
     }

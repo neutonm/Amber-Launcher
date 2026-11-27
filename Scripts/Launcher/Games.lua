@@ -135,7 +135,7 @@ function AL_SelectCurrentGame()
                 GAME_CURRENT = game
                 localGameKey = game.key
                 GAME_LAYOUT  = "local"
-                AL_print(("Selected local game: %s (%s)"):format(game.title, game.key))
+                AL_print(("[Game] Selected local game: %s (%s)"):format(game.title, game.key))
                 return true
             end
         end
@@ -157,7 +157,7 @@ function AL_SelectCurrentGame()
                 gamesByModID[id] = game
                 if key == configuredKey then
                     GAME_CURRENT = game
-                    AL_print(("Selected game: %s (%s)"):format(GAME_CURRENT.title, GAME_CURRENT.key))
+                    AL_print(("[Game] Selected game: %s (%s)"):format(GAME_CURRENT.title, GAME_CURRENT.key))
                     return true
                 end
             end
@@ -167,14 +167,14 @@ function AL_SelectCurrentGame()
     local defaultGame = gamesByModID[MODID[GAME_DEFAULT_KEY]]
     if defaultGame then
         GAME_CURRENT = defaultGame
-        AL_print(("Selected game: %s (%s)"):format(GAME_CURRENT.title, GAME_CURRENT.key))
+        AL_print(("[Game] Selected game: %s (%s)"):format(GAME_CURRENT.title, GAME_CURRENT.key))
         return true
     end
 
     for id = MODID.NULL + 1, MODID.MAX - 1 do
         if gamesByModID[id] then
             GAME_CURRENT = gamesByModID[id]
-            AL_print(("Selected game: %s (%s)"):format(GAME_CURRENT.title, GAME_CURRENT.key))
+            AL_print(("[Game] Selected game: %s (%s)"):format(GAME_CURRENT.title, GAME_CURRENT.key))
             return true
         end
     end
@@ -297,7 +297,7 @@ function AL_LoadGameScripts(folder)
 
     if loadedGameScripts[folder] ~= nil then
         if not loadedGameScripts[folder] then
-            AL_print("Game scripts unavailable until launcher restart: "..folder)
+            AL_print("[Game] Game scripts unavailable until launcher restart: "..folder)
         end
         return loadedGameScripts[folder]
     end
@@ -306,7 +306,7 @@ function AL_LoadGameScripts(folder)
     loadedGameScripts[folder] = false
     local listed, files = pcall(FS.FilesList, folder)
     if not listed then
-        AL_print("Failed to read "..folder..": "..tostring(files))
+        AL_print("[Game] Failed to read "..folder..": "..tostring(files))
         return false
     end
     table.sort(files)
@@ -317,15 +317,15 @@ function AL_LoadGameScripts(folder)
 
             local chunk, err = loadfile(full)
             if not chunk then
-                AL_print("Failed to load "..full..": "..tostring(err))
+                AL_print("[Game] Failed to load "..full..": "..tostring(err))
                 return false
             end
             local ok, runtimeErr = pcall(chunk)
             if not ok then
-                AL_print("Error running "..full..": "..tostring(runtimeErr))
+                AL_print("[Game] Error running "..full..": "..tostring(runtimeErr))
                 return false
             end
-            AL_print("Loaded script: "..full)
+            AL_print("[Game] Loaded script: "..full)
         end
     end
 
@@ -346,21 +346,21 @@ function AL_DiscoverGames()
             local gameFile = FS.PathJoin(fullDir, "_game.lua")
 
             if FS.IsFilePresent(gameFile) == false then
-                AL_print("Skipping "..fullDir..": missing _game.lua")
+                AL_print("[Game] Skipping "..fullDir..": missing _game.lua")
             else
                 local def, loadErr = _LoadGameDef(gameFile)
                 if not def then
-                    AL_print(("Skipping %s: %s"):format(gameFile, loadErr))
+                    AL_print(("[Game] Skipping %s: %s"):format(gameFile, loadErr))
                 else
                     local ok, why = _ValidateGameDef(def, gameFile)
                     if not ok then
-                        AL_print(("Skipping %s: invalid _game.lua (%s)"):format(gameFile, why))
+                        AL_print(("[Game] Skipping %s: invalid _game.lua (%s)"):format(gameFile, why))
                     elseif GAMEID[def.key] ~= nil then
-                        AL_print(("Skipping %s: duplicate key '%s'"):format(gameFile, def.key))
+                        AL_print(("[Game] Skipping %s: duplicate key '%s'"):format(gameFile, def.key))
                     else
                         def.scriptsPath = fullDir
                         local idx = _RegisterGame(def)
-                        AL_print(("Loaded GAMEID[%d] / GAMEID['%s'] from %s"):format(idx, def.key, gameFile))
+                        AL_print(("[Game] Loaded GAMEID[%d] / GAMEID['%s'] from %s"):format(idx, def.key, gameFile))
                     end
                 end
             end
@@ -371,5 +371,5 @@ end
 
 function events.GamesNotFound()
     -- Placeholder UI notification until the missing-games screen is implemented.
-    AL_print("No supported games were found. Add a valid game definition under Scripts/Launcher.")
+    AL_print("[Game] No supported games were found. Add a valid game definition under Scripts/Launcher.")
 end

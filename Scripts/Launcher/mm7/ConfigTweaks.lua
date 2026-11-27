@@ -36,11 +36,11 @@ local _TweakerWizardEntries = {
 
 local function _ConfigTweaks()
 
-    AL_print("Tweaking mm7 config...")
+    AL_print("[Game] Tweaking mm7 config...")
 
     local ini = AL.INILoad(INI_PATH_GAME)
     if not ini then
-        AL_print("Failed to load INI file: "..INI_PATH_GAME)
+        AL_print("[Game] Failed to load INI file: "..INI_PATH_GAME)
         return false
     end
 
@@ -77,7 +77,7 @@ local function _ConfigTweaks()
         if uiResponse.david == 0 then
             local ok, err = AL_InstallMod("davidsprites")
             if not ok then
-                AL_print("Failed to install foliage: "..tostring(err))
+                AL_print("[Game] Failed to install foliage: "..tostring(err))
                 AL.INIClose(ini)
                 return false
             end
@@ -95,7 +95,7 @@ local function _ConfigTweaks()
 
     local saved = AL.INISave(ini, INI_PATH_GAME)
 
-    AL_print("Tweaking done!")
+    AL_print("[Game] Tweaking done!")
     AL.INIClose(ini)
 
     sleep(1) -- give that ui time to close

@@ -33,7 +33,7 @@ SCommand_Callback_TweakConfig(const SCommand* pSelf, const SVar* pArgs, const un
     ViewDistanceD3D = ini_get(config, "Settings", "ViewDistanceD3D");
     if (ViewDistanceD3D)
     {
-        fprintf(stdout, "ViewDistanceD3D: %s\n", ViewDistanceD3D);
+        fprintf(stdout, "[Game] ViewDistanceD3D: %s\n", ViewDistanceD3D);
     }
 
     ini_free(config);

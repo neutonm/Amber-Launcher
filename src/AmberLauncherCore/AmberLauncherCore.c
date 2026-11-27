@@ -45,7 +45,7 @@ _SCommand_Callback_Null(const SCommand* pSelf, const SVar* pArgs, const unsigned
     UNUSED(pArgs);
     UNUSED(dNumArgs);
 
-    printf("Null command call\n");
+    printf("[Launcher] Null command call\n");
 
     return CTRUE;
 }
@@ -109,7 +109,7 @@ _SCommand_Callback_LuaCall(const SCommand* pSelf, const SVar* pArgs, const unsig
         fprintf
         (
             stderr, 
-            "Error calling Lua command '%s': %s\n", pSelf->sName, 
+            "[Launcher] Error calling Lua command '%s': %s\n", pSelf->sName,
             lua_tostring(L, -1)
         );
         lua_pop(L, 1);
@@ -333,7 +333,7 @@ _LUA_UICall(lua_State* L)
         for(i = 2; i <= dTop; i++)
         {
             dType = lua_type(L, i);
-            printf("Arg[%d]: %s -> ", i, lua_typename(L, dType));
+            printf("[Launcher] Arg[%d]: %s -> ", i, lua_typename(L, dType));
 
             if (lua_isnumber(L, i))
             {
@@ -427,7 +427,7 @@ _LUA_EventCall(lua_State* L)
         for(i = 2; i <= dTop; i++)
         {
             dType = lua_type(L, i);
-            printf("Arg[%d]: %s -> ", i, lua_typename(L, dType));
+            printf("[Launcher] Arg[%d]: %s -> ", i, lua_typename(L, dType));
 
             if (lua_isnumber(L, i))
             {
@@ -464,7 +464,7 @@ _LUA_EventCall(lua_State* L)
                             lua_pushvalue(L, i);
                             pLuaObj = lua_topointer(L, -1);
                             lua_pop(L, 1);
-                            printf("%p", pLuaObj);
+                            printf("%p\n", pLuaObj);
 
                             /* Store reference */
                             SVAR_LUAREF(pVarArgs[dNumArgs], L, i);
@@ -513,7 +513,7 @@ _LUA_CommandCall(lua_State* L)
         tCommand.sName = sKey;
         SVAR_VOID(tArg, L, sizeof(lua_State*));
         bResult = tCommand.cbExecuteFunc(&tCommand, &tArg, 1);
-        printf("Calling [%s]: %s\n", sKey, bResult ? "success!" : "fail.");
+        printf("[Launcher] Calling [%s]: %s\n", sKey, bResult ? "success!" : "fail.");
     }
     else
     {
@@ -1004,11 +1004,11 @@ AmberLauncher_PollGameLaunches(AppCore *pAppCore, double fTime)
                 pAppCore->dLaunchExitCode = dExitCode;
                 if (dState < 0)
                 {
-                    AmberLauncher_Log(pAppCore, "Failed to monitor game startup.\n");
+                    AmberLauncher_Log(pAppCore, "[Game] Failed to monitor game startup.\n");
                 }
                 else
                 {
-                    AmberLauncher_Log(pAppCore, "Game launch failed (exit code %lu).\n", dExitCode);
+                    AmberLauncher_Log(pAppCore, "[Game] Game launch failed (exit code %lu).\n", dExitCode);
                 }
             }
             else if (pLaunch->bCloseOnLaunch)

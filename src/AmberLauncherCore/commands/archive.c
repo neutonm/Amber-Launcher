@@ -88,7 +88,7 @@ _ExtractArchive(struct AppCore *pApp, const char* sArchivePath, const char* sExt
     /* Initialize the Zip reader */
     if (!mz_zip_reader_init_file(&tZipArchive, sArchivePath, 0)) 
     {
-        AmberLauncher_Log(pApp, "Failed to initialize zip archive: %s\n", sArchivePath);
+        AmberLauncher_Log(pApp, "[Game] Failed to initialize zip archive: %s\n", sArchivePath);
         return CFALSE;
     }
 
@@ -96,7 +96,7 @@ _ExtractArchive(struct AppCore *pApp, const char* sArchivePath, const char* sExt
     dFileCount = mz_zip_reader_get_num_files(&tZipArchive);
     if (dFileCount < 0) 
     {
-        AmberLauncher_Log(pApp, "Failed to get number of files in zip archive.\n");
+        AmberLauncher_Log(pApp, "[Game] Failed to get number of files in zip archive.\n");
         mz_zip_reader_end(&tZipArchive);
         return CFALSE;
     }
@@ -107,7 +107,7 @@ _ExtractArchive(struct AppCore *pApp, const char* sArchivePath, const char* sExt
         char *last_slash;
         mz_zip_archive_file_stat file_stat;
         if (!mz_zip_reader_file_stat(&tZipArchive, i, &file_stat)) {
-            AmberLauncher_Log(pApp, "Failed to get file stat for index %d.\n", i);
+            AmberLauncher_Log(pApp, "[Game] Failed to get file stat for index %d.\n", i);
             continue;
         }
 
@@ -121,7 +121,7 @@ _ExtractArchive(struct AppCore *pApp, const char* sArchivePath, const char* sExt
             /* Create the directory */
             if (_CreateDirectories(dir_path) != 0) 
             {
-                AmberLauncher_Log(pApp, "Failed to create directory: %s\n", dir_path);
+                AmberLauncher_Log(pApp, "[Game] Failed to create directory: %s\n", dir_path);
             }
 
             continue;
@@ -139,7 +139,7 @@ _ExtractArchive(struct AppCore *pApp, const char* sArchivePath, const char* sExt
             /* Create the necessary directories */
             if (_CreateDirectories(file_path) != 0) 
             {
-                AmberLauncher_Log(pApp, "Failed to create directories for: %s\n", file_path);
+                AmberLauncher_Log(pApp, "[Game] Failed to create directories for: %s\n", file_path);
             }
 
             /* Restore the slash */
@@ -148,9 +148,9 @@ _ExtractArchive(struct AppCore *pApp, const char* sArchivePath, const char* sExt
 
         /* Extract the file to the target path */
         if (!mz_zip_reader_extract_to_file(&tZipArchive, i, file_path, 0)) {
-            AmberLauncher_Log(pApp, "Failed to extract file: %s\n", file_path);
+            AmberLauncher_Log(pApp, "[Game] Failed to extract file: %s\n", file_path);
         } else {
-            AmberLauncher_Log(pApp, "Extracted: %s\n", file_path);
+            AmberLauncher_Log(pApp, "[Game] Extracted: %s\n", file_path);
         }
     }
 

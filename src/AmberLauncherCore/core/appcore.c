@@ -22,7 +22,7 @@ AppCore_create(void)
     {
         fprintf(
             stderr,
-            "AppCore_create() -> Failed to allocate memory."
+            "[Launcher] AppCore_create() -> Failed to allocate memory.\n"
         );
     }
     return pAppCore;
@@ -63,7 +63,7 @@ AppCore_free(AppCore** pAppCore)
         fprintf
         (
             stderr,
-            "AppCore_free() -> received \"pAppCore\" as NULL."
+            "[Launcher] AppCore_free() -> received \"pAppCore\" as NULL.\n"
         );
 
         return CFALSE;

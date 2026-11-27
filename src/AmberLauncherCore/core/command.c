@@ -18,7 +18,7 @@ SCommand_new(void)
     {
         fprintf(
             stderr,   
-            "SCommand_new() -> Failed to allocate memory."
+            "[Launcher] SCommand_new() -> Failed to allocate memory.\n"
         );
 
         return NULL;
@@ -42,7 +42,7 @@ SCommand_delete(SCommand** pCommand)
     {
         fprintf(
             stderr, 
-            "SCommand_delete() -> received \"pCommand\" as NULL.")
+            "[Launcher] SCommand_delete() -> received \"pCommand\" as NULL.\n")
         ;
 
         return CFALSE;

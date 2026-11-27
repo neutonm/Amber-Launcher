@@ -116,7 +116,7 @@ _ConvertMP3ToWAV(struct AppCore *pApp, const char *file_name)
     {
         size_t dir_len = last_sep - file_name + 1; // Include the separator
         if (dir_len >= MAX_PATH_LENGTH) {
-            AmberLauncher_Log(pApp, "Directory path too long: %s\n", file_name);
+            AmberLauncher_Log(pApp, "[Game] Directory path too long: %s\n", file_name);
             return CFALSE;
         }
         strncpy(dir_name, file_name, dir_len);
@@ -144,7 +144,7 @@ _ConvertMP3ToWAV(struct AppCore *pApp, const char *file_name)
         mp3_file = fopen(file_name, "rb");
         if (!mp3_file)
         {
-            AmberLauncher_Log(pApp, "Failed to open %s\n", file_name);
+            AmberLauncher_Log(pApp, "[Game] Failed to open %s\n", file_name);
             return CFALSE;
         }
 
@@ -157,7 +157,7 @@ _ConvertMP3ToWAV(struct AppCore *pApp, const char *file_name)
         mp3_data = (unsigned char *)malloc(mp3_size);
         if (!mp3_data)
         {
-            AmberLauncher_Log(pApp, "Failed to allocate memory for %s\n", file_name);
+            AmberLauncher_Log(pApp, "[Game] Failed to allocate memory for %s\n", file_name);
             fclose(mp3_file);
             return CFALSE;
         }
@@ -167,7 +167,7 @@ _ConvertMP3ToWAV(struct AppCore *pApp, const char *file_name)
         fclose(mp3_file);
         if (read_size != (size_t)mp3_size)
         {
-            AmberLauncher_Log(pApp, "Failed to read %s\n", file_name);
+            AmberLauncher_Log(pApp, "[Game] Failed to read %s\n", file_name);
             free(mp3_data);
             return CFALSE;
         }
@@ -178,14 +178,14 @@ _ConvertMP3ToWAV(struct AppCore *pApp, const char *file_name)
         /* Construct WAV file name with directory path */
         if (snprintf(wav_name, MAX_PATH_LENGTH, "%s%s.wav", dir_name, base_name) > (int)sizeof(wav_name))
         {
-            AmberLauncher_Log(pApp, "wav_name sprintf path buffer overflow %s\n", wav_name);
+            AmberLauncher_Log(pApp, "[Game] wav_name sprintf path buffer overflow %s\n", wav_name);
             free(mp3_data);
             return CFALSE;
         }
         wav_file = fopen(wav_name, "wb");
         if (!wav_file)
         {
-            AmberLauncher_Log(pApp, "Failed to open %s\n", wav_name);
+            AmberLauncher_Log(pApp, "[Game] Failed to open %s\n", wav_name);
             free(mp3_data);
             return CFALSE;
         }
@@ -255,7 +255,7 @@ _ConvertMP3ToWAV(struct AppCore *pApp, const char *file_name)
         /* Rename MP3 file to .bak.mp3 in the same directory */
         if (snprintf(bak_name, MAX_PATH_LENGTH, "%s%s.bak.mp3", dir_name, base_name) > (int)sizeof(bak_name))
         {
-            AmberLauncher_Log(pApp, "bak_name sprintf path buffer overflow %s\n", bak_name);
+            AmberLauncher_Log(pApp, "[Game] bak_name sprintf path buffer overflow %s\n", bak_name);
             return CFALSE;
         }
 #ifdef _WIN32
@@ -263,12 +263,12 @@ _ConvertMP3ToWAV(struct AppCore *pApp, const char *file_name)
 #endif
         if (rename(file_name, bak_name) != 0)
         {
-            AmberLauncher_Log(pApp, "Failed to rename %s to %s\n", file_name, bak_name);
+            AmberLauncher_Log(pApp, "[Game] Failed to rename %s to %s\n", file_name, bak_name);
             return CFALSE;
         }
         else
         {
-            AmberLauncher_Log(pApp, "Processed %s\n", file_name);
+            AmberLauncher_Log(pApp, "[Game] Processed %s\n", file_name);
         }
     }
 
@@ -292,7 +292,7 @@ static int _test(void)
     hFind = FindFirstFileA(dir_search, &find_data);
 
     if (hFind == INVALID_HANDLE_VALUE) {
-        fprintf(stderr, "No mp3 files found in 'Music'.\n");
+        fprintf(stderr, "[Game] No mp3 files found in 'Music'.\n");
         return 1;
     }
 
@@ -304,7 +304,7 @@ static int _test(void)
             char full_path[MAX_PATH_LENGTH];
             if (snprintf(full_path, MAX_PATH_LENGTH, "\\Music\\%s", file_name) > (int)sizeof(full_path))
             {
-                fprintf(stderr, "full_path sprintf path buffer overflow %s\n", full_path);
+                fprintf(stderr, "[Game] full_path sprintf path buffer overflow %s\n", full_path);
                 return 1;
             }
             _ConvertMP3ToWAV(NULL, full_path);
@@ -336,16 +336,16 @@ static int _test(void)
                 char full_path[MAX_PATH_LENGTH];
                 if (snprintf(full_path, MAX_PATH_LENGTH, "%s%s", dir_path, file_name) > (int)sizeof(full_path))
                 {
-                    fprintf(stderr, "full_path sprintf path buffer overflow %s\n", full_path);
+                    fprintf(stderr, "[Game] full_path sprintf path buffer overflow %s\n", full_path);
                     return 1;
                 }
-                printf("Processing: %s\n", full_path);
+                printf("[Game] Processing: %s\n", full_path);
                 _ConvertMP3ToWAV(NULL, full_path);
             }
         }
         closedir(d);
     } else {
-        fprintf(stderr, "Failed to open directory ./Music.\n");
+        fprintf(stderr, "[Game] Failed to open directory ./Music.\n");
         return 1;
     }
 #endif

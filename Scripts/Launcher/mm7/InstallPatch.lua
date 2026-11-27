@@ -8,12 +8,12 @@ local function _InstallPatch()
     local patchPath   = FS.PathResolveCaseInsensitive(archivesDir, patchName)
 
     if not patchPath then
-        AL_print("Failed to find archive: "..FS.PathJoin(archivesDir, patchName))
+        AL_print("[Game] Failed to find archive: "..FS.PathJoin(archivesDir, patchName))
         return false
     end
-    AL_print("Installing GrayFace patch for Might and Magic VII...")
+    AL_print("[Game] Installing GrayFace patch for Might and Magic VII...")
     if not AL.ArchiveExtract(patchPath, GAME_DESTINATION_PATH) then
-        AL_print("Failed to extract "..patchName)
+        AL_print("[Game] Failed to extract "..patchName)
         return false
     end
 

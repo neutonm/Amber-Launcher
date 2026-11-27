@@ -16,14 +16,14 @@ function AL_DetectGameFiles(options)
     local files       = _NormalizePaths(options.files)
     local searchPaths = options.searchPaths or {}
 
-    AL_print("Detecting game...")
-    AL_print("Search path: "..dump(searchPaths))
+    AL_print("[Game] Detecting game...")
+    AL_print("[Game] Search path: "..dump(searchPaths))
 
     if FS.PathResolveCaseInsensitive(destination, options.exeName) then
         if FS.FilesCheck(destination, files) then
             return destination, "local"
         end
-        AL_print("Game in destination is incomplete; continuing search.")
+        AL_print("[Game] Game in destination is incomplete; continuing search.")
     end
 
     for _, candidate in ipairs(searchPaths) do
@@ -33,10 +33,10 @@ function AL_DetectGameFiles(options)
             local root = attr.mode == "directory" and path or FS.PathGetDirectory(path)
             if FS.PathResolveCaseInsensitive(root, options.exeName) then
                 if FS.FilesCheck(root, files) then
-                    AL_print("Found valid installation at "..root)
+                    AL_print("[Game] Found valid installation at "..root)
                     return root, "external"
                 end
-                AL_print("Game data files are incomplete at "..root)
+                AL_print("[Game] Game data files are incomplete at "..root)
             end
         end
     end
@@ -46,20 +46,20 @@ end
 
 function AL_CopyGameFiles(options)
 
-    AL_print("Copying game from '"..options.source.."'...")
+    AL_print("[Game] Copying game from '"..options.source.."'...")
     if not FS.DirectoryEnsure(options.destination) then
-        AL_print("Failed to create game directory: "..options.destination)
+        AL_print("[Game] Failed to create game directory: "..options.destination)
         return false
     end
 
     for _, path in ipairs(options.files) do
         if not FS.FileCopy(options.source, options.destination, FS.PathNormalize(path)) then
-            AL_print("Failed to copy: "..path)
+            AL_print("[Game] Failed to copy: "..path)
             return false
         end
     end
 
-    AL_print("Copy succeeded.")
+    AL_print("[Game] Copy succeeded.")
     return true
 end
 
@@ -76,7 +76,7 @@ function AL_DetectAndCopyGameFiles(options)
         local source, location = AL_DetectGameFiles(detection)
         if source then
             if location == "local" then
-                AL_print("No copy needed - game verified in destination folder.")
+                AL_print("[Game] No copy needed - game verified in destination folder.")
                 return true
             end
 
@@ -88,12 +88,12 @@ function AL_DetectAndCopyGameFiles(options)
             })
         end
 
-        AL_print("Failed to find the game!")
+        AL_print("[Game] Failed to find the game!")
         local currentDir = FS.CurrentDir()
         local response   = AL.UICall(UIEVENT.MODAL_GAMENOTFOUND)
         local restored   = lfs.chdir(currentDir)
         if not restored then
-            AL_print("Failed to restore launcher directory: "..currentDir)
+            AL_print("[Game] Failed to restore launcher directory: "..currentDir)
             return false
         end
         if not response or response.status ~= true or not response.path or response.path == "" then
@@ -106,11 +106,11 @@ end
 function AL_VerifyGameFiles(destination, files)
 
     if not FS.FilesCheck(destination, _NormalizePaths(files)) then
-        AL_print("Game file verification failed!")
+        AL_print("[Game] Game file verification failed!")
         return false
     end
 
-    AL_print("Game file verification succeeded!")
+    AL_print("[Game] Game file verification succeeded!")
     return true
 end
 
@@ -153,12 +153,12 @@ local function _NormalizeFolders(directory, names)
                 local source = FS.PathJoin(directory, variants[1])
                 local ok, err = os.rename(source, destination)
                 if not ok then
-                    AL_print("Failed to rename folder '"..source.."': "..tostring(err))
+                    AL_print("[Game] Failed to rename folder '"..source.."': "..tostring(err))
                     return false
                 end
                 table.remove(variants, 1)
             elseif not FS.DirectoryEnsure(destination) then
-                AL_print("Failed to create folder: "..destination)
+                AL_print("[Game] Failed to create folder: "..destination)
                 return false
             end
         end
@@ -166,11 +166,11 @@ local function _NormalizeFolders(directory, names)
         for _, variant in ipairs(variants) do
             local source = FS.PathJoin(directory, variant)
             if not FS.FilesMove(source, destination) then
-                AL_print("Failed to merge folder: "..source)
+                AL_print("[Game] Failed to merge folder: "..source)
                 return false
             end
             if not lfs.rmdir(source) then
-                AL_print("Failed to remove merged folder: "..source)
+                AL_print("[Game] Failed to remove merged folder: "..source)
                 return false
             end
         end
@@ -211,14 +211,14 @@ local function _NormalizeFiles(directory, names)
         local found, variants = _FindVariants(groups[name:lower()], name)
 
         if not found and #variants == 0 then
-            AL_print("File is missing: "..destination)
+            AL_print("[Game] File is missing: "..destination)
             return false
         end
 
         for _, variant in ipairs(variants) do
             local source = FS.PathJoin(directory, variant)
             if not _MoveFile(source, destination, found) then
-                AL_print("Failed to rename file '"..source.."' to '"..destination.."'")
+                AL_print("[Game] Failed to rename file '"..source.."' to '"..destination.."'")
                 return false
             end
             found = true
@@ -229,12 +229,12 @@ end
 
 function AL_NormalizeGameFiles(options)
 
-    AL_print("Merging/Renaming files...")
+    AL_print("[Game] Merging/Renaming files...")
     if not _NormalizeFolders(options.destination, options.folderNames) or
         not _NormalizeFiles(options.destination, options.fileNames) then
         return false
     end
 
-    AL_print("Done!")
+    AL_print("[Game] Done!")
     return true
 end

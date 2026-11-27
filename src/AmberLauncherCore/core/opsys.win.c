@@ -25,7 +25,7 @@ AmberLauncher_GetApplicationPath(char *pOutPath, size_t dSize)
     {
         fprintf(
             stderr,    
-            "AmberLauncher_GetApplicationPath(char* pOutPath, size_t dSize) -> "
+            "[Launcher] AmberLauncher_GetApplicationPath(char* pOutPath, size_t dSize) -> "
             "Error getting application path\n"
         );
     }
@@ -52,7 +52,7 @@ AmberLauncher_GetApplicationFolder(char *pOutPath, size_t dSize)
         {
             fprintf(
                 stderr, 
-                "S_GetApplicationFolder(char* pPath,  size_t dSize) -> "
+                "[Launcher] S_GetApplicationFolder(char* pPath,  size_t dSize) -> "
                 "Buffer too small\n"
             );
         }
@@ -61,7 +61,7 @@ AmberLauncher_GetApplicationFolder(char *pOutPath, size_t dSize)
     {
         fprintf(
             stderr, 
-            "AmberLauncher_GetApplicationFolder(char* pPath,  size_t dSize) -> "
+            "[Launcher] AmberLauncher_GetApplicationFolder(char* pPath,  size_t dSize) -> "
             "No directory separator found in path\n"
         );
     }
@@ -74,7 +74,7 @@ AmberLauncher__GetApplicationWorkingFolder(char *pOutPath, size_t dSize)
     {
         fprintf(
             stderr, 
-            "AmberLauncher_GetApplicationWorkingFolder(char* pOutPath,  size_t dSize) ->"
+            "[Launcher] AmberLauncher_GetApplicationWorkingFolder(char* pOutPath,  size_t dSize) ->"
             "Error getting working folder\n"
         );
     }
@@ -114,7 +114,7 @@ AmberLauncher_PrintDefaultSystemInformation(void)
     osvi->dwOSVersionInfoSize = sizeof(LPOSVERSIONINFO);
     if (!GetVersionEx(osvi)) 
     {
-        fprintf(stderr, "Failed to retrieve OS version information");
+        fprintf(stderr, "[Launcher] Failed to retrieve OS version information\n");
         return;
     }
 
@@ -124,20 +124,20 @@ AmberLauncher_PrintDefaultSystemInformation(void)
     size = sizeof(computerName) / sizeof(computerName[0]);
     if (!GetComputerNameA(computerName, &size)) 
     {
-        fprintf(stderr, "Failed to retrieve computer name");
+        fprintf(stderr, "[Launcher] Failed to retrieve computer name\n");
         return;
     }
 
     /** Print the retrieved information */
-    fprintf(stderr, "\tSystem name: \t%s", "Windows");  /** Windows doesn't have a direct equivalent to sysname */
-    fprintf(stderr, "\tNode name: \t\t%s", computerName);
-    fprintf(stderr, "\tRelease: \t\t%s",   "-");
-    fprintf(stderr, "\tVersion: \t\t%s",   "-");
-    fprintf(stderr, "\tMachine: \t\t%s",   "-");
+    fprintf(stderr, "[Launcher] System name: \t%s\n", "Windows");  /** Windows doesn't have a direct equivalent to sysname */
+    fprintf(stderr, "[Launcher] Node name: \t\t%s\n", computerName);
+    fprintf(stderr, "[Launcher] Release: \t\t%s\n",   "-");
+    fprintf(stderr, "[Launcher] Version: \t\t%s\n",   "-");
+    fprintf(stderr, "[Launcher] Machine: \t\t%s\n",   "-");
 
     /** Construct version string */
     sprintf(versionStr, "Version %ld.%ld (Build %ld)", osvi->dwMajorVersion, osvi->dwMinorVersion, osvi->dwBuildNumber);
-    fprintf(stderr, "\tOS Version: \t%s", versionStr);
+    fprintf(stderr, "[Launcher] OS Version: \t%s\n", versionStr);
 
     /** Determine architecture */
     switch (si.wProcessorArchitecture) 
@@ -158,7 +158,7 @@ AmberLauncher_PrintDefaultSystemInformation(void)
             strcpy(architecture, "Unknown architecture");
             break;
     }
-    fprintf(stderr, "\tArchitecture: \t%s", architecture);
+    fprintf(stderr, "[Launcher] Architecture: \t%s\n", architecture);
 }
 
 CAPI int
@@ -196,7 +196,7 @@ AmberLauncher_ProcessLaunch(const char *sCommand, const char *sWorkingDirectory,
 
     dError = GetLastError();
     free(cmdLine);
-    fprintf(stderr, "CreateProcess failed (%lu): %s\n", (unsigned long)dError, sCommand);
+    fprintf(stderr, "[Game] CreateProcess failed (%lu): %s\n", (unsigned long)dError, sCommand);
     return 0;
 }
 
@@ -243,7 +243,7 @@ AmberLauncher_SetRegistryKey(const char* sValueName, uint32 dValueData)
     {
         fprintf(
             stderr, 
-            "Failed to open 64-bit registry key, trying 32-bit view: %ld\n", 
+            "[Launcher] Failed to open 64-bit registry key, trying 32-bit view: %ld\n",
             result
         );
         
@@ -258,7 +258,7 @@ AmberLauncher_SetRegistryKey(const char* sValueName, uint32 dValueData)
 
         if (result != ERROR_SUCCESS) 
         {
-            fprintf(stderr, "Error opening 32-bit registry key: %ld\n", result);
+            fprintf(stderr, "[Launcher] Error opening 32-bit registry key: %ld\n", result);
             return 1; 
         }
     }
@@ -276,7 +276,7 @@ AmberLauncher_SetRegistryKey(const char* sValueName, uint32 dValueData)
     {
         fprintf(
             stderr, 
-            "Error setting registry value '%s': %ld\n", 
+            "[Launcher] Error setting registry value '%s': %ld\n",
             sValueName, 
             result
         );
@@ -285,7 +285,7 @@ AmberLauncher_SetRegistryKey(const char* sValueName, uint32 dValueData)
         return 1;
     }
 
-    fprintf(stderr, "Registry value '%s' changed successfully.\n", sValueName);
+    fprintf(stderr, "[Launcher] Registry value '%s' changed successfully.\n", sValueName);
 
     RegCloseKey(hKey);
     return 0;
@@ -308,7 +308,7 @@ AmberLauncher_GetRegistryKey(const char* sValueName, uint32* pValueData)
 
     if (result != ERROR_SUCCESS) 
     {
-        fprintf(stderr, "Failed to open 64-bit registry key, trying 32-bit view: %ld\n", result);
+        fprintf(stderr, "[Launcher] Failed to open 64-bit registry key, trying 32-bit view: %ld\n", result);
         
         /* Try opening the 32-bit view if 64-bit access fails */
         result = RegOpenKeyExA(
@@ -321,7 +321,7 @@ AmberLauncher_GetRegistryKey(const char* sValueName, uint32* pValueData)
 
         if (result != ERROR_SUCCESS) 
         {
-            fprintf(stderr, "Error opening 32-bit registry key: %ld\n", result);
+            fprintf(stderr, "[Launcher] Error opening 32-bit registry key: %ld\n", result);
             return 1; 
         }
     }
@@ -341,21 +341,21 @@ AmberLauncher_GetRegistryKey(const char* sValueName, uint32* pValueData)
 
     if (result != ERROR_SUCCESS) 
     {
-        fprintf(stderr, "Error querying registry value '%s': %ld\n", sValueName, result);
+        fprintf(stderr, "[Launcher] Error querying registry value '%s': %ld\n", sValueName, result);
         RegCloseKey(hKey);
         return 1;
     }
 
     if (dataType != REG_DWORD || dataSize != sizeof(DWORD)) 
     {
-        fprintf(stderr, "Registry value '%s' has unexpected type or size.\n", sValueName);
+        fprintf(stderr, "[Launcher] Registry value '%s' has unexpected type or size.\n", sValueName);
         RegCloseKey(hKey);
         return 1;
     }
 
     *pValueData = valueData;
 
-    fprintf(stderr, "Registry value '%s' retrieved successfully: %u.\n", sValueName, valueData);
+    fprintf(stderr, "[Launcher] Registry value '%s' retrieved successfully: %u.\n", sValueName, valueData);
 
     RegCloseKey(hKey);
     return 0;

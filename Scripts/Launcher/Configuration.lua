@@ -5,7 +5,7 @@ function AL_EnsureConfig(path, contents)
     if FS.IsFilePresent(path) then return true end
     local file, err = io.open(path, "wb")
     if not file then
-        AL_print("Failed to create config: "..path..": "..tostring(err))
+        AL_print("[Launcher] Failed to create config: "..path..": "..tostring(err))
         return false
     end
     local written = file:write(contents or "[Settings]\n")
@@ -30,7 +30,7 @@ local function _FillConfig(path, values)
             local value = type(entry[3]) == "function" and entry[3]() or entry[3]
             if not AL.INISet(ini, entry[1], entry[2], value) then
                 AL.INIClose(ini)
-                AL_print("Failed to set config key: "..path..": "..entry[2])
+                AL_print("[Launcher] Failed to set config key: "..path..": "..entry[2])
                 return false
             end
             dirty = true
@@ -104,7 +104,7 @@ function AL_ConfigContext()
         if files[path] == nil then
             local handle = AL.INILoad(path)
             files[path]  = {handle = handle, dirty = false}
-            if not handle then AL_print("Failed to open settings: "..path) end
+            if not handle then AL_print("[Launcher] Failed to open settings: "..path) end
         end
         return files[path]
     end
@@ -122,7 +122,7 @@ function AL_ConfigContext()
         end
         if not AL.INISet(file.handle, section, key, tostring(value)) then
             writeFailed = true
-            AL_print("Failed to set config key: "..key)
+            AL_print("[Launcher] Failed to set config key: "..key)
             return false
         end
         file.dirty = true
@@ -136,7 +136,7 @@ function AL_ConfigContext()
                 if save and file.dirty then
                     local ok, result = pcall(AL.INISave, file.handle, path)
                     if not ok or not result then
-                        AL_print("Failed to save settings: "..path)
+                        AL_print("[Launcher] Failed to save settings: "..path)
                         success = false
                     end
                 end

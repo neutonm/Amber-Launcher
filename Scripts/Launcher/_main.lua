@@ -79,9 +79,9 @@ FS = require("Scripts.Launcher._filesystem")
 -- Main launcher calls
 function OnAppInit()
 
-    print("App Init")
+    print("[Launcher] App Init")
     if _DEBUG then
-        AL_print("Running in debug mode")
+        AL_print("[Launcher] Running in debug mode")
     end
 end
 
@@ -131,11 +131,11 @@ function OnGameReady()
     local src, how = AL_DetectGame()
     local modFound = AL_DetectMod(GAME_DESTINATION_PATH, true)
     if not AL_SaveCurrentGame() then
-        AL_print("Failed to save launcher preferences.")
+        AL_print("[Launcher] Failed to save launcher preferences.")
         return false
     end
 
-    AL_print(("Active game: %s (%s)"):format(GAME_CURRENT.title, GAME_CURRENT.key))
+    AL_print(("[Game] Active game: %s (%s)"):format(GAME_CURRENT.title, GAME_CURRENT.key))
     if not src or how ~= "local" or
         (GAME_CURRENT.isConfigured and not GAME_CURRENT.isConfigured()) or
         (GAME_CURRENT.requiresMod and not modFound) then
@@ -143,7 +143,7 @@ function OnGameReady()
         return true
     end
     if not AL_SyncLocalisation() then
-        AL_print("Failed to apply the selected localisation.")
+        AL_print("[Game] Failed to apply the selected localisation.")
     end
     AL.UICall(UIEVENT.MAIN)
     return true
@@ -151,7 +151,7 @@ end
 
 function OnPostAppInit()
 
-    print("Post App Init")
+    print("[Launcher] Post App Init")
     return OnGameReady()
 end
 
@@ -162,12 +162,12 @@ end
 
 function OnAppDestroy()
 
-    print("App Destroy")
+    print("[Launcher] App Destroy")
 end
 
 function OnPostAppDestroy()
 
-    print("Post App Destroy")
+    print("[Launcher] Post App Destroy")
 end
 
 function OnAppConfigure()
@@ -181,13 +181,13 @@ function OnAppConfigure()
     table.sort(commandTable, function(a, b)
         return a.priority < b.priority
     end)
-    print("List of commands: ")
+    print("[Game] List of commands: ")
     for _, cmd in ipairs(commandTable) do
-        print("\t* "..cmd.name.." ["..cmd.priority.."]")
+        print("[Game] * "..cmd.name.." ["..cmd.priority.."]")
     end
 
     -- Execute all commands
-    AL_print("Configuration start...")
+    AL_print("[Game] Configuration start...")
     for _, cmd in ipairs(commandTable) do
         if not AL.CommandCall(cmd.name) then
             configSuccessful = false
@@ -200,7 +200,7 @@ function OnAppConfigure()
 end
 
 function OnPostAppConfigure(configSuccessful)
-    AL_print("Configuration "..(configSuccessful and "is succesful!" or "failed."))
+    AL_print("[Game] Configuration "..(configSuccessful and "is succesful!" or "failed."))
     if configSuccessful then
         AL_DetectMod(GAME_DESTINATION_PATH, true)
         AL.UICall(UIEVENT.AUTOCONFIG,true)
@@ -221,13 +221,13 @@ function OnPlay()
         ("'"..executable:gsub("'", "'\"'\"'").."'")
 
     command = command:gsub("%%command%%", function() return quoted end)
-    AL_print("Starting game in "..GAME_DESTINATION_PATH..": "..command)
+    AL_print("[Game] Starting game in "..GAME_DESTINATION_PATH..": "..command)
 
     if OS_NAME ~= "Windows" and not FS.IsFileExecutable(executable) then
         os.execute("chmod +x "..quoted.." 2>/dev/null")
     end
     if not AL.LaunchGame(command, GAME_DESTINATION_PATH, closeOnLaunch > 0) then
-        AL_print("Failed to start game.")
+        AL_print("[Game] Failed to start game.")
     end
 end
 
@@ -251,7 +251,7 @@ function OnSidebuttonClick(buttonID)
         retVal = false
     end
 
-    print("Sidebutton clicked: "..UISIDEBUTTON_NAMES[buttonID])
+    print("[Launcher] Sidebutton clicked: "..UISIDEBUTTON_NAMES[buttonID])
     return retVal
 end
 

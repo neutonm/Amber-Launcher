@@ -68,7 +68,7 @@ AmberLauncher_GetApplicationPath(char *pOutPath, size_t dSize)
     ssize_t len = readlink("/proc/self/exe", pOutPath, dSize - 1);
     if (len == -1) 
     {
-        fprintf(stderr, "Error getting application path\n");
+        fprintf(stderr, "[Launcher] Error getting application path\n");
     }
     pOutPath[len] = '\0';
 }
@@ -94,7 +94,7 @@ AmberLauncher_GetApplicationFolder(char *pOutPath, size_t dSize)
         {
             fprintf(
                 stderr,   
-                "AmberLauncher_GetApplicationFolder(char* pPath,  size_t dSize"
+                "[Launcher] AmberLauncher_GetApplicationFolder(char* pPath,  size_t dSize"
                 "Buffer too small\n"
             );
         }
@@ -103,7 +103,7 @@ AmberLauncher_GetApplicationFolder(char *pOutPath, size_t dSize)
     {
         fprintf(
             stderr,    
-            "AmberLauncher_GetApplicationFolder(char* pPath,  size_t dSize"
+            "[Launcher] AmberLauncher_GetApplicationFolder(char* pPath,  size_t dSize"
             "No directory separator found in path\n"
         );
     }
@@ -115,7 +115,7 @@ AmberLauncher_GetApplicationWorkingFolder(char *pOutPath, size_t dSize)
     if (getcwd(pOutPath, dSize) == NULL) 
     {
         fprintf(stderr,    
-            "AmberLauncher_GetApplicationWorkingFolder(char* pOutPath,  size_t dSize) ->"
+            "[Launcher] AmberLauncher_GetApplicationWorkingFolder(char* pOutPath,  size_t dSize) ->"
             "Error getting working folder\n"
         );
     }
@@ -144,18 +144,18 @@ AmberLauncher_PrintDefaultSystemInformation(void)
 
     if (uname(&buffer) != 0) 
     {
-        fprintf(stderr, "Failed to retrieve info via \"uname\"\n");
+        fprintf(stderr, "[Launcher] Failed to retrieve info via \"uname\"\n");
         return;
     }
 
-    fprintf(stderr, "\tSystem name: \t%s\n",   buffer.sysname);
-    fprintf(stderr, "\tNode name: \t\t%s\n",   buffer.nodename);
-    fprintf(stderr, "\tRelease: \t\t%s\n",     buffer.release);
-    fprintf(stderr, "\tVersion: \t\t%s\n",     buffer.version);
-    fprintf(stderr, "\tMachine: \t\t%s\n",     buffer.machine);
+    fprintf(stderr, "[Launcher] System name: \t%s\n",   buffer.sysname);
+    fprintf(stderr, "[Launcher] Node name: \t\t%s\n",   buffer.nodename);
+    fprintf(stderr, "[Launcher] Release: \t\t%s\n",     buffer.release);
+    fprintf(stderr, "[Launcher] Version: \t\t%s\n",     buffer.version);
+    fprintf(stderr, "[Launcher] Machine: \t\t%s\n",     buffer.machine);
 
     #ifdef _GNU_SOURCE
-    fprintf(stderr, "\tDomain name: \t%s\n",   buffer.UT_DOMAINNAME);
+    fprintf(stderr, "[Launcher] Domain name: \t%s\n",   buffer.UT_DOMAINNAME);
     #endif
 }
 
@@ -186,7 +186,7 @@ AmberLauncher_ProcessLaunch(const char *sCommand, const char *sWorkingDirectory,
     }
     if (dError != 0)
     {
-        fprintf(stderr, "Failed to start %s: %s\n", sCommand, strerror(dError));
+        fprintf(stderr, "[Game] Failed to start %s: %s\n", sCommand, strerror(dError));
     }
     return dError == 0;
 }
@@ -235,7 +235,7 @@ AmberLauncher_SetRegistryKey(const char* sValueName, uint32 dValueData)
     if (winePrefix == NULL) {
         winePrefix = getenv("HOME");
         if (winePrefix == NULL) {
-            fprintf(stderr, "Unable to determine the user's home directory.\n");
+            fprintf(stderr, "[Launcher] Unable to determine the user's home directory.\n");
             return 1;
         }
         snprintf(regFilePath, sizeof(regFilePath), "%s/.wine/", winePrefix);
@@ -254,7 +254,7 @@ AmberLauncher_SetRegistryKey(const char* sValueName, uint32 dValueData)
     
     if (ret != 0) 
     {
-        fprintf(stderr, "Failed to set registry key. Command executed: %s\n", command);
+        fprintf(stderr, "[Launcher] Failed to set registry key. Command executed: %s\n", command);
         return -1;
     }
     
@@ -283,7 +283,7 @@ AmberLauncher_GetRegistryKey(const char* sValueName, uint32* pValueData)
     if (winePrefix == NULL) {
         winePrefix = getenv("HOME");
         if (winePrefix == NULL) {
-            fprintf(stderr, "Unable to determine the user's home directory.\n");
+            fprintf(stderr, "[Launcher] Unable to determine the user's home directory.\n");
             return 1;
         }
         snprintf(regFilePath, sizeof(regFilePath), "%s/.wine", winePrefix);
@@ -301,7 +301,7 @@ AmberLauncher_GetRegistryKey(const char* sValueName, uint32* pValueData)
     /* Execute the command and read the output */
     fp = popen(command, "r");
     if (!fp) {
-        fprintf(stderr, "Failed to run command: %s\n", command);
+        fprintf(stderr, "[Launcher] Failed to run command: %s\n", command);
         return 1;
     }
 
@@ -379,11 +379,11 @@ AmberLauncher_GetRegistryKey(const char* sValueName, uint32* pValueData)
     pclose(fp);
 
     if (!found) {
-        fprintf(stderr, "Failed to retrieve registry value '%s'.\n", sValueName);
+        fprintf(stderr, "[Launcher] Failed to retrieve registry value '%s'.\n", sValueName);
         return 1;
     }
 
-    fprintf(stderr, "Registry value '%s' retrieved successfully: %u.\n", sValueName, valueData);
+    fprintf(stderr, "[Launcher] Registry value '%s' retrieved successfully: %u.\n", sValueName, valueData);
 
     return 0;
 }
@@ -419,7 +419,7 @@ _AmberLauncher_ConcatCharArray(
 
         if (strlen(dest) + strlen(pArray[i]) + 1 >= dCastSize) 
         { 
-            fprintf(stderr, "Error: concatenated arguments exceed buffer size!\n");
+            fprintf(stderr, "[Launcher] Error: concatenated arguments exceed buffer size!\n");
             return 1;
         }
 
@@ -431,7 +431,7 @@ _AmberLauncher_ConcatCharArray(
             size_t len = strlen(dest);
             if (len + 1 >= dCastSize) 
             {
-                fprintf(stderr, "Error: concatenated arguments exceed buffer size!\n");
+                fprintf(stderr, "[Launcher] Error: concatenated arguments exceed buffer size!\n");
                 return 1;
             }
             dest[len] = sSpaceChar;
@@ -456,7 +456,7 @@ _AmberLauncher_IsWinePrefix64bit(const char* winePrefix)
     /* Open the system.reg file */
     regFile = fopen(regFilePath, "r");
     if (regFile == NULL) {
-        fprintf(stderr, "Unable to open Wine registry file for detection: %s\n", regFilePath);
+        fprintf(stderr, "[Launcher] Unable to open Wine registry file for detection: %s\n", regFilePath);
         return 0; /* Default to 32-bit if detection fails */
     }
 
