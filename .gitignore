@@ -199,11 +199,15 @@ Temporary Items
 .apdisk
 
 # Binary
-AmberLauncherGUI.exe
-AmberLauncherGUI
+/AmberLauncherGUI.exe
+/AmberLauncherGUI
 
 # cmake cache
 .cache/
 
 # Special Exceptions
 Data/Launcher/Mods/_active.lua
+
+# GUI resource sources
+!/src/AmberLauncherGUI/res/res_app/
+!/src/AmberLauncherGUI/res/res_app/**
