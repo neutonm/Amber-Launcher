@@ -486,6 +486,12 @@ Panel *
 Panel_Set(AppGUI *pApp, const EPanelType eType, FPanelFlags dFlags)
 {
     Panel *pPanel       = NULL;
+    const SVar tVersion = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "GAME_MOD_VERSION_LABEL");
+
+    if (pApp->pWidgets->pStatusVersion != NULL)
+    {
+        label_text(pApp->pWidgets->pStatusVersion, SVAR_IS_CONSTCHAR(tVersion) ? SVAR_GET_CONSTCHAR(tVersion) : "");
+    }
 
     pApp->pWidgets->pConfigureCell = NULL;
     pApp->pWidgets->pPlayCell      = NULL;
@@ -3949,6 +3955,7 @@ _Panel_GetRoot(AppGUI *pApp)
     Panel       *pPanelMain         = panel_create();
     Panel       *pPanelExt          = panel_create();
     Layout      *pLayoutRoot        = layout_create(1,2);
+    Layout      *pLayoutStatus      = layout_create(2,1);
     Layout      *pLayoutCore        = layout_create(2,1);
     Layout      *pLayoutMain        = layout_create(1,2);
     Layout      *pLayoutButtons     = layout_create(1,3);
@@ -3964,6 +3971,7 @@ _Panel_GetRoot(AppGUI *pApp)
     Button      *pButtonWebDiscord  = button_flat();
     Button      *pButtonUpdate      = button_flat();
     Label       *pStatus            = label_create();
+    Label       *pStatusVersion     = label_create();
 
     bool_t bUpdateAvailable = FALSE;
 
@@ -4083,13 +4091,23 @@ _Panel_GetRoot(AppGUI *pApp)
     layout_layout(pLayoutCore, pLayoutButtons, 0, 0);
     layout_layout(pLayoutCore, pLayoutMain, 1, 0);
 
-    pApp->pWidgets->pStatus = pStatus;
-    pApp->dStatusGameID     = pApp->pAppCore->dActiveGameID;
+    pApp->pWidgets->pStatus        = pStatus;
+    pApp->pWidgets->pStatusVersion = pStatusVersion;
+    pApp->dStatusGameID            = pApp->pAppCore->dActiveGameID;
     label_text(pStatus, TXT_STATUS_READY);
-    label_width(pStatus, TITLE_PNG_W);
+    label_width(pStatus, 1.f);
     label_trim(pStatus, ekELLIPEND);
+    label_size_text(pStatusVersion, "v000.000.000 (00.00.0000)");
+    label_align(pStatusVersion, ekRIGHT);
+    label_trim(pStatusVersion, ekELLIPEND);
+    layout_label(pLayoutStatus, pStatus, 0, 0);
+    layout_label(pLayoutStatus, pStatusVersion, 1, 0);
+    layout_halign(pLayoutStatus, 0, 0, ekJUSTIFY);
+    layout_halign(pLayoutStatus, 1, 0, ekJUSTIFY);
+    layout_hmargin(pLayoutStatus, 0, 12.f);
+    layout_hexpand(pLayoutStatus, 0);
     layout_layout(pLayoutRoot, pLayoutCore, 0, 0);
-    layout_label(pLayoutRoot, pStatus, 0, 1);
+    layout_layout(pLayoutRoot, pLayoutStatus, 0, 1);
     layout_halign(pLayoutRoot, 0, 1, ekJUSTIFY);
     layout_vsize(pLayoutRoot, 1, 28.f);
     layout_vexpand(pLayoutRoot, 0);

@@ -8,7 +8,7 @@ local function _DetectMod(destination)
         if ok and type(info) == "table" and info.name == "Amber Island" and
             type(info.version) == "string" then
             AL_print("Detected Amber Island "..info.version)
-            return true, info.version
+            return true, info.version, info.updated
         end
     end
 

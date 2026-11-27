@@ -226,6 +226,7 @@ typedef struct _AppGUIWidgets
     View               *pLocaleView;
     Button             *pUpdateButton;
     Label              *pStatus;
+    Label              *pStatusVersion;
     Cell               *pConfigureCell;
     Cell               *pPlayCell;
     Cell               *pUpdateCell;

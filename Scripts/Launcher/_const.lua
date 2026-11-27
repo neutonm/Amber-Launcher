@@ -128,6 +128,7 @@ GAME_MOD_ID_NAME        = GAME_NULL.name
 GAME_MOD_ID_TITLE       = GAME_NULL.title
 GAME_MOD_VERSION        = 0
 GAME_MOD_VERSION_STR    = "0.0.0"
+GAME_MOD_VERSION_LABEL  = ""
 
 LAUNCHER_PATH           = lfs.currentdir() or ""
 LAUNCHER_NAME           = LAUNCHER_NAME or "AmberLauncher"

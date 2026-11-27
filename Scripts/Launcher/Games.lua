@@ -198,6 +198,7 @@ function AL_ApplyCurrentGame()
     GAME_MOD_ID_TITLE       = game.title
     GAME_MOD_VERSION        = 0
     GAME_MOD_VERSION_STR    = "0.0.0"
+    GAME_MOD_VERSION_LABEL  = ""
     GAME_EXECUTABLE_NAME    = game.exeName
     GAME_FOLDER_NAME        = game.folderNames()
     GAME_BASE_PATHS         = game.basePaths()
@@ -233,6 +234,7 @@ function AL_ResetCurrentGame()
     GAME_MOD_ID_TITLE       = GAME_NULL.title
     GAME_MOD_VERSION        = 0
     GAME_MOD_VERSION_STR    = "0.0.0"
+    GAME_MOD_VERSION_LABEL  = ""
     GAME_EXECUTABLE_NAME    = GAME_NULL.exeName
     GAME_FOLDER_NAME        = {}
     GAME_BASE_PATHS         = {}
@@ -258,17 +260,23 @@ function AL_DetectMod(destination, bSetModVersion)
 
     destination = destination or GAME_DESTINATION_PATH
     if bSetModVersion then
-        GAME_MOD_VERSION     = 0
-        GAME_MOD_VERSION_STR = "0.0.0"
+        GAME_MOD_VERSION       = 0
+        GAME_MOD_VERSION_STR   = "0.0.0"
+        GAME_MOD_VERSION_LABEL = ""
     end
     if not destination or not GAME_CURRENT.detectMod then return false, 0, 0, 0 end
-    local found, version = GAME_CURRENT.detectMod(destination)
+    local found, version, updated = GAME_CURRENT.detectMod(destination)
     if not found then return false, 0, 0, 0 end
     version = type(version) == "string" and version or "0.0.0"
     local major, minor, patch = AL_ParseVersion(version)
     if bSetModVersion then
-        GAME_MOD_VERSION     = major * 2^24 + minor * 2^12 + patch
-        GAME_MOD_VERSION_STR = version
+        GAME_MOD_VERSION       = major * 2^24 + minor * 2^12 + patch
+        GAME_MOD_VERSION_STR   = version
+        GAME_MOD_VERSION_LABEL = "v"..version:gsub("^v", "")
+        local year, month, day = tostring(updated):match("^(%d%d%d%d)[.%-](%d%d)[.%-](%d%d)$")
+        if year then
+            GAME_MOD_VERSION_LABEL = GAME_MOD_VERSION_LABEL.." ("..month.."."..day.."."..year..")"
+        end
     end
     return true, major, minor, patch
 end
