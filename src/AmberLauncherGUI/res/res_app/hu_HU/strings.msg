@@ -77,4 +77,7 @@ TXT_GAMENOTFOUND                   A játék telepítése nem található. Vála
 TXT_LOCALISATION                   Válaszd ki az alapjáték szövegének és szinkronjának, valamint a mod szövegének nyelvét. Minden beállítás külön módosítható.
 TXT_UPDATERINFO                    Az indító, a játék és a modok frissítése a legújabb verziókra…
 
-TXT_KEY_CAPTURE                    Nyomjon meg egy billentyűt. Escape: mégse.
+TXT_KEY_CAPTURE                    Nyomjon meg egy billentyűt vagy kattintson az alábbi területre. Escape: mégse.
+TXT_KEY_MOUSE_LEFT                 Bal egérgomb
+TXT_KEY_MOUSE_RIGHT                Jobb egérgomb
+TXT_KEY_MOUSE_MIDDLE               Középső egérgomb

@@ -454,6 +454,9 @@ static void
 _Callback_OptionKeyCapture(GUIKeyCapture *pCapture, Event *e);
 
 static void
+_Callback_OptionMouseCapture(GUIKeyCapture *pCapture, Event *e);
+
+static void
 _Callback_OptionKeySelect(GUIOptions *pOptions, Event *e);
 
 static void
@@ -3399,6 +3402,12 @@ _OptionKey_Label(GUIOptElement *pElem)
     unsigned int i;
     char sCode[8];
 
+    if (pElem->dChoice == 1 || pElem->dChoice == 2 || pElem->dChoice == 4)
+    {
+        button_text((Button*)pElem->pElement, pElem->dChoice == 1 ? TXT_KEY_MOUSE_LEFT :
+            pElem->dChoice == 2 ? TXT_KEY_MOUSE_RIGHT : TXT_KEY_MOUSE_MIDDLE);
+        return;
+    }
     for (i = 0; i < sizeof(_tOptionKeys) / sizeof(_tOptionKeys[0]); ++i)
     {
         if (_tOptionKeys[i].dCode == pElem->dChoice)
@@ -3438,6 +3447,21 @@ _Callback_OptionKeyCapture(GUIKeyCapture *pCapture, Event *e)
 }
 
 static void
+_Callback_OptionMouseCapture(GUIKeyCapture *pCapture, Event *e)
+{
+    const EvMouse *pMouse = event_params(e, EvMouse);
+
+    if (pMouse->button != ekGUI_MOUSE_LEFT && pMouse->button != ekGUI_MOUSE_RIGHT &&
+        pMouse->button != ekGUI_MOUSE_MIDDLE)
+    {
+        return;
+    }
+    pCapture->pElement->dChoice = pMouse->button == ekGUI_MOUSE_LEFT ? 1 :
+        pMouse->button == ekGUI_MOUSE_RIGHT ? 2 : 4;
+    window_stop_modal(pCapture->pWindow, MODAL_ACCEPT);
+}
+
+static void
 _Callback_OptionKeySelect(GUIOptions *pOptions, Event *e)
 {
     GUIOptElement *pElem = &pOptions->tElements[button_get_tag(event_sender(e, Button))];
@@ -3446,18 +3470,20 @@ _Callback_OptionKeySelect(GUIOptions *pOptions, Event *e)
     Panel  *pPanel  = panel_create();
     Layout *pLayout = layout_create(1, 2);
     Label  *pLabel  = label_create();
-    View   *pView   = view_create();
+    View   *pView   = view_custom(FALSE, TRUE);
 
     tCapture.pWindow  = window_create(ekWINDOW_STD | ekWINDOW_CLOSE | ekWINDOW_ESC);
     tCapture.pElement = pElem;
     label_text(pLabel, TXT_KEY_CAPTURE);
     label_multiline(pLabel, TRUE);
-    view_size(pView, s2df(320.f, 1.f));
+    view_size(pView, s2df(320.f, 64.f));
     view_allow_tab(pView, TRUE);
     view_OnKeyDown(pView, listener(&tCapture, _Callback_OptionKeyCapture, GUIKeyCapture));
+    view_OnDown(pView, listener(&tCapture, _Callback_OptionMouseCapture, GUIKeyCapture));
     layout_label(pLayout, pLabel, 0, 0);
     layout_view(pLayout, pView, 0, 1);
     layout_tabstop(pLayout, 0, 1, TRUE);
+    layout_vmargin(pLayout, 0, 12.f);
     layout_margin(pLayout, 16.f);
     layout_hsize(pLayout, 0, 320.f);
     panel_layout(pPanel, pLayout);

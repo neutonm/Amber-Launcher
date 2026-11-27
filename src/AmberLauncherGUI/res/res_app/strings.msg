@@ -77,4 +77,7 @@ TXT_GAMENOTFOUND        The game installation could not be located. Please selec
 TXT_LOCALISATION        Select languages for core game texts, voiceovers, and mod texts. Customize each option individually to personalize your gameplay experience.
 TXT_UPDATERINFO         Updating launcher, game, and mods to the latest versions…
 
-TXT_KEY_CAPTURE         Press a single key. Press Escape to cancel.
+TXT_KEY_CAPTURE         Press a single key or click a mouse button in the area below. Escape cancels.
+TXT_KEY_MOUSE_LEFT      Left Mouse
+TXT_KEY_MOUSE_RIGHT     Right Mouse
+TXT_KEY_MOUSE_MIDDLE    Middle Mouse

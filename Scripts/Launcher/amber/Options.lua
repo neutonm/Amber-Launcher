@@ -10,7 +10,23 @@ local options = {
     "mouselook",
     "tviewdist",
     "quicksave",
-    "quickload"
+    "quickload",
+    "mouselookkey",
+    "doublespeedkey",
+    "autorunkey",
+    "inventorykey",
+    "characterscreenkey",
+    "mousewheelfly",
+    "quicksavescount",
+    "nodeathmovie",
+    "nointro",
+    "blockedshots",
+    "unconsciousinfo",
+    "rightclickexit",
+    "turnspeed",
+    "fastturnspeed",
+    "partyturnspeed",
+    "monsterturnspeed"
 }
 
 function events.GameActivated(gameID)

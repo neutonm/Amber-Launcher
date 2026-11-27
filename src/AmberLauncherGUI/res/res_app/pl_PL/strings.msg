@@ -77,4 +77,7 @@ TXT_GAMENOTFOUND                   Nie znaleziono instalacji gry. Wybierz jej pl
 TXT_LOCALISATION                   Wybierz języki tekstów i dialogów mówionych gry podstawowej oraz tekstów moda. Każdą opcję możesz ustawić osobno.
 TXT_UPDATERINFO                    Aktualizowanie launchera, gry i modów do najnowszych wersji…
 
-TXT_KEY_CAPTURE                    Naciśnij pojedynczy klawisz. Escape anuluje.
+TXT_KEY_CAPTURE                    Naciśnij klawisz lub przycisk myszy w polu poniżej. Escape anuluje.
+TXT_KEY_MOUSE_LEFT                 Lewy myszy
+TXT_KEY_MOUSE_RIGHT                Prawy myszy
+TXT_KEY_MOUSE_MIDDLE               Środkowy myszy

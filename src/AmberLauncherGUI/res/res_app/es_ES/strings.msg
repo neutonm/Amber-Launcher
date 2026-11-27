@@ -77,4 +77,7 @@ TXT_GAMENOTFOUND                   No se ha encontrado la instalación del juego
 TXT_LOCALISATION                   Selecciona los idiomas de los textos y las voces del juego base y de los textos del mod. Puedes configurar cada opción por separado.
 TXT_UPDATERINFO                    Actualizando el lanzador, el juego y los mods a las últimas versiones…
 
-TXT_KEY_CAPTURE                    Pulsa una sola tecla. Pulsa Escape para cancelar.
+TXT_KEY_CAPTURE                    Pulsa una tecla o un botón del ratón en el área inferior. Escape para cancelar.
+TXT_KEY_MOUSE_LEFT                 Ratón izquierdo
+TXT_KEY_MOUSE_RIGHT                Ratón derecho
+TXT_KEY_MOUSE_MIDDLE               Ratón central

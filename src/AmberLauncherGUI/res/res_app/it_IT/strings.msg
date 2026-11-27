@@ -77,4 +77,7 @@ TXT_GAMENOTFOUND                   Impossibile trovare l'installazione del gioco
 TXT_LOCALISATION                   Seleziona le lingue dei testi e delle voci del gioco base e dei testi della mod. Puoi personalizzare ogni opzione separatamente.
 TXT_UPDATERINFO                    Aggiornamento del launcher, del gioco e delle mod alle ultime versioni…
 
-TXT_KEY_CAPTURE                    Premi un solo tasto. Premi Esc per annullare.
+TXT_KEY_CAPTURE                    Premi un tasto o un pulsante del mouse nell’area sottostante. Esc per annullare.
+TXT_KEY_MOUSE_LEFT                 Mouse sinistro
+TXT_KEY_MOUSE_RIGHT                Mouse destro
+TXT_KEY_MOUSE_MIDDLE               Mouse centrale

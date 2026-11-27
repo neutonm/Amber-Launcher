@@ -77,4 +77,7 @@ TXT_GAMENOTFOUND                   Instalace hry nebyla nalezena. Vyberte její 
 TXT_LOCALISATION                   Vyberte jazyky textů a dabingu základní hry i textů modu. Každou možnost lze nastavit samostatně.
 TXT_UPDATERINFO                    Aktualizace spouštěče, hry a modů na nejnovější verze…
 
-TXT_KEY_CAPTURE                    Stiskněte jednu klávesu. Escape zruší výběr.
+TXT_KEY_CAPTURE                    Stiskněte klávesu nebo tlačítko myši v oblasti níže. Escape zruší výběr.
+TXT_KEY_MOUSE_LEFT                 Levé tlačítko
+TXT_KEY_MOUSE_RIGHT                Pravé tlačítko
+TXT_KEY_MOUSE_MIDDLE               Prostřední tlačítko

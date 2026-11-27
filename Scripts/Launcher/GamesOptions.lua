@@ -52,6 +52,11 @@ local function _GameINI(id, section, title, widgetType, key, fallback, choices, 
         end,
         callback = function(option, context)
             local value = encode and encode(option.value) or option.value
+            if widgetType == UIWIDGET.EDIT then
+                local number = tonumber(value)
+                if not number or not (number >= 0 and number < math.huge) or
+                    key == "QuickSavesCount" and number % 1 ~= 0 then return false end
+            end
             return context:Set("game", "Settings", key, value)
         end
     }
@@ -63,7 +68,7 @@ local function _EnabledByDefault(value)
 end
 
 GAME_OPTIONS = {
-    windowmode   = {
+    windowmode         = {
         id       = "windowmode",
         section  = "General",
         title    = "Window Mode:",
@@ -76,7 +81,7 @@ GAME_OPTIONS = {
             AL.SetRegistryKey("startinwindow", option.value)
         end
     },
-    rendermode   = {
+    rendermode         = {
         id       = "rendermode",
         section  = "General",
         title    = "Rendering Mode:",
@@ -90,20 +95,52 @@ GAME_OPTIONS = {
             AL.SetRegistryKey("Use D3D", option.value)
         end
     },
-    languagecore = _Language("core", "Language (Core Game):"),
-    languagemod  = _Language("mod",  "Language (Mod):"),
-    strafe       = _GameINI("strafe", "Gameplay", "Side Movement Behavior:",
+    languagecore       = _Language("core", "Language (Core Game):"),
+    languagemod        = _Language("mod",  "Language (Mod):"),
+    strafe             = _GameINI("strafe", "Gameplay", "Side Movement Behavior:",
         UIWIDGET.RADIO, "AlwaysStrafe", "1", {"Turn", "Move (strafe)"}, _EnabledByDefault),
-    ui           = _GameINI("ui", "Gameplay", "User Interface:",
+    ui                 = _GameINI("ui", "Gameplay", "User Interface:",
         UIWIDGET.RADIO, "UILayout", "0", {"Modern (HD)", "Original"},
         function(value) return value == "UI" and 0 or 1 end,
         function(value) return value == 0 and "UI" or "0" end),
-    mouselook    = _GameINI("mouselook", "Gameplay", "Mouse Look Mode:",
+    mouselook          = _GameINI("mouselook", "Gameplay", "Mouse Look Mode:",
         UIWIDGET.CHECKBOX, "MouseLook", "1", nil, _EnabledByDefault),
-    quicksave    = _GameINI("quicksave", "Controls", "Quick Save:",
+    quicksave          = _GameINI("quicksave", "Controls", "Quick Save:",
         UIWIDGET.KEY, "QuickSavesKey", "116", nil, tonumber),
-    quickload    = _GameINI("quickload", "Controls", "Quick Load:",
+    quickload          = _GameINI("quickload", "Controls", "Quick Load:",
         UIWIDGET.KEY, "QuickLoadKey", "119", nil, tonumber),
-    tviewdist    = _GameINI("tviewdist", "Tweaks", "View Distance:",
-        UIWIDGET.EDIT, "ViewDistanceD3D", "16000")
+    tviewdist          = _GameINI("tviewdist", "Tweaks", "View Distance:",
+        UIWIDGET.EDIT, "ViewDistanceD3D", "16000"),
+    mouselookkey       = _GameINI("mouselookkey", "Controls", "Toggle Mouse Look:",
+        UIWIDGET.KEY, "MouseLookChangeKey", "4", nil, tonumber),
+    doublespeedkey     = _GameINI("doublespeedkey", "Controls", "Double Speed:",
+        UIWIDGET.KEY, "DoubleSpeedKey", "113", nil, tonumber),
+    autorunkey         = _GameINI("autorunkey", "Controls", "Autorun:",
+        UIWIDGET.KEY, "AutorunKey", "114", nil, tonumber),
+    inventorykey       = _GameINI("inventorykey", "Controls", "Open Inventory:",
+        UIWIDGET.KEY, "InventoryKey", "73", nil, tonumber),
+    characterscreenkey = _GameINI("characterscreenkey", "Controls", "Toggle Character Screen:",
+        UIWIDGET.KEY, "ToggleCharacterScreenKey", "192", nil, tonumber),
+    mousewheelfly      = _GameINI("mousewheelfly", "Gameplay", "Fly with Mouse Wheel:",
+        UIWIDGET.CHECKBOX, "MouseWheelFly", "1", nil, _EnabledByDefault),
+    quicksavescount    = _GameINI("quicksavescount", "Gameplay", "Quick Saves to Keep:",
+        UIWIDGET.EDIT, "QuickSavesCount", "3"),
+    nodeathmovie       = _GameINI("nodeathmovie", "Gameplay", "Skip Death Movie:",
+        UIWIDGET.CHECKBOX, "NoDeathMovie", "0", nil, _EnabledByDefault),
+    nointro            = _GameINI("nointro", "Gameplay", "Skip Startup Intro:",
+        UIWIDGET.CHECKBOX, "NoIntro", "0", nil, _EnabledByDefault),
+    blockedshots       = _GameINI("blockedshots", "Gameplay", "Fix Blocked Monster Shots:",
+        UIWIDGET.CHECKBOX, "FixMonstersBlockingShots", "0", nil, _EnabledByDefault),
+    unconsciousinfo    = _GameINI("unconsciousinfo", "Gameplay", "Item Info While Unconscious:",
+        UIWIDGET.CHECKBOX, "DeadPlayerShowItemInfo", "0", nil, _EnabledByDefault),
+    rightclickexit     = _GameINI("rightclickexit", "Gameplay", "Close Dialogs with Right Click:",
+        UIWIDGET.CHECKBOX, "ExitDialogsWithRightButton", "0", nil, _EnabledByDefault),
+    turnspeed          = _GameINI("turnspeed", "Tweaks", "Normal Turn Speed:",
+        UIWIDGET.EDIT, "TurnSpeedNormal", "100"),
+    fastturnspeed      = _GameINI("fastturnspeed", "Tweaks", "Double-Speed Turn Speed:",
+        UIWIDGET.EDIT, "TurnSpeedDouble", "120"),
+    partyturnspeed     = _GameINI("partyturnspeed", "Tweaks", "Party Turn Speed Multiplier:",
+        UIWIDGET.EDIT, "TurnBasedPartySpeed", "1"),
+    monsterturnspeed   = _GameINI("monsterturnspeed", "Tweaks", "Monster Turn Speed Multiplier:",
+        UIWIDGET.EDIT, "TurnBasedSpeed", "1")
 }
