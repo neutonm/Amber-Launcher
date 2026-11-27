@@ -3759,6 +3759,10 @@ _Operation_End(GUIOperation *pOperation, const uint32_t dResult)
     }
     else if (pOperation->eType == GUIOP_UPDATE && (dResult != 0 || pApp->bExitRequested))
     {
+        if (dResult != 0)
+        {
+            _UpdateCheck_Result(pApp, pApp->bUpdaterModSkipped ? UPDATE_CHECK_PARTIAL : 0);
+        }
         pApp->pWidgets->pTextView = NULL;
         window_stop_modal(pOperation->pWindow, pApp->bExitRequested ? MODAL_CANCEL : MODAL_UPDATE_APP);
     }
