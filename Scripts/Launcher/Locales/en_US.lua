@@ -24,6 +24,7 @@ return {
     ["mouselook.title"]             = "Mouse Look Mode:",
     ["tviewdist.title"]             = "View Distance:",
     ["section.General"]             = "General",
+    ["section.Launcher"]            = "Launcher",
     ["section.Gameplay"]            = "Gameplay",
     ["section.Tweaks"]              = "Tweaks",
     ["autoconfig.title"]            = "Autoconfig",

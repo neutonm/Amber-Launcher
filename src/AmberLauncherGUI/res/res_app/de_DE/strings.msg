@@ -1,0 +1,78 @@
+/* Window Titles */
+TXT_TITLE_DEBUG                    Debug-Konsole
+TXT_TITLE_LAUNCHER                 Amber Island Launcher
+TXT_TITLE_GAMENOTFOUND             Spiel nicht gefunden!
+TXT_TITLE_MESSAGE                  Nachricht
+TXT_TITLE_ERROR                    Fehler
+TXT_TITLE_QUESTION                 Frage
+TXT_TITLE_TWEAKER                  Anpassungen
+TXT_TITLE_LOCALISATION             Sprachauswahl
+TXT_TITLE_OPTIONS                  Einstellungen
+TXT_TITLE_MODS                     Mod-Verwaltung
+TXT_TITLE_TOOLS                    Werkzeuge
+TXT_TITLE_UPDATER                  Aktualisierung
+
+TXT_STATUS_READY                   Bereit
+TXT_STATUS_CHECKING_UPDATES        Suche nach Aktualisierungen...
+TXT_STATUS_UP_TO_DATE              Alles ist auf dem neuesten Stand.
+TXT_STATUS_UPDATES_AVAILABLE       Aktualisierungen verfügbar.
+TXT_STATUS_CHECK_FAILED            Aktualisierungen konnten nicht geprüft werden.
+TXT_STATUS_PARTIAL_CHECK           Launcher aktuell; Spielaktualisierungen konnten nicht geprüft werden.
+TXT_STATUS_PARTIAL_AVAILABLE       Launcher-Aktualisierung verfügbar; Spielaktualisierungen konnten nicht geprüft werden.
+
+TXT_ERROR_LAUNCH                   Das Spiel konnte nicht gestartet werden. Prüfe den Startbefehl und die Spielinstallation.
+TXT_ERROR_LAUNCH_INTRO             Beim Starten des Spiels ist ein Fehler aufgetreten.
+TXT_ERROR_LAUNCH_EXIT              Spielstart fehlgeschlagen (Exitcode %lu). Prüfe den Startbefehl und die Spielinstallation.
+
+/* Buttons */
+TXT_BTN_YES                        Ja
+TXT_BTN_NO                         Nein
+TXT_BTN_PLAY                       Spielen
+TXT_BTN_CONFIGURE                  Einrichten
+TXT_BTN_BROWSE                     Durchsuchen
+TXT_BTN_SUBMIT                     Senden
+TXT_BTN_ACCEPT                     Übernehmen
+TXT_BTN_CANCEL                     Abbrechen
+TXT_BTN_OK                         OK
+TXT_BTN_CONTINUE                   Fortfahren
+TXT_BTN_NEXT                       Weiter
+TXT_BTN_PREVIOUS                   Zurück
+TXT_BTN_UPDATE_CHECK               Nach Aktualisierungen suchen
+TXT_BTN_UPDATE_APP                 Aktualisieren
+
+/* Extra labels */
+TXT_LABEL_MODS                     Mods:
+TXT_LABEL_UPDATER_TITLE            Launcher-/Spielaktualisierung:
+
+/* Tooltips */
+TXT_TOOLTIP_GAME                   Spiel
+TXT_TOOLTIP_SETTINGS               Einstellungen
+TXT_TOOLTIP_MODS                   Mods
+TXT_TOOLTIP_TOOLS                  Externe Werkzeuge
+TXT_TOOLTIP_HOMEPAGE               Mod-Webseite
+TXT_TOOLTIP_DISCORD                Discord-Server
+TXT_TOOLTIP_UPDATE                 Nach Aktualisierungen suchen
+
+/* Localisation */
+TXT_LOC_CORE                       Hauptspiel
+TXT_LOC_MOD                        Mod
+TXT_LOC_AUDIO                      Audio
+TXT_LOC_MEDIA                      Medien
+TXT_LOC_ENGLISH                    Englisch
+TXT_LOC_GERMAN                     Deutsch
+TXT_LOC_SPANISH                    Spanisch
+TXT_LOC_FRENCH                     Französisch
+TXT_LOC_POLISH                     Polnisch
+TXT_LOC_CZECH                      Tschechisch
+TXT_LOC_HUNGARIAN                  Ungarisch
+TXT_LOC_UKRAINIAN                  Ukrainisch
+TXT_LOC_RUSSIAN                    Russisch
+
+/* Texts */
+TXT_NULL                           Keine
+TXT_MAININTRO                      Bereit zum Spielen? Klicke auf Spielen, um dein Spiel zu starten.
+TXT_CONFIGINTRO                    Richte das Spiel vor dem Spielen ein. Stelle sicher, dass das Hauptspiel installiert ist.
+TXT_CONFIGSUCCESS                  Einrichtung abgeschlossen! Klicke auf Weiter, um fortzufahren.
+TXT_GAMENOTFOUND                   Die Spielinstallation wurde nicht gefunden. Bitte wähle die ausführbare Spieldatei aus.
+TXT_LOCALISATION                   Wähle die Sprachen für Texte und Sprachausgabe des Hauptspiels sowie für Mod-Texte. Du kannst jede Option einzeln anpassen.
+TXT_UPDATERINFO                    Launcher, Spiel und Mods werden auf die neuesten Versionen aktualisiert…

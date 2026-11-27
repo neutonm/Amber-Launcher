@@ -1,0 +1,78 @@
+/* Window Titles */
+TXT_TITLE_DEBUG                    Консоль отладки
+TXT_TITLE_LAUNCHER                 Лаунчер Amber Island
+TXT_TITLE_GAMENOTFOUND             Игра не найдена!
+TXT_TITLE_MESSAGE                  Сообщение
+TXT_TITLE_ERROR                    Ошибка
+TXT_TITLE_QUESTION                 Вопрос
+TXT_TITLE_TWEAKER                  Тонкая настройка
+TXT_TITLE_LOCALISATION             Локализация
+TXT_TITLE_OPTIONS                  Параметры
+TXT_TITLE_MODS                     Менеджер модов
+TXT_TITLE_TOOLS                    Инструменты
+TXT_TITLE_UPDATER                  Обновление
+
+TXT_STATUS_READY                   Готово
+TXT_STATUS_CHECKING_UPDATES        Проверка обновлений...
+TXT_STATUS_UP_TO_DATE              Всё обновлено.
+TXT_STATUS_UPDATES_AVAILABLE       Доступны обновления.
+TXT_STATUS_CHECK_FAILED            Не удалось проверить обновления.
+TXT_STATUS_PARTIAL_CHECK           Лаунчер обновлён; проверка обновлений игры недоступна.
+TXT_STATUS_PARTIAL_AVAILABLE       Доступно обновление лаунчера; проверка обновлений игры недоступна.
+
+TXT_ERROR_LAUNCH                   Не удалось запустить игру. Проверьте команду запуска и установку игры.
+TXT_ERROR_LAUNCH_INTRO             При попытке запуска игры произошла ошибка.
+TXT_ERROR_LAUNCH_EXIT              Не удалось запустить игру (код завершения %lu). Проверьте команду запуска и установку игры.
+
+/* Buttons */
+TXT_BTN_YES                        Да
+TXT_BTN_NO                         Нет
+TXT_BTN_PLAY                       Играть
+TXT_BTN_CONFIGURE                  Настроить
+TXT_BTN_BROWSE                     Обзор
+TXT_BTN_SUBMIT                     Отправить
+TXT_BTN_ACCEPT                     Применить
+TXT_BTN_CANCEL                     Отмена
+TXT_BTN_OK                         ОК
+TXT_BTN_CONTINUE                   Продолжить
+TXT_BTN_NEXT                       Далее
+TXT_BTN_PREVIOUS                   Назад
+TXT_BTN_UPDATE_CHECK               Проверить обновления
+TXT_BTN_UPDATE_APP                 Обновить
+
+/* Extra labels */
+TXT_LABEL_MODS                     Моды:
+TXT_LABEL_UPDATER_TITLE            Обновление лаунчера / игры:
+
+/* Tooltips */
+TXT_TOOLTIP_GAME                   Игра
+TXT_TOOLTIP_SETTINGS               Настройки
+TXT_TOOLTIP_MODS                   Моды
+TXT_TOOLTIP_TOOLS                  Внешние инструменты
+TXT_TOOLTIP_HOMEPAGE               Сайт мода
+TXT_TOOLTIP_DISCORD                Сервер Discord
+TXT_TOOLTIP_UPDATE                 Проверить обновления
+
+/* Localisation */
+TXT_LOC_CORE                       Основная игра
+TXT_LOC_MOD                        Мод
+TXT_LOC_AUDIO                      Звук
+TXT_LOC_MEDIA                      Медиа
+TXT_LOC_ENGLISH                    Английский
+TXT_LOC_GERMAN                     Немецкий
+TXT_LOC_SPANISH                    Испанский
+TXT_LOC_FRENCH                     Французский
+TXT_LOC_POLISH                     Польский
+TXT_LOC_CZECH                      Чешский
+TXT_LOC_HUNGARIAN                  Венгерский
+TXT_LOC_UKRAINIAN                  Украинский
+TXT_LOC_RUSSIAN                    Русский
+
+/* Texts */
+TXT_NULL                           Нет
+TXT_MAININTRO                      Готовы играть? Нажмите «Играть», чтобы запустить игру.
+TXT_CONFIGINTRO                    Настройте игру перед запуском. Убедитесь, что основная игра установлена.
+TXT_CONFIGSUCCESS                  Настройка завершена! Нажмите «Далее», чтобы продолжить.
+TXT_GAMENOTFOUND                   Установка игры не найдена. Укажите исполняемый файл игры.
+TXT_LOCALISATION                   Выберите языки текстов и озвучки основной игры, а также текстов мода. Каждый параметр можно настроить отдельно.
+TXT_UPDATERINFO                    Обновление лаунчера, игры и модов до последних версий…

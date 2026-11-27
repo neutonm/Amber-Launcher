@@ -1,0 +1,78 @@
+/* Window Titles */
+TXT_TITLE_DEBUG                    Hibakereső konzol
+TXT_TITLE_LAUNCHER                 Amber Island indító
+TXT_TITLE_GAMENOTFOUND             A játék nem található!
+TXT_TITLE_MESSAGE                  Üzenet
+TXT_TITLE_ERROR                    Hiba
+TXT_TITLE_QUESTION                 Kérdés
+TXT_TITLE_TWEAKER                  Finomhangolás
+TXT_TITLE_LOCALISATION             Nyelvi beállítások
+TXT_TITLE_OPTIONS                  Beállítások
+TXT_TITLE_MODS                     Modkezelő
+TXT_TITLE_TOOLS                    Eszközök
+TXT_TITLE_UPDATER                  Frissítés
+
+TXT_STATUS_READY                   Kész
+TXT_STATUS_CHECKING_UPDATES        Frissítések keresése...
+TXT_STATUS_UP_TO_DATE              Minden naprakész.
+TXT_STATUS_UPDATES_AVAILABLE       Frissítések érhetők el.
+TXT_STATUS_CHECK_FAILED            Nem sikerült ellenőrizni a frissítéseket.
+TXT_STATUS_PARTIAL_CHECK           Az indító naprakész; a játék frissítéseinek ellenőrzése nem érhető el.
+TXT_STATUS_PARTIAL_AVAILABLE       Az indítóhoz frissítés érhető el; a játék frissítéseinek ellenőrzése nem érhető el.
+
+TXT_ERROR_LAUNCH                   Nem sikerült elindítani a játékot. Ellenőrizd az indítási parancsot és a játék telepítését.
+TXT_ERROR_LAUNCH_INTRO             Hiba történt a játék indításakor.
+TXT_ERROR_LAUNCH_EXIT              A játék indítása sikertelen (kilépési kód: %lu). Ellenőrizd az indítási parancsot és a játék telepítését.
+
+/* Buttons */
+TXT_BTN_YES                        Igen
+TXT_BTN_NO                         Nem
+TXT_BTN_PLAY                       Játék
+TXT_BTN_CONFIGURE                  Konfigurálás
+TXT_BTN_BROWSE                     Tallózás
+TXT_BTN_SUBMIT                     Küldés
+TXT_BTN_ACCEPT                     Alkalmaz
+TXT_BTN_CANCEL                     Mégse
+TXT_BTN_OK                         OK
+TXT_BTN_CONTINUE                   Folytatás
+TXT_BTN_NEXT                       Tovább
+TXT_BTN_PREVIOUS                   Vissza
+TXT_BTN_UPDATE_CHECK               Frissítések keresése
+TXT_BTN_UPDATE_APP                 Frissítés
+
+/* Extra labels */
+TXT_LABEL_MODS                     Modok:
+TXT_LABEL_UPDATER_TITLE            Indító- és játékfrissítő:
+
+/* Tooltips */
+TXT_TOOLTIP_GAME                   Játék
+TXT_TOOLTIP_SETTINGS               Beállítások
+TXT_TOOLTIP_MODS                   Modok
+TXT_TOOLTIP_TOOLS                  Külső eszközök
+TXT_TOOLTIP_HOMEPAGE               A mod honlapja
+TXT_TOOLTIP_DISCORD                Discord-szerver
+TXT_TOOLTIP_UPDATE                 Frissítések keresése
+
+/* Localisation */
+TXT_LOC_CORE                       Alapjáték
+TXT_LOC_MOD                        Mod
+TXT_LOC_AUDIO                      Hang
+TXT_LOC_MEDIA                      Média
+TXT_LOC_ENGLISH                    Angol
+TXT_LOC_GERMAN                     Német
+TXT_LOC_SPANISH                    Spanyol
+TXT_LOC_FRENCH                     Francia
+TXT_LOC_POLISH                     Lengyel
+TXT_LOC_CZECH                      Cseh
+TXT_LOC_HUNGARIAN                  Magyar
+TXT_LOC_UKRAINIAN                  Ukrán
+TXT_LOC_RUSSIAN                    Orosz
+
+/* Texts */
+TXT_NULL                           Nincs
+TXT_MAININTRO                      Készen állsz a játékra? Nyomd meg a Játék gombot az indításhoz.
+TXT_CONFIGINTRO                    Játék előtt végezd el a beállításokat. Győződj meg róla, hogy az alapjáték telepítve van.
+TXT_CONFIGSUCCESS                  A beállítás kész! A folytatáshoz nyomd meg a Tovább gombot.
+TXT_GAMENOTFOUND                   A játék telepítése nem található. Válaszd ki a futtatható fájlját.
+TXT_LOCALISATION                   Válaszd ki az alapjáték szövegének és szinkronjának, valamint a mod szövegének nyelvét. Minden beállítás külön módosítható.
+TXT_UPDATERINFO                    Az indító, a játék és a modok frissítése a legújabb verziókra…
