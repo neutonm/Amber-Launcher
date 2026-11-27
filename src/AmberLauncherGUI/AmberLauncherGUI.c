@@ -1496,7 +1496,7 @@ _Options_Free(GUIOptions **pOptions)
         str_destopt(&pElem->sKeyID);
         str_destopt(&pElem->sTitle);
         str_destopt(&pElem->sOutputString);
-        for (j = 0; j < APP_MAX_ELEMENTS; ++j)
+        for (j = 0; j < MAX_OPT_CHOICES; ++j)
         {
             str_destopt(&pElem->sOptTitle[j]);
         }
@@ -1583,7 +1583,7 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
             if (pChoices != NULL && pChoices->eType == CTYPE_LUATABLE)
             {
                 const SVarTable *pLabels = (SVarTable*)SVAR_GET_LUATABLE(*pChoices);
-                if (pLabels->dCount > APP_MAX_ELEMENTS)
+                if (pLabels->dCount > MAX_OPT_CHOICES)
                 {
                     goto invalid;
                 }
@@ -1616,7 +1616,8 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
                 goto invalid;
             }
             dLimit = pElem->eType == UI_WIDGET_CHECKBOX ? 1 :
-                pElem->eType == UI_WIDGET_LISTBOX ? (1U << pElem->dNumOfOptions) - 1 : pElem->dNumOfOptions - 1;
+                pElem->eType == UI_WIDGET_LISTBOX ? (pElem->dNumOfOptions == 32 ? UINT32_MAX :
+                    (1U << pElem->dNumOfOptions) - 1) : pElem->dNumOfOptions - 1;
             fValue = SVAR_GET_DOUBLE(*pDefault);
             if (!(fValue >= 0 && fValue <= dLimit) || fValue != (unsigned int)fValue)
             {

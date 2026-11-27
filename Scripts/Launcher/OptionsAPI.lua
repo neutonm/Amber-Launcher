@@ -43,7 +43,7 @@ function AL_BuildOptions(options, context, read, scope)
         end
         if choices == nil or #choices > 0 then
             assert(#displayed < 32, "Too many options")
-            assert(choices == nil or #choices <= 8, "Too many option choices")
+            assert(choices == nil or #choices <= 32, "Too many option choices")
             if choices then
                 for _, title in ipairs(choices) do
                     assert(type(title) == "string", "Option labels must be strings")

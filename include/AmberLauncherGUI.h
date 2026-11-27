@@ -22,6 +22,7 @@ struct GUIOperation;
 #define APP_MAX_ELEMENTS 8
 #define APP_MAX_LOCALES  8
 #define MAX_OPT_ELEMS    32
+#define MAX_OPT_CHOICES  32
 #define MAX_TOOL_ELEMS   16
 #define MAX_MOD_ELEMS    32
 
@@ -120,7 +121,7 @@ typedef struct _GUIDebugData
 
 typedef struct _GUIOptElement
 {
-    String             *sOptTitle[APP_MAX_ELEMENTS];
+    String             *sOptTitle[MAX_OPT_CHOICES];
     String             *sKeyID;
     String             *sOutputString;
     String             *sTitle;
