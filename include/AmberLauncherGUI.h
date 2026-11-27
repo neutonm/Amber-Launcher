@@ -217,6 +217,7 @@ typedef struct _AppGUIWidgets
     Edit               *pEdit;
     TextView           *pTextView;
     ImageView          *pImageView;
+    ImageView          *pTitleImage;
     ListBox            *pListBox;
     Progress           *pProgressbar;
     String             *pString;

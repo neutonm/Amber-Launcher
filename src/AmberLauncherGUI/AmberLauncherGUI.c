@@ -178,6 +178,9 @@ typedef struct
 static void
 _al_printf(AppGUI *pApp, const char* fmt, ...);
 
+static void
+_TitleImage_Set(AppGUI *pApp);
+
 static Panel*
 _Panel_GetLaunchError(AppGUI *pApp);
 
@@ -487,6 +490,7 @@ Panel_Set(AppGUI *pApp, const EPanelType eType, FPanelFlags dFlags)
     pApp->pWidgets->pConfigureCell = NULL;
     pApp->pWidgets->pPlayCell      = NULL;
     pApp->eCurrentPanel = eType;
+    _TitleImage_Set(pApp);
 
     if (IS_VALID(pApp->pWindows->pLayoutWindow))
     {
@@ -3911,6 +3915,33 @@ _window_center(Window *pWindow)
     window_origin(pWindow, tCenterPos);
 }
 
+static void
+_TitleImage_Set(AppGUI *pApp)
+{
+    const SVar tRoot = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_PATH");
+    const SVar tID   = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "GAME_MOD_ID_NAME");
+    Image     *pImage = NULL;
+
+    if (pApp->pWidgets->pTitleImage == NULL)
+    {
+        return;
+    }
+    if (SVAR_IS_CONSTCHAR(tRoot) && SVAR_IS_CONSTCHAR(tID))
+    {
+        String *sPath = str_printf("%s/Data/Launcher/title_%s.jpg", SVAR_GET_CONSTCHAR(tRoot), SVAR_GET_CONSTCHAR(tID));
+        if (hfile_exists(tc(sPath), NULL))
+        {
+            pImage = image_from_file(tc(sPath), NULL);
+        }
+        str_destroy(&sPath);
+    }
+    imageview_image(pApp->pWidgets->pTitleImage, pImage ? pImage : (const Image*)TITLE_JPG);
+    if (pImage != NULL)
+    {
+        image_destroy(&pImage);
+    }
+}
+
 static Panel*
 _Panel_GetRoot(AppGUI *pApp)
 {
@@ -3995,7 +4026,7 @@ _Panel_GetRoot(AppGUI *pApp)
     /* Image: Header */
     imageview_scale(pImageView, ekGUI_SCALE_AUTO);
     imageview_size(pImageView, s2df(TITLE_PNG_W,TITLE_PNG_H));
-    imageview_image(pImageView, (const Image*)TITLE_JPG);
+    pApp->pWidgets->pTitleImage = pImageView;
 
     /* Layout: Image */
     layout_hsize(pLayoutImage, 0, TITLE_PNG_W);
