@@ -55,8 +55,28 @@ function AL_RefreshUI(invalidate)
     for _, key in ipairs({"mainIntro", "configIntro", "configSuccess", "gameNotFound"}) do
         texts[key] = AL_Text("game", key)
     end
+    texts.uiLanguageTitle  = AL_Text("launcher", "uilanguage.title")
+    texts.uiLanguages      = {}
+    texts.uiLanguageChoice = 0
+    for i, language in ipairs(AL_GetUILanguages()) do
+        texts.uiLanguages[i] = language.name
+        if language.code == _Language then texts.uiLanguageChoice = i - 1 end
+    end
     local response = AL.UICall(UIEVENT.LANGUAGE, _Language, texts)
     return response and response.status == true
+end
+
+function OnAutoConfigLanguage(index)
+    local language = AL_GetUILanguages()[index]
+    if not language then return false end
+    local context = AL_ConfigContext()
+    local saved = context:Set("launcher", "Settings", "UILanguage", language.code)
+    saved = context:Close(saved) and saved
+    if not saved then return false end
+    AL_InitUILanguage()
+    if not AL_RefreshUI() then return false end
+    AL.UICall(UIEVENT.AUTOCONFIG)
+    return true
 end
 
 function AL_TweakerText(entries)

@@ -229,6 +229,7 @@ typedef struct _AppGUIWidgets
     Label              *pStatus;
     Label              *pStatusVersion;
     Cell               *pConfigureCell;
+    Cell               *pUILanguageCell;
     Cell               *pPlayCell;
     Cell               *pUpdateCell;
     Cell               *pUpdateCheckCell;
@@ -272,6 +273,7 @@ typedef struct _AppGUI
     unsigned int        dPageMax;
 
     String             *sUILanguage;
+    GUIOptElement       tUILanguage;
     String             *sGameText[GAME_TEXT_MAX];
     EPanelType          eCurrentPanel;
     EUIEventType        eCurrentUIEvent;

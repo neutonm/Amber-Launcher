@@ -461,6 +461,9 @@ static void
 _Callback_LocalisationPopupSelector(AppGUI *pApp, Event *e);
 
 static void
+_Callback_AutoConfigLanguage(AppGUI *pApp, Event *e);
+
+static void
 _Callback_OnButtonModalModManager(AppGUI *pApp, Event *e);
 
 static void
@@ -495,6 +498,7 @@ Panel_Set(AppGUI *pApp, const EPanelType eType, FPanelFlags dFlags)
     }
 
     pApp->pWidgets->pConfigureCell = NULL;
+    pApp->pWidgets->pUILanguageCell = NULL;
     pApp->pWidgets->pPlayCell      = NULL;
     pApp->eCurrentPanel = eType;
     _TitleImage_Set(pApp);
@@ -572,7 +576,7 @@ Panel*
 Panel_GetAutoConfigure(AppGUI* pApp, FPanelFlags dFlags)
 {
     Panel       *pPanelMain  = panel_create();
-    Layout      *pLayoutMain = layout_create(1,3);
+    Layout      *pLayoutMain = layout_create(1,4);
     Layout      *pLayoutTxt  = layout_create(1,1);
     Label       *pLabelGreet = label_create();
     Button      *pButtonCfg  = button_push();
@@ -607,19 +611,47 @@ Panel_GetAutoConfigure(AppGUI* pApp, FPanelFlags dFlags)
     button_OnClick(pButtonCfg, listener(pApp, Callback_OnButtonConfigure, AppGUI));
     
     /* Layout: Text */
-    layout_margin(pLayoutTxt, 4);
+    layout_margin2(pLayoutTxt, 12.f, 16.f);
     layout_valign(pLayoutTxt, 0, 0, ekTOP);
-    layout_hsize(pLayoutTxt, 0, TITLE_PNG_W);
+    layout_hsize(pLayoutTxt, 0, TITLE_PNG_W - 32.f);
     layout_label(pLayoutTxt, pLabelGreet, 0, 0);
+
+    if (!bIsStateEnd && pApp->tUILanguage.dNumOfOptions > 0)
+    {
+        Layout  *pLanguageLayout = layout_create(1, 2);
+        Label   *pLanguageLabel  = label_create();
+        PopUp   *pLanguages      = popup_create();
+        unsigned int i;
+
+        label_text(pLanguageLabel, tc(pApp->tUILanguage.sTitle));
+        for (i = 0; i < pApp->tUILanguage.dNumOfOptions; ++i)
+        {
+            popup_add_elem(pLanguages, tc(pApp->tUILanguage.sOptTitle[i]), NULL);
+        }
+        popup_selected(pLanguages, pApp->tUILanguage.dChoice);
+        popup_OnSelect(pLanguages, listener(pApp, _Callback_AutoConfigLanguage, AppGUI));
+        layout_label(pLanguageLayout, pLanguageLabel, 0, 0);
+        layout_popup(pLanguageLayout, pLanguages, 0, 1);
+        layout_margin4(pLanguageLayout, 12.f, 16.f, 16.f, 16.f);
+        layout_vmargin(pLanguageLayout, 0, 8.f);
+        layout_layout(pLayoutMain, pLanguageLayout, 0, 1);
+        pApp->pWidgets->pUILanguageCell = layout_cell(pLayoutMain, 0, 1);
+    }
+    else
+    {
+        layout_show_row(pLayoutMain, 1, FALSE);
+    }
 
     /* Layout: Main */
     layout_valign(pLayoutMain, 0, 0, ekTOP);
     layout_valign(pLayoutMain, 0, 1, ekTOP);
-    layout_valign(pLayoutMain, 0, 2, ekBOTTOM);
+    layout_valign(pLayoutMain, 0, 3, ekBOTTOM);
     layout_layout(pLayoutMain, pLayoutTxt, 0, 0);
-    layout_textview(pLayoutMain, pConsole, 0, 1);
-    layout_button(pLayoutMain,pButtonCfg,0, 2);
-    pApp->pWidgets->pConfigureCell = layout_cell(pLayoutMain, 0, 2);
+    layout_textview(pLayoutMain, pConsole, 0, 2);
+    layout_vexpand(pLayoutMain, 2);
+    cell_padding2(layout_cell(pLayoutMain, 0, 2), 8.f, 16.f);
+    layout_button(pLayoutMain,pButtonCfg,0, 3);
+    pApp->pWidgets->pConfigureCell = layout_cell(pLayoutMain, 0, 3);
 
     /* Panel: Main */
     panel_layout(pPanelMain, pLayoutMain);
@@ -1279,6 +1311,21 @@ _LocalisationIndex(const AppGUI *pApp, ELocTier eTier, uint32_t dChoice)
         }
     }
     return UINT32_MAX;
+}
+
+static void
+_Callback_AutoConfigLanguage(AppGUI *pApp, Event *e)
+{
+    PopUp *pPopup = event_sender(e, PopUp);
+    uint32_t dIndex = popup_get_selected(pPopup);
+
+    if (pApp->pOperation == NULL && dIndex < pApp->tUILanguage.dNumOfOptions &&
+        dIndex != pApp->tUILanguage.dChoice)
+    {
+        String *sCommand = str_printf("OnAutoConfigLanguage(%u)", dIndex + 1);
+        AmberLauncher_ExecuteLua(pApp->pAppCore, tc(sCommand));
+        str_destroy(&sCommand);
+    }
 }
 
 static void
@@ -3657,6 +3704,10 @@ static void
 _Operation_Controls(AppGUI *pApp, bool_t bEnabled)
 {
     cell_enabled(layout_cell(pApp->pWindows->pLayoutWindow, 0, 0), bEnabled);
+    if (pApp->pWidgets->pUILanguageCell != NULL)
+    {
+        cell_enabled(pApp->pWidgets->pUILanguageCell, bEnabled);
+    }
     if (pApp->pWidgets->pConfigureCell != NULL)
     {
         cell_enabled(pApp->pWidgets->pConfigureCell, bEnabled);
@@ -4340,6 +4391,11 @@ _Nappgui_End(AppGUI **pApp)
     (*pApp)->pDebugData = NULL;
 
     str_destopt(&(*pApp)->sUILanguage);
+    str_destopt(&(*pApp)->tUILanguage.sTitle);
+    for (i = 0; i < MAX_OPT_CHOICES; ++i)
+    {
+        str_destopt(&(*pApp)->tUILanguage.sOptTitle[i]);
+    }
     for (i = 0; i < GAME_TEXT_MAX; ++i)
     {
         str_destopt(&(*pApp)->sGameText[i]);
@@ -4653,6 +4709,7 @@ _ProcessUIEvent(
             {
                 static const char *sKeys[] = {"mainIntro", "configIntro", "configSuccess", "gameNotFound"};
                 const SVarTable *pTexts;
+                const SVar *pLanguages, *pLanguageTitle, *pLanguageChoice;
                 const char *sLanguage;
                 unsigned int i;
                 SVARKEYB_BOOL(tRetVal, sStatusKey, CFALSE);
@@ -4672,6 +4729,38 @@ _ProcessUIEvent(
                 if (i != GAME_TEXT_MAX)
                 {
                     break;
+                }
+                pLanguages      = _SVar_Field(pTexts, "uiLanguages");
+                pLanguageTitle  = _SVar_Field(pTexts, "uiLanguageTitle");
+                pLanguageChoice = _SVar_Field(pTexts, "uiLanguageChoice");
+                if (pLanguages != NULL && pLanguages->eType == CTYPE_LUATABLE &&
+                    pLanguageTitle != NULL && SVAR_IS_CONSTCHAR(*pLanguageTitle) &&
+                    pLanguageChoice != NULL && SVAR_IS_DOUBLE(*pLanguageChoice))
+                {
+                    const SVarTable *pNames = (SVarTable*)SVAR_GET_LUATABLE(*pLanguages);
+                    for (i = 0; i < MAX_OPT_CHOICES; ++i)
+                    {
+                        str_destopt(&pApp->tUILanguage.sOptTitle[i]);
+                    }
+                    pApp->tUILanguage.dNumOfOptions = 0;
+                    str_upd(&pApp->tUILanguage.sTitle, SVAR_GET_CONSTCHAR(*pLanguageTitle));
+                    for (i = 1; i <= pNames->dCount && i <= MAX_OPT_CHOICES; ++i)
+                    {
+                        const SVar *pName = _SVar_Index(pNames, i);
+                        if (pName == NULL || !SVAR_IS_CONSTCHAR(*pName))
+                        {
+                            break;
+                        }
+                        pApp->tUILanguage.sOptTitle[pApp->tUILanguage.dNumOfOptions++] = str_c(SVAR_GET_CONSTCHAR(*pName));
+                    }
+                    {
+                        double fChoice = SVAR_GET_DOUBLE(*pLanguageChoice);
+                        pApp->tUILanguage.dChoice = 0;
+                        if (fChoice >= 0 && fChoice < pApp->tUILanguage.dNumOfOptions && fChoice == (unsigned int)fChoice)
+                        {
+                            pApp->tUILanguage.dChoice = (unsigned int)fChoice;
+                        }
+                    }
                 }
                 for (i = 0; i < GAME_TEXT_MAX; ++i)
                 {
