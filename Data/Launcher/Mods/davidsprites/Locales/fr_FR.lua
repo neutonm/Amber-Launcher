@@ -4,4 +4,7 @@ return {
     ["trees.title"]   = "Nouveaux arbres",
     ["foliage.title"] = "Nouvelle végétation",
     ["water.title"]   = "Nouvelle eau",
+    ["trees.tooltip"]                 = "Utilise les nouveaux sprites d'arbres de DaveHer.",
+    ["foliage.tooltip"]               = "Utilise les nouveaux sprites de plantes et de végétation de DaveHer.",
+    ["water.tooltip"]                 = "Utilise les nouveaux sprites d'eau de DaveHer.",
 }

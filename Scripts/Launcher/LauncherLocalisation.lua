@@ -55,9 +55,10 @@ function AL_RefreshUI(invalidate)
     for _, key in ipairs({"mainIntro", "configIntro", "configSuccess", "gameNotFound"}) do
         texts[key] = AL_Text("game", key)
     end
-    texts.uiLanguageTitle  = AL_Text("launcher", "uilanguage.title")
-    texts.uiLanguages      = {}
-    texts.uiLanguageChoice = 0
+    texts.uiLanguageTitle   = AL_Text("launcher", "uilanguage.title")
+    texts.uiLanguageTooltip = AL_Text("launcher", "uilanguage.tooltip", "")
+    texts.uiLanguages       = {}
+    texts.uiLanguageChoice  = 0
     for i, language in ipairs(AL_GetUILanguages()) do
         texts.uiLanguages[i] = language.name
         if language.code == _Language then texts.uiLanguageChoice = i - 1 end

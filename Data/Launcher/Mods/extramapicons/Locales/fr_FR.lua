@@ -5,4 +5,5 @@ return {
     ["markers.choice.1"] = "Boutiques",
     ["markers.choice.2"] = "Maîtres",
     ["markers.choice.3"] = "Tout",
+    ["markers.tooltip"]               = "Choisissez les repères des boutiques, des maîtres ou de tous les lieux sur la carte.",
 }

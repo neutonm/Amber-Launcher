@@ -4,4 +4,7 @@ return {
     ["trees.title"]   = "Нові дерева",
     ["foliage.title"] = "Нова рослинність",
     ["water.title"]   = "Нова вода",
+    ["trees.tooltip"]                 = "Використовувати нові спрайти дерев від DaveHer.",
+    ["foliage.tooltip"]               = "Використовувати нові спрайти рослин і рослинності від DaveHer.",
+    ["water.tooltip"]                 = "Використовувати нові спрайти води від DaveHer.",
 }

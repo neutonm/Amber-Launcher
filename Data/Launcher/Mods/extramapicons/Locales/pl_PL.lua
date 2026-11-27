@@ -5,4 +5,5 @@ return {
     ["markers.choice.1"] = "Sklepy",
     ["markers.choice.2"] = "Nauczyciele",
     ["markers.choice.3"] = "Wszystko",
+    ["markers.tooltip"]               = "Wybierz znaczniki sklepów, nauczycieli lub wszystkich miejsc na mapie.",
 }

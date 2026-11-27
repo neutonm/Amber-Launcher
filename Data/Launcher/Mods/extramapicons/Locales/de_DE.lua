@@ -5,4 +5,5 @@ return {
     ["markers.choice.1"] = "Geschäfte",
     ["markers.choice.2"] = "Lehrer",
     ["markers.choice.3"] = "Alles",
+    ["markers.tooltip"]               = "Wähle Kartenmarkierungen für Geschäfte, Lehrer oder alle Orte.",
 }

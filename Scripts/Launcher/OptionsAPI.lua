@@ -19,6 +19,7 @@ function AL_BuildOptions(options, context, read, scope)
     for _, option in ipairs(options) do
         assert(type(option.id) == "string" and option.id ~= "" and not ids[option.id], "Invalid option ID")
         assert(option.type == UIWIDGET.LINE or type(option.title) == "string", "Option title is required")
+        assert(option.tooltip == nil or type(option.tooltip) == "string", "Invalid option tooltip")
         assert(type(option.type) == "number" and option.type % 1 == 0 and
             option.type > UIWIDGET.NULL and option.type < UIWIDGET.MAX, "Invalid option widget type")
         assert(option.tab == nil or type(option.tab) == "boolean" or
@@ -60,6 +61,7 @@ function AL_BuildOptions(options, context, read, scope)
                 labels[i] = AL_Text(scope, key, title)
             end
             local widget = {id = option.id, title = option.type == UIWIDGET.LINE and "" or AL_Text(scope, option.id..".title", option.title),
+                            tooltip = AL_Text(scope, option.id..".tooltip", option.tooltip or ""),
                             type = option.type, optTitle = labels, default = value}
             section[#section + 1] = widget
             if #section == 1 then sections[#sections + 1] = section end

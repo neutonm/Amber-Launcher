@@ -125,6 +125,7 @@ typedef struct _GUIOptElement
     String             *sKeyID;
     String             *sOutputString;
     String             *sTitle;
+    String             *sTooltip;
     void               *pElement;
 
     EUIWidgetType       eType;

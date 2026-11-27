@@ -624,6 +624,8 @@ Panel_GetAutoConfigure(AppGUI* pApp, FPanelFlags dFlags)
         unsigned int i;
 
         label_text(pLanguageLabel, tc(pApp->tUILanguage.sTitle));
+        view_tooltip((View*)pLanguageLabel, pApp->tUILanguage.sTooltip ? tc(pApp->tUILanguage.sTooltip) : NULL);
+        popup_tooltip(pLanguages, pApp->tUILanguage.sTooltip ? tc(pApp->tUILanguage.sTooltip) : NULL);
         for (i = 0; i < pApp->tUILanguage.dNumOfOptions; ++i)
         {
             popup_add_elem(pLanguages, tc(pApp->tUILanguage.sOptTitle[i]), NULL);
@@ -1544,6 +1546,7 @@ _Options_Free(GUIOptions **pOptions)
         GUIOptElement *pElem = &(*pOptions)->tElements[i];
         str_destopt(&pElem->sKeyID);
         str_destopt(&pElem->sTitle);
+        str_destopt(&pElem->sTooltip);
         str_destopt(&pElem->sOutputString);
         for (j = 0; j < MAX_OPT_CHOICES; ++j)
         {
@@ -1597,7 +1600,7 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
         {
             const SVar *pEntry = _SVar_Index(pGroup, j);
             const SVarTable *pWidget;
-            const SVar *pID, *pTitle, *pType, *pDefault, *pChoices;
+            const SVar *pID, *pTitle, *pTooltip, *pType, *pDefault, *pChoices;
             GUIOptElement *pElem;
             double fType, fValue;
             unsigned int dLimit;
@@ -1612,6 +1615,7 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
             pWidget  = (SVarTable*)SVAR_GET_LUATABLE(*pEntry);
             pID      = _SVar_Field(pWidget, "id");
             pTitle   = _SVar_Field(pWidget, "title");
+            pTooltip = _SVar_Field(pWidget, "tooltip");
             pType    = _SVar_Field(pWidget, "type");
             pDefault = _SVar_Field(pWidget, "default");
             pChoices = _SVar_Field(pWidget, "optTitle");
@@ -1628,6 +1632,14 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
             pElem         = &pOptions->tElements[pOptions->dCount++];
             pElem->sKeyID = str_c(SVAR_GET_CONSTCHAR(*pID));
             pElem->sTitle = str_c(SVAR_GET_CONSTCHAR(*pTitle));
+            if (pTooltip != NULL)
+            {
+                if (!SVAR_IS_CONSTCHAR(*pTooltip))
+                {
+                    goto invalid;
+                }
+                pElem->sTooltip = str_c(SVAR_GET_CONSTCHAR(*pTooltip));
+            }
             pElem->eType  = (EUIWidgetType)fType;
             if (pChoices != NULL && pChoices->eType == CTYPE_LUATABLE)
             {
@@ -1741,9 +1753,11 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions, unsigned int dFirst, unsigne
         Label           *pLabel;
         Layout          *pLayoutLabelRow;
         unsigned int     dCurRow;
+        const char      *sTooltip;
 
         pElem = &pOptions->tElements[i];
         assert(IS_VALID(pElem));
+        sTooltip = pElem->sTooltip ? tc(pElem->sTooltip) : NULL;
 
         if (pElem->eType == UI_WIDGET_NULL)
         {
@@ -1764,6 +1778,7 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions, unsigned int dFirst, unsigne
         /* Default row widgets */
         label_font(pLabel, pFontBold);
         label_text(pLabel, tc(pElem->sTitle));
+        view_tooltip((View*)pLabel, sTooltip);
 
         layout_halign(pLayoutLabelRow, 0, 0, ekLEFT);
         layout_hexpand(pLayoutLabelRow, 0);
@@ -1793,6 +1808,8 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions, unsigned int dFirst, unsigne
                         unsigned int row    = j / 3;
 
                         label_text(pLabelOpt, tc(pElem->sOptTitle[j]));
+                        view_tooltip((View*)pLabelOpt, sTooltip);
+                        button_tooltip(pButton, sTooltip);
                         label_align(pLabelOpt, ekLEFT);
 
                         button_tag(pButton, (MODAL_OPT_A + i) );
@@ -1829,6 +1846,7 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions, unsigned int dFirst, unsigne
                     pElem->pElement    = pCheckbox;
 
                     button_text(pCheckbox, tc(pElem->sOptTitle[0]));
+                    button_tooltip(pCheckbox, sTooltip);
 
                     layout_halign(pLayoutLabelRow, 1, 0, ekRIGHT);
                     layout_button(pLayoutLabelRow, pCheckbox, 1, 0);
@@ -1853,6 +1871,7 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions, unsigned int dFirst, unsigne
                     }
 
                     popup_selected(pPopup, pElem->dChoice);
+                    popup_tooltip(pPopup, sTooltip);
                     layout_popup(pLayoutLabelRow, pPopup, 1, 0);
                     layout_hsize(pLayoutLabelRow, 1, 192.f);
 
@@ -1866,6 +1885,7 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions, unsigned int dFirst, unsigne
                     pElem->pElement = pEdit;
 
                     edit_text(pEdit, tc(pElem->sOutputString));
+                    edit_tooltip(pEdit, sTooltip);
 
                     layout_edit(pLayoutLabelRow, pEdit, 1, 0);
                     layout_hsize(pLayoutLabelRow, 1, 192.f);
@@ -1881,6 +1901,7 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions, unsigned int dFirst, unsigne
                     pElem->pElement = pListbox;
 
                     listbox_checkbox(pListbox, TRUE);
+                    view_tooltip((View*)pListbox, sTooltip);
                     for(j = 0; j < pElem->dNumOfOptions; j++)
                     {
                         const bool_t bCheckbox = (pElem->dChoice & (1U << j)) != 0;
@@ -4392,6 +4413,7 @@ _Nappgui_End(AppGUI **pApp)
 
     str_destopt(&(*pApp)->sUILanguage);
     str_destopt(&(*pApp)->tUILanguage.sTitle);
+    str_destopt(&(*pApp)->tUILanguage.sTooltip);
     for (i = 0; i < MAX_OPT_CHOICES; ++i)
     {
         str_destopt(&(*pApp)->tUILanguage.sOptTitle[i]);
@@ -4709,7 +4731,7 @@ _ProcessUIEvent(
             {
                 static const char *sKeys[] = {"mainIntro", "configIntro", "configSuccess", "gameNotFound"};
                 const SVarTable *pTexts;
-                const SVar *pLanguages, *pLanguageTitle, *pLanguageChoice;
+                const SVar *pLanguages, *pLanguageTitle, *pLanguageTooltip, *pLanguageChoice;
                 const char *sLanguage;
                 unsigned int i;
                 SVARKEYB_BOOL(tRetVal, sStatusKey, CFALSE);
@@ -4730,9 +4752,10 @@ _ProcessUIEvent(
                 {
                     break;
                 }
-                pLanguages      = _SVar_Field(pTexts, "uiLanguages");
-                pLanguageTitle  = _SVar_Field(pTexts, "uiLanguageTitle");
-                pLanguageChoice = _SVar_Field(pTexts, "uiLanguageChoice");
+                pLanguages       = _SVar_Field(pTexts, "uiLanguages");
+                pLanguageTitle   = _SVar_Field(pTexts, "uiLanguageTitle");
+                pLanguageTooltip = _SVar_Field(pTexts, "uiLanguageTooltip");
+                pLanguageChoice  = _SVar_Field(pTexts, "uiLanguageChoice");
                 if (pLanguages != NULL && pLanguages->eType == CTYPE_LUATABLE &&
                     pLanguageTitle != NULL && SVAR_IS_CONSTCHAR(*pLanguageTitle) &&
                     pLanguageChoice != NULL && SVAR_IS_DOUBLE(*pLanguageChoice))
@@ -4744,6 +4767,8 @@ _ProcessUIEvent(
                     }
                     pApp->tUILanguage.dNumOfOptions = 0;
                     str_upd(&pApp->tUILanguage.sTitle, SVAR_GET_CONSTCHAR(*pLanguageTitle));
+                    str_upd(&pApp->tUILanguage.sTooltip, pLanguageTooltip && SVAR_IS_CONSTCHAR(*pLanguageTooltip) ?
+                        SVAR_GET_CONSTCHAR(*pLanguageTooltip) : "");
                     for (i = 1; i <= pNames->dCount && i <= MAX_OPT_CHOICES; ++i)
                     {
                         const SVar *pName = _SVar_Index(pNames, i);

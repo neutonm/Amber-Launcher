@@ -5,4 +5,5 @@ return {
     ["markers.choice.1"] = "Boltok",
     ["markers.choice.2"] = "Tanítók",
     ["markers.choice.3"] = "Minden",
+    ["markers.tooltip"]               = "Válaszd a boltok, tanítók vagy minden hely térképjelölőit.",
 }

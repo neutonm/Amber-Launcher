@@ -5,4 +5,5 @@ return {
     ["markers.choice.1"] = "Obchody",
     ["markers.choice.2"] = "Učitelé",
     ["markers.choice.3"] = "Vše",
+    ["markers.tooltip"]               = "Vyberte značky obchodů, učitelů nebo všech míst na mapě.",
 }

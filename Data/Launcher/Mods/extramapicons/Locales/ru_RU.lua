@@ -5,4 +5,5 @@ return {
     ["markers.choice.1"] = "Магазины",
     ["markers.choice.2"] = "Учителя",
     ["markers.choice.3"] = "Всё",
+    ["markers.tooltip"]               = "Выберите отметки магазинов, учителей или всех мест на карте.",
 }

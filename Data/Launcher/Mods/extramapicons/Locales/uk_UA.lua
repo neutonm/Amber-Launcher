@@ -5,4 +5,5 @@ return {
     ["markers.choice.1"] = "Крамниці",
     ["markers.choice.2"] = "Учителі",
     ["markers.choice.3"] = "Усе",
+    ["markers.tooltip"]               = "Виберіть позначки крамниць, учителів або всіх місць на карті.",
 }
