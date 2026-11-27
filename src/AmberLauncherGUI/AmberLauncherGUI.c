@@ -2841,7 +2841,6 @@ _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GU
     _AutoUpdate_CheckVersions(dLauncherVersion, dModVersion, pJsonLauncher, pJsonMod, &bLauncherUpdate, &bModUpdate);
     bUpdateRequired = bLauncherUpdate || bModUpdate;
 
-    _al_printf(pApp, "[Updater] Update required: %s\n", bUpdateRequired ? "true" : "false");
     _al_printf(pApp, "[Updater] • %-18s%d\n", "App version:", dLauncherVersion);
     _al_printf(pApp, "[Updater] • %-18s%d\n", "Net version:", pJsonLauncher->launcher->version);
     _al_printf(pApp, "[Updater] • %-18s%d\n", "App build:", dLauncherBuild);
@@ -2851,6 +2850,7 @@ _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GU
     {
         _al_printf(pApp, "[Updater] • %-18s%d\n", "Mod Net version:", pJsonMod->launcher->version);
     }
+    _al_printf(pApp, "[Updater] Update required: %s\n", bUpdateRequired ? "true" : "false");
 
     dResult = (bUpdateRequired ? UPDATE_CHECK_AVAILABLE : 0) |
         (pJsonMod == NULL ? UPDATE_CHECK_PARTIAL : 0);
