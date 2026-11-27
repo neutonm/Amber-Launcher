@@ -487,6 +487,7 @@ Panel_Set(AppGUI *pApp, const EPanelType eType, FPanelFlags dFlags)
 {
     Panel *pPanel       = NULL;
     const SVar tVersion = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "GAME_MOD_VERSION_LABEL");
+    const SVar tStatusBar = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_SHOW_STATUSBAR");
 
     if (pApp->pWidgets->pStatusVersion != NULL)
     {
@@ -537,6 +538,7 @@ Panel_Set(AppGUI *pApp, const EPanelType eType, FPanelFlags dFlags)
 
     pApp->pWindows->pPanelMain = pPanel;
     layout_panel_replace(pApp->pWindows->pLayoutMain, pPanel, 0, 1);
+    _StatusBar_Show(pApp, !SVAR_IS_BOOL(tStatusBar) || SVAR_GET_BOOL(tStatusBar));
 
     return pPanel;
 }
@@ -3463,7 +3465,7 @@ _StatusBar_Show(AppGUI *pApp, bool_t bVisible)
 {
     if (pApp->pWindows->pLayoutRoot != NULL)
     {
-        layout_show_row(pApp->pWindows->pLayoutRoot, 1, bVisible);
+        layout_show_row(pApp->pWindows->pLayoutRoot, 1, bVisible && pApp->eCurrentPanel != CPANEL_AUTOCONFIG);
         if (pApp->pWindows->pWindow != NULL)
         {
             window_update(pApp->pWindows->pWindow);
@@ -3952,7 +3954,6 @@ _TitleImage_Set(AppGUI *pApp)
 static Panel*
 _Panel_GetRoot(AppGUI *pApp)
 {
-    const SVar tStatusBar = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_SHOW_STATUSBAR");
     Panel       *pPanelMain         = panel_create();
     Panel       *pPanelExt          = panel_create();
     Layout      *pLayoutRoot        = layout_create(1,2);
@@ -4116,7 +4117,6 @@ _Panel_GetRoot(AppGUI *pApp)
 
     /* Panel: Main */
     panel_layout(pPanelMain, pLayoutRoot);
-    _StatusBar_Show(pApp, !SVAR_IS_BOOL(tStatusBar) || SVAR_GET_BOOL(tStatusBar));
 
     /* Starting panel */
     Panel_Set(pApp, CPANEL_MAIN, FLAG_PANEL_NONE);
