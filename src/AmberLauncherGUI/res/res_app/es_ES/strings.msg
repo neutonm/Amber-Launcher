@@ -76,3 +76,5 @@ TXT_CONFIGSUCCESS                  ¡Configuración completada! Pulsa Siguiente 
 TXT_GAMENOTFOUND                   No se ha encontrado la instalación del juego. Selecciona su archivo ejecutable.
 TXT_LOCALISATION                   Selecciona los idiomas de los textos y las voces del juego base y de los textos del mod. Puedes configurar cada opción por separado.
 TXT_UPDATERINFO                    Actualizando el lanzador, el juego y los mods a las últimas versiones…
+
+TXT_KEY_CAPTURE                    Pulsa una sola tecla. Pulsa Escape para cancelar.

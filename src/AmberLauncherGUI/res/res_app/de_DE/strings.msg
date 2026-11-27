@@ -76,3 +76,5 @@ TXT_CONFIGSUCCESS                  Einrichtung abgeschlossen! Klicke auf Weiter,
 TXT_GAMENOTFOUND                   Die Spielinstallation wurde nicht gefunden. Bitte wähle die ausführbare Spieldatei aus.
 TXT_LOCALISATION                   Wähle die Sprachen für Texte und Sprachausgabe des Hauptspiels sowie für Mod-Texte. Du kannst jede Option einzeln anpassen.
 TXT_UPDATERINFO                    Launcher, Spiel und Mods werden auf die neuesten Versionen aktualisiert…
+
+TXT_KEY_CAPTURE                    Eine einzelne Taste drücken. Mit Escape abbrechen.

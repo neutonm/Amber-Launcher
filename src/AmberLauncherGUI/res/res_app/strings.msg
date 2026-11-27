@@ -76,3 +76,5 @@ TXT_CONFIGSUCCESS       Setup complete! Press Next to continue.
 TXT_GAMENOTFOUND        The game installation could not be located. Please select its executable.
 TXT_LOCALISATION        Select languages for core game texts, voiceovers, and mod texts. Customize each option individually to personalize your gameplay experience.
 TXT_UPDATERINFO         Updating launcher, game, and mods to the latest versions…
+
+TXT_KEY_CAPTURE         Press a single key. Press Escape to cancel.

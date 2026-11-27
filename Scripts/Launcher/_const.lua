@@ -36,7 +36,8 @@ UIWIDGET = {
     EDIT                = 4,
     LISTBOX             = 5,
     LINE                = 6,
-    MAX                 = 7
+    KEY                 = 7,
+    MAX                 = 8
 }
 
 UISIDEBUTTON = {

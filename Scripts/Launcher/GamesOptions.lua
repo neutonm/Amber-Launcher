@@ -100,6 +100,10 @@ GAME_OPTIONS = {
         function(value) return value == 0 and "UI" or "0" end),
     mouselook    = _GameINI("mouselook", "Gameplay", "Mouse Look Mode:",
         UIWIDGET.CHECKBOX, "MouseLook", "1", nil, _EnabledByDefault),
+    quicksave    = _GameINI("quicksave", "Controls", "Quick Save:",
+        UIWIDGET.KEY, "QuickSavesKey", "116", nil, tonumber),
+    quickload    = _GameINI("quickload", "Controls", "Quick Load:",
+        UIWIDGET.KEY, "QuickLoadKey", "119", nil, tonumber),
     tviewdist    = _GameINI("tviewdist", "Tweaks", "View Distance:",
         UIWIDGET.EDIT, "ViewDistanceD3D", "16000")
 }

@@ -76,3 +76,5 @@ TXT_CONFIGSUCCESS                  Configuration terminée ! Cliquez sur Suivant
 TXT_GAMENOTFOUND                   L'installation du jeu est introuvable. Veuillez sélectionner son fichier exécutable.
 TXT_LOCALISATION                   Choisissez les langues des textes et des voix du jeu de base, ainsi que des textes du mod. Chaque option peut être réglée séparément.
 TXT_UPDATERINFO                    Mise à jour du lanceur, du jeu et des mods vers les dernières versions…
+
+TXT_KEY_CAPTURE                    Appuyez sur une seule touche. Échap pour annuler.

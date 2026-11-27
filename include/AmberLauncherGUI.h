@@ -38,6 +38,7 @@ typedef enum
     UI_WIDGET_EDIT,
     UI_WIDGET_LISTBOX,
     UI_WIDGET_LINE,
+    UI_WIDGET_KEY,
     UI_WIDGET_MAX
 } EUIWidgetType;
 

@@ -1,6 +1,7 @@
 #include "core/core.hxx"
 #include <core/stdint.h>
 #include "core/hfile.h"
+#include <core/keybuf.h>
 #include "draw2d/draw2d.hxx"
 #include "draw2d/guictx.hxx"
 #include <ext/miniz.h>
@@ -125,6 +126,44 @@ enum
     UPDATE_CHECK_AVAILABLE = 1,
     UPDATE_CHECK_FAILED    = 2,
     UPDATE_CHECK_PARTIAL   = 4
+};
+
+typedef struct
+{
+    Window             *pWindow;
+    GUIOptElement      *pElement;
+} GUIKeyCapture;
+
+static const struct
+{
+    vkey_t              eKey;
+    unsigned int        dCode;
+} _tOptionKeys[] = {
+    {ekKEY_A, 65}, {ekKEY_B, 66}, {ekKEY_C, 67}, {ekKEY_D, 68},
+    {ekKEY_E, 69}, {ekKEY_F, 70}, {ekKEY_G, 71}, {ekKEY_H, 72},
+    {ekKEY_I, 73}, {ekKEY_J, 74}, {ekKEY_K, 75}, {ekKEY_L, 76},
+    {ekKEY_M, 77}, {ekKEY_N, 78}, {ekKEY_O, 79}, {ekKEY_P, 80},
+    {ekKEY_Q, 81}, {ekKEY_R, 82}, {ekKEY_S, 83}, {ekKEY_T, 84},
+    {ekKEY_U, 85}, {ekKEY_V, 86}, {ekKEY_W, 87}, {ekKEY_X, 88},
+    {ekKEY_Y, 89}, {ekKEY_Z, 90}, {ekKEY_0, 48}, {ekKEY_1, 49},
+    {ekKEY_2, 50}, {ekKEY_3, 51}, {ekKEY_4, 52}, {ekKEY_5, 53},
+    {ekKEY_6, 54}, {ekKEY_7, 55}, {ekKEY_8, 56}, {ekKEY_9, 57},
+    {ekKEY_F1, 112}, {ekKEY_F2, 113}, {ekKEY_F3, 114}, {ekKEY_F4, 115},
+    {ekKEY_F5, 116}, {ekKEY_F6, 117}, {ekKEY_F7, 118}, {ekKEY_F8, 119},
+    {ekKEY_F9, 120}, {ekKEY_F10, 121}, {ekKEY_F11, 122}, {ekKEY_F12, 123},
+    {ekKEY_F13, 124}, {ekKEY_F14, 125}, {ekKEY_F15, 126}, {ekKEY_F16, 127},
+    {ekKEY_F17, 128}, {ekKEY_F18, 129}, {ekKEY_F19, 130}, {ekKEY_NUM0, 96},
+    {ekKEY_NUM1, 97}, {ekKEY_NUM2, 98}, {ekKEY_NUM3, 99}, {ekKEY_NUM4, 100},
+    {ekKEY_NUM5, 101}, {ekKEY_NUM6, 102}, {ekKEY_NUM7, 103}, {ekKEY_NUM8, 104},
+    {ekKEY_NUM9, 105}, {ekKEY_RETURN, 13}, {ekKEY_NUMRET, 13}, {ekKEY_SPACE, 32},
+    {ekKEY_TAB, 9}, {ekKEY_BACK, 8}, {ekKEY_HOME, 36}, {ekKEY_END, 35},
+    {ekKEY_PAGEUP, 33}, {ekKEY_PAGEDOWN, 34}, {ekKEY_INSERT, 45}, {ekKEY_SUPR, 46},
+    {ekKEY_LEFT, 37}, {ekKEY_UP, 38}, {ekKEY_RIGHT, 39}, {ekKEY_DOWN, 40},
+    {ekKEY_NUMMULT, 106}, {ekKEY_NUMADD, 107}, {ekKEY_NUMMINUS, 109}, {ekKEY_NUMDECIMAL, 110},
+    {ekKEY_NUMDIV, 111}, {ekKEY_NUMLOCK, 144}, {ekKEY_CAPS, 20}, {ekKEY_BSLASH, 220},
+    {ekKEY_RCURLY, 221}, {ekKEY_LCURLY, 219}, {ekKEY_SEMICOLON, 186}, {ekKEY_QUEST, 222},
+    {ekKEY_COMMA, 188}, {ekKEY_MINUS, 189}, {ekKEY_PERIOD, 190}, {ekKEY_GTLT, 226},
+    {ekKEY_GRAVE, 192}, {ekKEY_PLUS, 187},
 };
 
 typedef struct GUIOperation
@@ -407,6 +446,15 @@ _UpdateCheck_Start(AppGUI *pApp);
 /******************************************************************************
  * STATIC CALLBACK DECLARATIONS
  ******************************************************************************/
+
+static void
+_OptionKey_Label(GUIOptElement *pElem);
+
+static void
+_Callback_OptionKeyCapture(GUIKeyCapture *pCapture, Event *e);
+
+static void
+_Callback_OptionKeySelect(GUIOptions *pOptions, Event *e);
 
 static void
 _Callback_Log(AppCore *pAppCore, const char *sMessage);
@@ -1672,11 +1720,11 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
                 continue;
             }
             if (!SVAR_IS_DOUBLE(*pDefault) ||
-                (pElem->eType != UI_WIDGET_CHECKBOX && pElem->dNumOfOptions == 0))
+                (pElem->eType != UI_WIDGET_CHECKBOX && pElem->eType != UI_WIDGET_KEY && pElem->dNumOfOptions == 0))
             {
                 goto invalid;
             }
-            dLimit = pElem->eType == UI_WIDGET_CHECKBOX ? 1 :
+            dLimit = pElem->eType == UI_WIDGET_KEY ? 255 : pElem->eType == UI_WIDGET_CHECKBOX ? 1 :
                 pElem->eType == UI_WIDGET_LISTBOX ? (pElem->dNumOfOptions == 32 ? UINT32_MAX :
                     (1U << pElem->dNumOfOptions) - 1) : pElem->dNumOfOptions - 1;
             fValue = SVAR_GET_DOUBLE(*pDefault);
@@ -1875,6 +1923,21 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions, unsigned int dFirst, unsigne
                     layout_popup(pLayoutLabelRow, pPopup, 1, 0);
                     layout_hsize(pLayoutLabelRow, 1, 192.f);
 
+                    dRow++;
+                }
+                break;
+            case UI_WIDGET_KEY:
+                {
+                    Button *pButton = button_push();
+
+                    pElem->pElement = pButton;
+                    _OptionKey_Label(pElem);
+                    button_width(pButton, 96.f);
+                    button_tag(pButton, i);
+                    button_tooltip(pButton, sTooltip);
+                    button_OnClick(pButton, listener(pOptions, _Callback_OptionKeySelect, GUIOptions));
+                    layout_button(pLayoutLabelRow, pButton, 1, 0);
+                    layout_halign(pLayoutLabelRow, 1, 0, ekRIGHT);
                     dRow++;
                 }
                 break;
@@ -3330,6 +3393,86 @@ Callback_OnButtonModalLocalisation(AppGUI *pApp, Event *e)
     unref(e);
 }
 
+static void
+_OptionKey_Label(GUIOptElement *pElem)
+{
+    unsigned int i;
+    char sCode[8];
+
+    for (i = 0; i < sizeof(_tOptionKeys) / sizeof(_tOptionKeys[0]); ++i)
+    {
+        if (_tOptionKeys[i].dCode == pElem->dChoice)
+        {
+            button_text((Button*)pElem->pElement, keybuf_str(_tOptionKeys[i].eKey));
+            return;
+        }
+    }
+    snprintf(sCode, sizeof(sCode), "0x%02X", pElem->dChoice);
+    button_text((Button*)pElem->pElement, sCode);
+}
+
+static void
+_Callback_OptionKeyCapture(GUIKeyCapture *pCapture, Event *e)
+{
+    const EvKey *pKey = event_params(e, EvKey);
+    unsigned int i;
+
+    if (pKey->key == ekKEY_ESCAPE)
+    {
+        window_stop_modal(pCapture->pWindow, MODAL_CANCEL);
+        return;
+    }
+    if (pKey->modifiers != 0)
+    {
+        return;
+    }
+    for (i = 0; i < sizeof(_tOptionKeys) / sizeof(_tOptionKeys[0]); ++i)
+    {
+        if (_tOptionKeys[i].eKey == pKey->key)
+        {
+            pCapture->pElement->dChoice = _tOptionKeys[i].dCode;
+            window_stop_modal(pCapture->pWindow, MODAL_ACCEPT);
+            return;
+        }
+    }
+}
+
+static void
+_Callback_OptionKeySelect(GUIOptions *pOptions, Event *e)
+{
+    GUIOptElement *pElem = &pOptions->tElements[button_get_tag(event_sender(e, Button))];
+    GUIKeyCapture tCapture;
+    Window *pParent = pOptions->pApp->pWindows->pWindowModal;
+    Panel  *pPanel  = panel_create();
+    Layout *pLayout = layout_create(1, 2);
+    Label  *pLabel  = label_create();
+    View   *pView   = view_create();
+
+    tCapture.pWindow  = window_create(ekWINDOW_STD | ekWINDOW_CLOSE | ekWINDOW_ESC);
+    tCapture.pElement = pElem;
+    label_text(pLabel, TXT_KEY_CAPTURE);
+    label_multiline(pLabel, TRUE);
+    view_size(pView, s2df(320.f, 1.f));
+    view_allow_tab(pView, TRUE);
+    view_OnKeyDown(pView, listener(&tCapture, _Callback_OptionKeyCapture, GUIKeyCapture));
+    layout_label(pLayout, pLabel, 0, 0);
+    layout_view(pLayout, pView, 0, 1);
+    layout_tabstop(pLayout, 0, 1, TRUE);
+    layout_margin(pLayout, 16.f);
+    layout_hsize(pLayout, 0, 320.f);
+    panel_layout(pPanel, pLayout);
+    window_panel(tCapture.pWindow, pPanel);
+    window_OnClose(tCapture.pWindow, listener(pOptions->pApp, _Callback_OnCloseModalWindow, AppGUI));
+    window_title(tCapture.pWindow, tc(pElem->sTitle));
+    _window_center(tCapture.pWindow);
+    window_focus(tCapture.pWindow, (GuiControl*)pView);
+    pOptions->pApp->pWindows->pWindowModal = tCapture.pWindow;
+    window_modal(tCapture.pWindow, pParent);
+    pOptions->pApp->pWindows->pWindowModal = pParent;
+    window_destroy(&tCapture.pWindow);
+    _OptionKey_Label(pElem);
+}
+
 void
 Callback_OnButtonModalOptions(GUIOptions *pOptions, Event *e)
 {
@@ -3414,6 +3557,7 @@ Callback_OnButtonModalOptions(GUIOptions *pOptions, Event *e)
                             }
                         }
                         break;
+                    case UI_WIDGET_KEY:
                     case UI_WIDGET_LINE:
                     case UI_WIDGET_NULL:
                     case UI_WIDGET_MAX:
@@ -4554,6 +4698,11 @@ _Callback_OnCloseModalWindow(AppGUI *pApp, Event *e)
     bool_t *pResult     = event_result(e, bool_t);
     cassert_no_null(pApp);
 
+    if (event_sender(e, Window) != pApp->pWindows->pWindowModal)
+    {
+        *pResult = FALSE;
+        return;
+    }
     if (pApp->pOperation != NULL &&
         pApp->pWindows->pWindowModal == pApp->pOperation->pWindow)
     {

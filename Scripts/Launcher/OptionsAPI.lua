@@ -5,6 +5,7 @@ function AL_ValidateOptionValue(option, value, choices)
     if option.type == UIWIDGET.LINE then return value == nil or value == 0 end
     if option.type == UIWIDGET.EDIT then return type(value) == "string" end
     if type(value) ~= "number" or value % 1 ~= 0 then return false end
+    if option.type == UIWIDGET.KEY then return value >= 0 and value <= 255 end
     local count = choices and #choices or 2
     local limit = option.type == UIWIDGET.LISTBOX and 2^count - 1 or count - 1
     if option.type == UIWIDGET.CHECKBOX then limit = 1 end

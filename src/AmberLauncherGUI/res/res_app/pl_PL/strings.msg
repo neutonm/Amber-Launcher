@@ -76,3 +76,5 @@ TXT_CONFIGSUCCESS                  Konfiguracja zakończona! Naciśnij Dalej, ab
 TXT_GAMENOTFOUND                   Nie znaleziono instalacji gry. Wybierz jej plik wykonywalny.
 TXT_LOCALISATION                   Wybierz języki tekstów i dialogów mówionych gry podstawowej oraz tekstów moda. Każdą opcję możesz ustawić osobno.
 TXT_UPDATERINFO                    Aktualizowanie launchera, gry i modów do najnowszych wersji…
+
+TXT_KEY_CAPTURE                    Naciśnij pojedynczy klawisz. Escape anuluje.

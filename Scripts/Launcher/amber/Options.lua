@@ -8,7 +8,9 @@ local options = {
     "strafe",
     "ui",
     "mouselook",
-    "tviewdist"
+    "tviewdist",
+    "quicksave",
+    "quickload"
 }
 
 function events.GameActivated(gameID)

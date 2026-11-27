@@ -76,3 +76,5 @@ TXT_CONFIGSUCCESS                  Nastavení dokončeno! Pokračujte stisknutí
 TXT_GAMENOTFOUND                   Instalace hry nebyla nalezena. Vyberte její spustitelný soubor.
 TXT_LOCALISATION                   Vyberte jazyky textů a dabingu základní hry i textů modu. Každou možnost lze nastavit samostatně.
 TXT_UPDATERINFO                    Aktualizace spouštěče, hry a modů na nejnovější verze…
+
+TXT_KEY_CAPTURE                    Stiskněte jednu klávesu. Escape zruší výběr.

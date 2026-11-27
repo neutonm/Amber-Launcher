@@ -76,3 +76,5 @@ TXT_CONFIGSUCCESS                  A beállítás kész! A folytatáshoz nyomd m
 TXT_GAMENOTFOUND                   A játék telepítése nem található. Válaszd ki a futtatható fájlját.
 TXT_LOCALISATION                   Válaszd ki az alapjáték szövegének és szinkronjának, valamint a mod szövegének nyelvét. Minden beállítás külön módosítható.
 TXT_UPDATERINFO                    Az indító, a játék és a modok frissítése a legújabb verziókra…
+
+TXT_KEY_CAPTURE                    Nyomjon meg egy billentyűt. Escape: mégse.
