@@ -823,7 +823,6 @@ Panel_GetModalMessage(AppGUI* pApp)
 {
     Panel   *pPanelMain     = panel_create();
     Layout  *pLayoutMain    = layout_create(1,2);
-    Layout  *pLayoutButton  = layout_create(1,1);
     Label   *pLabelMessage  = label_create();
     Button  *pButtonOK      = button_push();
 
@@ -840,20 +839,21 @@ Panel_GetModalMessage(AppGUI* pApp)
 
     /* Button: OK */
     button_text(pButtonOK, TXT_BTN_OK);
+    button_width(pButtonOK, 96.f);
     button_tag(pButtonOK, MODAL_ACCEPT);
     button_OnClick(pButtonOK, listener(pApp, Callback_OnButtonModalMessage, AppGUI));
 
-    /* Layout: Button */
-    layout_hsize(pLayoutButton, 0, IMAGE_DEFAULT_W / 2.f);
-    layout_vsize(pLayoutButton, 0, IMAGE_DEFAULT_H / 2.f);
-    layout_valign(pLayoutButton, 0, 0, ekCENTER);
-    layout_margin(pLayoutButton, LAYOUT_DEFAULT_MARGIN);
-    layout_button(pLayoutButton, pButtonOK, 0, 0);
-
     /* Layout: Main */
-    layout_margin(pLayoutMain, LAYOUT_DEFAULT_MARGIN);
-    layout_label(pLayoutMain, pLabelMessage,0,0);
-    layout_layout(pLayoutMain, pLayoutButton, 0, 1);
+    layout_label(pLayoutMain, pLabelMessage, 0, 0);
+    layout_button(pLayoutMain, pButtonOK, 0, 1);
+    layout_margin(pLayoutMain, 16.f);
+    layout_hsize(pLayoutMain, 0, 360.f);
+    layout_vsize(pLayoutMain, 0, 120.f);
+    layout_vexpand(pLayoutMain, 0);
+    layout_vmargin(pLayoutMain, 0, 16.f);
+    layout_valign(pLayoutMain, 0, 0, ekTOP);
+    layout_halign(pLayoutMain, 0, 1, ekRIGHT);
+    layout_valign(pLayoutMain, 0, 1, ekBOTTOM);
 
     panel_layout(pPanelMain, pLayoutMain);
 
