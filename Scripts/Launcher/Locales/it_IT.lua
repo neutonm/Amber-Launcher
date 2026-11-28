@@ -111,4 +111,6 @@ return {
     ["updater.restart"]             = "Il launcher verrà riavviato ora…",
     ["mods.settings.read"]          = "Impossibile leggere le impostazioni del mod.",
     ["mods.settings.apply"]         = "Impossibile applicare le impostazioni del mod.",
+    ["game.title"]                  = "Gioco:",
+    ["game.tooltip"]                = "Scegli il gioco da configurare o avviare.",
 }

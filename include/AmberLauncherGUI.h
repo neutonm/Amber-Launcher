@@ -21,7 +21,7 @@ struct GUIOperation;
 
 #define APP_MAX_ELEMENTS 8
 #define APP_MAX_LOCALES  8
-#define MAX_OPT_ELEMS    32
+#define MAX_OPT_ELEMS    64
 #define MAX_OPT_CHOICES  32
 #define MAX_TOOL_ELEMS   16
 #define MAX_MOD_ELEMS    32
@@ -228,6 +228,7 @@ typedef struct _AppGUIWidgets
     ListBox            *pListBox;
     Progress           *pProgressbar;
     String             *pString;
+    PopUp              *pGamePopup;
     PopUp              *pPopupCore;
     PopUp              *pPopupMod;
     View               *pLocaleView;
@@ -281,6 +282,7 @@ typedef struct _AppGUI
 
     String             *sUILanguage;
     GUIOptElement       tUILanguage;
+    GUIOptElement       tUIGame;
     String             *sGameText[GAME_TEXT_MAX];
     EPanelType          eCurrentPanel;
     EUIEventType        eCurrentUIEvent;

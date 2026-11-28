@@ -86,6 +86,24 @@ local function _LoadGameDef(filePath)
 end
 
 -- PUBLIC
+function AL_GetSelectableGames()
+
+    local games = {}
+    for _, key in ipairs({"AMBER", "AMBERBETA", "MM7"}) do
+        if GAMEID[key] then games[#games + 1] = GAMEID[key] end
+    end
+    return games
+end
+
+function OnAutoConfigGame(index)
+
+    local game = AL_GetSelectableGames()[index]
+    if not game or game == GAME_CURRENT then return false end
+    if not AL.SwitchGame(MODID[game.key]) then return false end
+    AL.UICall(UIEVENT.AUTOCONFIG)
+    return true
+end
+
 -- Compatibility lists use game keys, e.g. {"AMBER", "MM7"}, or {"*"} for all games.
 function AL_IsGameCompatible(games, game)
 

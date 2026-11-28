@@ -63,6 +63,14 @@ function AL_RefreshUI(invalidate)
         texts.uiLanguages[i] = language.name
         if language.code == _Language then texts.uiLanguageChoice = i - 1 end
     end
+    texts.uiGameTitle   = AL_Text("launcher", "game.title")
+    texts.uiGameTooltip = AL_Text("launcher", "game.tooltip")
+    texts.uiGames       = {}
+    texts.uiGameChoice  = 0
+    for i, game in ipairs(AL_GetSelectableGames()) do
+        texts.uiGames[i] = game.title
+        if game == GAME_CURRENT then texts.uiGameChoice = i - 1 end
+    end
     local response = AL.UICall(UIEVENT.LANGUAGE, _Language, texts)
     return response and response.status == true
 end

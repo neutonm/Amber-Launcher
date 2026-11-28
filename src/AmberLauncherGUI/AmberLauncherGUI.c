@@ -101,14 +101,14 @@ static const real32_t _fMinBtnWidth         = 128.f;
 #define MODAL_OPT_NULL                      1000
 #define MODAL_OPT_A                         1001
 #define MODAL_OPT_B                         1002
-#define MODAL_OPT_MAX                       1030
-#define MODAL_CANCEL                        1031
-#define MODAL_ACCEPT                        1032
-#define MODAL_BROWSE                        1033
-#define MODAL_PREVIOUS                      1034
-#define MODAL_NEXT                          1035
-#define MODAL_UPDATE_APP                    1036
-#define MODAL_UPDATE_CHECK                  1037
+#define MODAL_OPT_MAX                       (MODAL_OPT_A + MAX_OPT_ELEMS)
+#define MODAL_CANCEL                        (MODAL_OPT_MAX + 1)
+#define MODAL_ACCEPT                        (MODAL_OPT_MAX + 2)
+#define MODAL_BROWSE                        (MODAL_OPT_MAX + 3)
+#define MODAL_PREVIOUS                      (MODAL_OPT_MAX + 4)
+#define MODAL_NEXT                          (MODAL_OPT_MAX + 5)
+#define MODAL_UPDATE_APP                    (MODAL_OPT_MAX + 6)
+#define MODAL_UPDATE_CHECK                  (MODAL_OPT_MAX + 7)
 
 typedef enum
 {
@@ -546,7 +546,7 @@ static void
 _Callback_LocalisationPopupSelector(AppGUI *pApp, Event *e);
 
 static void
-_Callback_AutoConfigLanguage(AppGUI *pApp, Event *e);
+_Callback_AutoConfigSelector(AppGUI *pApp, Event *e);
 
 static void
 _Callback_OnButtonModalModManager(AppGUI *pApp, Event *e);
@@ -587,6 +587,7 @@ Panel_Set(AppGUI *pApp, const EPanelType eType, FPanelFlags dFlags)
     pApp->pWidgets->pPlayCell      = NULL;
     pApp->pWidgets->pProgressbar   = NULL;
     pApp->pWidgets->pConfigIntro   = NULL;
+    pApp->pWidgets->pGamePopup     = NULL;
     pApp->eCurrentPanel = eType;
     _TitleImage_Set(pApp);
 
@@ -714,25 +715,35 @@ Panel_GetAutoConfigure(AppGUI* pApp, FPanelFlags dFlags)
 
     if (!bIsStateEnd && pApp->tUILanguage.dNumOfOptions > 0)
     {
-        Layout  *pLanguageLayout = layout_create(1, 2);
-        Label   *pLanguageLabel  = label_create();
-        PopUp   *pLanguages      = popup_create();
-        unsigned int i;
+        Layout *pSelectorLayout = layout_create(1, 4);
+        unsigned int i, j;
 
-        label_text(pLanguageLabel, tc(pApp->tUILanguage.sTitle));
-        view_tooltip((View*)pLanguageLabel, pApp->tUILanguage.sTooltip ? tc(pApp->tUILanguage.sTooltip) : NULL);
-        popup_tooltip(pLanguages, pApp->tUILanguage.sTooltip ? tc(pApp->tUILanguage.sTooltip) : NULL);
-        for (i = 0; i < pApp->tUILanguage.dNumOfOptions; ++i)
+        for (j = 0; j < 2; ++j)
         {
-            popup_add_elem(pLanguages, tc(pApp->tUILanguage.sOptTitle[i]), NULL);
+            GUIOptElement *pSelector = j == 0 ? &pApp->tUILanguage : &pApp->tUIGame;
+            Label *pLabel = label_create();
+            PopUp *pPopup = popup_create();
+
+            label_text(pLabel, tc(pSelector->sTitle));
+            view_tooltip((View*)pLabel, pSelector->sTooltip ? tc(pSelector->sTooltip) : NULL);
+            popup_tooltip(pPopup, pSelector->sTooltip ? tc(pSelector->sTooltip) : NULL);
+            for (i = 0; i < pSelector->dNumOfOptions; ++i)
+            {
+                popup_add_elem(pPopup, tc(pSelector->sOptTitle[i]), NULL);
+            }
+            popup_selected(pPopup, pSelector->dChoice);
+            popup_OnSelect(pPopup, listener(pApp, _Callback_AutoConfigSelector, AppGUI));
+            layout_label(pSelectorLayout, pLabel, 0, j * 2);
+            layout_popup(pSelectorLayout, pPopup, 0, j * 2 + 1);
+            layout_vmargin(pSelectorLayout, j * 2, 8.f);
+            if (j == 1)
+            {
+                pApp->pWidgets->pGamePopup = pPopup;
+            }
         }
-        popup_selected(pLanguages, pApp->tUILanguage.dChoice);
-        popup_OnSelect(pLanguages, listener(pApp, _Callback_AutoConfigLanguage, AppGUI));
-        layout_label(pLanguageLayout, pLanguageLabel, 0, 0);
-        layout_popup(pLanguageLayout, pLanguages, 0, 1);
-        layout_margin4(pLanguageLayout, 12.f, 16.f, 16.f, 16.f);
-        layout_vmargin(pLanguageLayout, 0, 8.f);
-        layout_layout(pLayoutMain, pLanguageLayout, 0, 1);
+        layout_margin4(pSelectorLayout, 12.f, 16.f, 16.f, 16.f);
+        layout_vmargin(pSelectorLayout, 1, 12.f);
+        layout_layout(pLayoutMain, pSelectorLayout, 0, 1);
         pApp->pWidgets->pUILanguageCell = layout_cell(pLayoutMain, 0, 1);
     }
     else
@@ -1415,15 +1426,16 @@ _LocalisationIndex(const AppGUI *pApp, ELocTier eTier, uint32_t dChoice)
 }
 
 static void
-_Callback_AutoConfigLanguage(AppGUI *pApp, Event *e)
+_Callback_AutoConfigSelector(AppGUI *pApp, Event *e)
 {
     PopUp *pPopup = event_sender(e, PopUp);
     uint32_t dIndex = popup_get_selected(pPopup);
+    bool_t bGame = pPopup == pApp->pWidgets->pGamePopup;
+    GUIOptElement *pSelector = bGame ? &pApp->tUIGame : &pApp->tUILanguage;
 
-    if (pApp->pOperation == NULL && dIndex < pApp->tUILanguage.dNumOfOptions &&
-        dIndex != pApp->tUILanguage.dChoice)
+    if (pApp->pOperation == NULL && dIndex < pSelector->dNumOfOptions && dIndex != pSelector->dChoice)
     {
-        String *sCommand = str_printf("OnAutoConfigLanguage(%u)", dIndex + 1);
+        String *sCommand = str_printf("%s(%u)", bGame ? "OnAutoConfigGame" : "OnAutoConfigLanguage", dIndex + 1);
         AmberLauncher_ExecuteLua(pApp->pAppCore, tc(sCommand));
         str_destroy(&sCommand);
     }
@@ -5056,9 +5068,12 @@ _Nappgui_End(AppGUI **pApp)
     str_destopt(&(*pApp)->sUILanguage);
     str_destopt(&(*pApp)->tUILanguage.sTitle);
     str_destopt(&(*pApp)->tUILanguage.sTooltip);
+    str_destopt(&(*pApp)->tUIGame.sTitle);
+    str_destopt(&(*pApp)->tUIGame.sTooltip);
     for (i = 0; i < MAX_OPT_CHOICES; ++i)
     {
         str_destopt(&(*pApp)->tUILanguage.sOptTitle[i]);
+        str_destopt(&(*pApp)->tUIGame.sOptTitle[i]);
     }
     for (i = 0; i < GAME_TEXT_MAX; ++i)
     {
@@ -5398,9 +5413,13 @@ _ProcessUIEvent(
             {
                 static const char *sKeys[] = {"mainIntro", "configIntro", "configSuccess", "gameNotFound"};
                 const SVarTable *pTexts;
-                const SVar *pLanguages, *pLanguageTitle, *pLanguageTooltip, *pLanguageChoice;
+                const SVar *pChoices, *pTitle, *pTooltip, *pChoice;
                 const char *sLanguage;
-                unsigned int i;
+                unsigned int i, j;
+                static const char *sSelectorKeys[2][4] = {
+                    {"uiLanguages", "uiLanguageTitle", "uiLanguageTooltip", "uiLanguageChoice"},
+                    {"uiGames", "uiGameTitle", "uiGameTooltip", "uiGameChoice"}
+                };
                 SVARKEYB_BOOL(tRetVal, sStatusKey, CFALSE);
                 if (dNumArgs != 2 || !SVAR_IS_CONSTCHAR(pUserData[0]) || pUserData[1].eType != CTYPE_LUATABLE)
                 {
@@ -5419,38 +5438,42 @@ _ProcessUIEvent(
                 {
                     break;
                 }
-                pLanguages       = _SVar_Field(pTexts, "uiLanguages");
-                pLanguageTitle   = _SVar_Field(pTexts, "uiLanguageTitle");
-                pLanguageTooltip = _SVar_Field(pTexts, "uiLanguageTooltip");
-                pLanguageChoice  = _SVar_Field(pTexts, "uiLanguageChoice");
-                if (pLanguages != NULL && pLanguages->eType == CTYPE_LUATABLE &&
-                    pLanguageTitle != NULL && SVAR_IS_CONSTCHAR(*pLanguageTitle) &&
-                    pLanguageChoice != NULL && SVAR_IS_DOUBLE(*pLanguageChoice))
+                for (j = 0; j < 2; ++j)
                 {
-                    const SVarTable *pNames = (SVarTable*)SVAR_GET_LUATABLE(*pLanguages);
-                    for (i = 0; i < MAX_OPT_CHOICES; ++i)
+                    GUIOptElement *pSelector = j == 0 ? &pApp->tUILanguage : &pApp->tUIGame;
+                    pChoices  = _SVar_Field(pTexts, sSelectorKeys[j][0]);
+                    pTitle    = _SVar_Field(pTexts, sSelectorKeys[j][1]);
+                    pTooltip  = _SVar_Field(pTexts, sSelectorKeys[j][2]);
+                    pChoice   = _SVar_Field(pTexts, sSelectorKeys[j][3]);
+                    if (pChoices != NULL && pChoices->eType == CTYPE_LUATABLE &&
+                        pTitle != NULL && SVAR_IS_CONSTCHAR(*pTitle) &&
+                        pChoice != NULL && SVAR_IS_DOUBLE(*pChoice))
                     {
-                        str_destopt(&pApp->tUILanguage.sOptTitle[i]);
-                    }
-                    pApp->tUILanguage.dNumOfOptions = 0;
-                    str_upd(&pApp->tUILanguage.sTitle, SVAR_GET_CONSTCHAR(*pLanguageTitle));
-                    str_upd(&pApp->tUILanguage.sTooltip, pLanguageTooltip && SVAR_IS_CONSTCHAR(*pLanguageTooltip) ?
-                        SVAR_GET_CONSTCHAR(*pLanguageTooltip) : "");
-                    for (i = 1; i <= pNames->dCount && i <= MAX_OPT_CHOICES; ++i)
-                    {
-                        const SVar *pName = _SVar_Index(pNames, i);
-                        if (pName == NULL || !SVAR_IS_CONSTCHAR(*pName))
+                        const SVarTable *pNames = (SVarTable*)SVAR_GET_LUATABLE(*pChoices);
+                        for (i = 0; i < MAX_OPT_CHOICES; ++i)
                         {
-                            break;
+                            str_destopt(&pSelector->sOptTitle[i]);
                         }
-                        pApp->tUILanguage.sOptTitle[pApp->tUILanguage.dNumOfOptions++] = str_c(SVAR_GET_CONSTCHAR(*pName));
-                    }
-                    {
-                        double fChoice = SVAR_GET_DOUBLE(*pLanguageChoice);
-                        pApp->tUILanguage.dChoice = 0;
-                        if (fChoice >= 0 && fChoice < pApp->tUILanguage.dNumOfOptions && fChoice == (unsigned int)fChoice)
+                        pSelector->dNumOfOptions = 0;
+                        str_upd(&pSelector->sTitle, SVAR_GET_CONSTCHAR(*pTitle));
+                        str_upd(&pSelector->sTooltip, pTooltip && SVAR_IS_CONSTCHAR(*pTooltip) ?
+                            SVAR_GET_CONSTCHAR(*pTooltip) : "");
+                        for (i = 1; i <= pNames->dCount && i <= MAX_OPT_CHOICES; ++i)
                         {
-                            pApp->tUILanguage.dChoice = (unsigned int)fChoice;
+                            const SVar *pName = _SVar_Index(pNames, i);
+                            if (pName == NULL || !SVAR_IS_CONSTCHAR(*pName))
+                            {
+                                break;
+                            }
+                            pSelector->sOptTitle[pSelector->dNumOfOptions++] = str_c(SVAR_GET_CONSTCHAR(*pName));
+                        }
+                        {
+                            double fChoice = SVAR_GET_DOUBLE(*pChoice);
+                            pSelector->dChoice = 0;
+                            if (fChoice >= 0 && fChoice < pSelector->dNumOfOptions && fChoice == (unsigned int)fChoice)
+                            {
+                                pSelector->dChoice = (unsigned int)fChoice;
+                            }
                         }
                     }
                 }

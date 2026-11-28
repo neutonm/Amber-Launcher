@@ -120,7 +120,8 @@ function ModalShowOptions()
     end
     if not applied or not saved then return false end
     AL_InitUILanguage()
-    return AL_RefreshUI() and AL_SyncModLanguages() and success
+    if not AL_RefreshUI() or not AL_SyncModLanguages() or not success then return false end
+    return not context.switchGame or AL.SwitchGame(context.switchGame)
 end
 
 function events.GameDeactivated()
@@ -154,6 +155,27 @@ function events.InitLauncher()
         end,
         callback = function(option, context)
             return context:Set("launcher", "Settings", "UILanguage", AL_GetUILanguages()[option.value + 1].code)
+        end
+    })
+    AL_RegisterOption({
+        id       = "game",
+        section  = "Launcher",
+        title    = "Game:",
+        default  = 0,
+        type     = UIWIDGET.POPUP,
+        optTitle = function()
+            local names = {}
+            for _, game in ipairs(AL_GetSelectableGames()) do names[#names + 1] = game.title end
+            return names
+        end,
+        read     = function()
+            for i, game in ipairs(AL_GetSelectableGames()) do
+                if game == GAME_CURRENT then return i - 1 end
+            end
+            return 0
+        end,
+        callback = function(option, context)
+            context.switchGame = MODID[AL_GetSelectableGames()[option.value + 1].key]
         end
     })
     AL_RegisterOption({

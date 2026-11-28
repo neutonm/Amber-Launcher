@@ -111,4 +111,6 @@ return {
     ["updater.restart"]             = "Spouštěč se nyní restartuje…",
     ["mods.settings.read"]          = "Nelze načíst nastavení modu.",
     ["mods.settings.apply"]         = "Nepodařilo se použít nastavení modu.",
+    ["game.title"]                  = "Hra:",
+    ["game.tooltip"]                = "Vyberte hru, kterou chcete nastavit nebo spustit.",
 }

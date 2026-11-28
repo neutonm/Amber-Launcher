@@ -111,4 +111,6 @@ return {
     ["updater.restart"]             = "Az indító most újraindul…",
     ["mods.settings.read"]          = "Nem sikerült beolvasni a mod beállításait.",
     ["mods.settings.apply"]         = "Nem sikerült alkalmazni a mod beállításait.",
+    ["game.title"]                  = "Játék:",
+    ["game.tooltip"]                = "Válassza ki a beállítani vagy indítani kívánt játékot.",
 }

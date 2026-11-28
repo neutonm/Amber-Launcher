@@ -111,4 +111,6 @@ return {
     ["updater.restart"]             = "El lanzador se reiniciará ahora…",
     ["mods.settings.read"]          = "No se puede leer la configuración del mod.",
     ["mods.settings.apply"]         = "No se pudo aplicar la configuración del mod.",
+    ["game.title"]                  = "Juego:",
+    ["game.tooltip"]                = "Elige el juego que quieres configurar o iniciar.",
 }

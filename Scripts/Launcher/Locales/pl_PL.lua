@@ -111,4 +111,6 @@ return {
     ["updater.restart"]             = "Launcher zostanie teraz uruchomiony ponownie…",
     ["mods.settings.read"]          = "Nie można odczytać ustawień moda.",
     ["mods.settings.apply"]         = "Nie udało się zastosować ustawień moda.",
+    ["game.title"]                  = "Gra:",
+    ["game.tooltip"]                = "Wybierz grę do skonfigurowania lub uruchomienia.",
 }

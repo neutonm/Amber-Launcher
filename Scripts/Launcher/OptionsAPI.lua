@@ -44,7 +44,7 @@ function AL_BuildOptions(options, context, read, scope)
             assert(choices ~= nil, "Missing choices for "..option.id)
         end
         if choices == nil or #choices > 0 then
-            assert(#displayed < 32, "Too many options")
+            assert(#displayed < 64, "Too many options")
             assert(choices == nil or #choices <= 32, "Too many option choices")
             if choices then
                 for _, title in ipairs(choices) do

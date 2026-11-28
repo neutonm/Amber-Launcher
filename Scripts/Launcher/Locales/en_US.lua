@@ -111,4 +111,6 @@ return {
     ["updater.restart"]             = "The launcher will restart now…",
     ["mods.settings.read"]          = "Cannot read mod settings.",
     ["mods.settings.apply"]         = "Failed to apply mod settings.",
+    ["game.title"]                  = "Game:",
+    ["game.tooltip"]                = "Choose which game to configure or launch.",
 }
