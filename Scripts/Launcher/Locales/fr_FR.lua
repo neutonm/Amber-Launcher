@@ -106,4 +106,9 @@ return {
     ["partyturnspeed.tooltip"]      = "Multiplicateur de vitesse du tour du groupe en mode tour par tour.",
     ["monsterturnspeed.title"]      = "Vitesse des tours des monstres:",
     ["monsterturnspeed.tooltip"]    = "Multiplicateur de vitesse des tours des monstres en mode tour par tour.",
+    ["updater.success"]             = "Mise à jour réussie !",
+    ["updater.modSkipped"]          = "Attention : le manifeste du mod était indisponible. La mise à jour du mod a été ignorée.",
+    ["updater.restart"]             = "Le lanceur va maintenant redémarrer…",
+    ["mods.settings.read"]          = "Impossible de lire les paramètres du mod.",
+    ["mods.settings.apply"]         = "Impossible d’appliquer les paramètres du mod.",
 }

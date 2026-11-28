@@ -106,4 +106,9 @@ return {
     ["partyturnspeed.tooltip"]      = "Multiplicador de velocidad del turno del grupo en modo por turnos.",
     ["monsterturnspeed.title"]      = "Velocidad de turnos de monstruos:",
     ["monsterturnspeed.tooltip"]    = "Multiplicador de velocidad de los turnos de monstruos en modo por turnos.",
+    ["updater.success"]             = "¡Actualización completada!",
+    ["updater.modSkipped"]          = "Aviso: el manifiesto del mod no estaba disponible, por lo que se omitió su actualización.",
+    ["updater.restart"]             = "El lanzador se reiniciará ahora…",
+    ["mods.settings.read"]          = "No se puede leer la configuración del mod.",
+    ["mods.settings.apply"]         = "No se pudo aplicar la configuración del mod.",
 }

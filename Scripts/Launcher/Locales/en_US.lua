@@ -106,4 +106,9 @@ return {
     ["partyturnspeed.tooltip"]      = "Speed multiplier for the party's turn in turn-based mode.",
     ["monsterturnspeed.title"]      = "Monster Turn Speed Multiplier:",
     ["monsterturnspeed.tooltip"]    = "Speed multiplier for monsters' turns in turn-based mode.",
+    ["updater.success"]             = "Update successful!",
+    ["updater.modSkipped"]          = "Warning: the mod manifest was unavailable, so the mod update was skipped.",
+    ["updater.restart"]             = "The launcher will restart now…",
+    ["mods.settings.read"]          = "Cannot read mod settings.",
+    ["mods.settings.apply"]         = "Failed to apply mod settings.",
 }

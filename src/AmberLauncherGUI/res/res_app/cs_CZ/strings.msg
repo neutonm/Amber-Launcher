@@ -83,3 +83,6 @@ TXT_KEY_CAPTURE                    Stiskněte klávesu nebo tlačítko myši v o
 TXT_KEY_MOUSE_LEFT                 Levé tlačítko
 TXT_KEY_MOUSE_RIGHT                Pravé tlačítko
 TXT_KEY_MOUSE_MIDDLE               Prostřední tlačítko
+
+TXT_ERROR_NO_OPTIONS               Nejsou dostupné žádné možnosti.
+TXT_LOCALISATION_CORE              Vyberte jazyk textů a dabingu základní hry.

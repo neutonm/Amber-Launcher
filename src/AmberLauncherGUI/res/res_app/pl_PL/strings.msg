@@ -83,3 +83,6 @@ TXT_KEY_CAPTURE                    Naciśnij klawisz lub przycisk myszy w polu p
 TXT_KEY_MOUSE_LEFT                 Lewy myszy
 TXT_KEY_MOUSE_RIGHT                Prawy myszy
 TXT_KEY_MOUSE_MIDDLE               Środkowy myszy
+
+TXT_ERROR_NO_OPTIONS               Brak dostępnych opcji.
+TXT_LOCALISATION_CORE              Wybierz język tekstów i dialogów mówionych podstawowej gry.

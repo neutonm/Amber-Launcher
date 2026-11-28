@@ -83,3 +83,6 @@ TXT_KEY_CAPTURE                    Eine Taste drücken oder im Feld unten eine M
 TXT_KEY_MOUSE_LEFT                 Maus links
 TXT_KEY_MOUSE_RIGHT                Maus rechts
 TXT_KEY_MOUSE_MIDDLE               Maus Mitte
+
+TXT_ERROR_NO_OPTIONS               Keine Optionen verfügbar.
+TXT_LOCALISATION_CORE              Wählen Sie die Sprache für Texte und Sprachausgabe des Basisspiels.

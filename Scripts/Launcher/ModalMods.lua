@@ -346,7 +346,7 @@ function ModalShowModManager()
         end
     end)
     if not ok then
-        AL.UICall(UIEVENT.MODAL_MESSAGE, "Cannot read mod settings: "..tostring(err))
+        AL.UICall(UIEVENT.MODAL_MESSAGE, AL_Text("launcher", "mods.settings.read").."\n\n"..tostring(err))
         return false
     end
     local response = AL.UICall(UIEVENT.MODAL_MODS, available)
@@ -372,7 +372,7 @@ function ModalShowModManager()
     end)
     if not ok then
         AL_print("[Mods] "..tostring(err))
-        AL.UICall(UIEVENT.MODAL_MESSAGE, "Failed to apply mod settings: "..tostring(err))
+        AL.UICall(UIEVENT.MODAL_MESSAGE, AL_Text("launcher", "mods.settings.apply").."\n\n"..tostring(err))
     end
     return ok
 end

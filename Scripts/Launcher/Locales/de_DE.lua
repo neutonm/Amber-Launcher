@@ -106,4 +106,9 @@ return {
     ["partyturnspeed.tooltip"]      = "Geschwindigkeitsfaktor für den Gruppenzug im Rundenmodus.",
     ["monsterturnspeed.title"]      = "Tempo der Monsterzüge:",
     ["monsterturnspeed.tooltip"]    = "Geschwindigkeitsfaktor für Monsterzüge im Rundenmodus.",
+    ["updater.success"]             = "Update erfolgreich!",
+    ["updater.modSkipped"]          = "Warnung: Das Mod-Manifest war nicht verfügbar. Das Mod-Update wurde übersprungen.",
+    ["updater.restart"]             = "Der Launcher wird jetzt neu gestartet…",
+    ["mods.settings.read"]          = "Die Mod-Einstellungen konnten nicht gelesen werden.",
+    ["mods.settings.apply"]         = "Die Mod-Einstellungen konnten nicht übernommen werden.",
 }

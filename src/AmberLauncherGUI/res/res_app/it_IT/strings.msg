@@ -83,3 +83,6 @@ TXT_KEY_CAPTURE                    Premi un tasto o un pulsante del mouse nellâ€
 TXT_KEY_MOUSE_LEFT                 Mouse sinistro
 TXT_KEY_MOUSE_RIGHT                Mouse destro
 TXT_KEY_MOUSE_MIDDLE               Mouse centrale
+
+TXT_ERROR_NO_OPTIONS               Nessuna opzione disponibile.
+TXT_LOCALISATION_CORE              Seleziona la lingua dei testi e delle voci del gioco base.

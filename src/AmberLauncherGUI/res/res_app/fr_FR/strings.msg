@@ -83,3 +83,6 @@ TXT_KEY_CAPTURE                    Appuyez sur une touche ou cliquez dans la zon
 TXT_KEY_MOUSE_LEFT                 Souris gauche
 TXT_KEY_MOUSE_RIGHT                Souris droite
 TXT_KEY_MOUSE_MIDDLE               Souris milieu
+
+TXT_ERROR_NO_OPTIONS               Aucune option disponible.
+TXT_LOCALISATION_CORE              Sélectionnez la langue des textes et des voix du jeu de base.

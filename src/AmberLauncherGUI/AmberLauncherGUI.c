@@ -1242,7 +1242,7 @@ _Panel_TweakerOptionsSelector(AppGUI *pApp)
     if (str_empty(pTweaker->sImageTitle[0]))
     {
         pLabelError = label_create();
-        label_text(pLabelError, "Error: No options provided!");
+        label_text(pLabelError, TXT_ERROR_NO_OPTIONS);
         layout_label(pLayoutMain, pLabelError, 0, 0);
     }
 
@@ -1502,7 +1502,7 @@ Panel_GetModalLocalisation(AppGUI *pApp)
 
     /* Label: Description */
     label_multiline(pLabelDescription, TRUE);
-    label_text(pLabelDescription, bHasMod ? TXT_LOCALISATION : "Select the language for core game texts and voiceovers.");
+    label_text(pLabelDescription, bHasMod ? TXT_LOCALISATION : TXT_LOCALISATION_CORE);
 
     /* Label: Languages */
     label_text(pLabelLocCore, TXT_LOC_CORE);

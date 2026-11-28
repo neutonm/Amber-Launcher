@@ -83,3 +83,6 @@ TXT_KEY_CAPTURE                    Pulsa una tecla o un botón del ratón en el 
 TXT_KEY_MOUSE_LEFT                 Ratón izquierdo
 TXT_KEY_MOUSE_RIGHT                Ratón derecho
 TXT_KEY_MOUSE_MIDDLE               Ratón central
+
+TXT_ERROR_NO_OPTIONS               No hay opciones disponibles.
+TXT_LOCALISATION_CORE              Selecciona el idioma de los textos y las voces del juego base.

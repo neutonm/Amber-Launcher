@@ -40,12 +40,12 @@ function ModalShowUpdater(startUpdate)
     local uiResponse = AL.UICall(UIEVENT.MODAL_UPDATER, startUpdate == true)
     if uiResponse and uiResponse.status == true then
 
-        local message = "Update successful!"
+        local message = AL_Text("launcher", "updater.success")
         if uiResponse.modSkipped then
-            message = message.."\n\nWarning: the mod manifest was unavailable, so the mod update was skipped."
+            message = message.."\n\n"..AL_Text("launcher", "updater.modSkipped")
         end
         if uiResponse.launcherUpdated then
-            message = message.."\n\nLauncher will restart now..."
+            message = message.."\n\n"..AL_Text("launcher", "updater.restart")
         end
 
         AL.UICall(

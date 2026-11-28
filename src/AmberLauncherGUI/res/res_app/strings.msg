@@ -83,3 +83,6 @@ TXT_KEY_CAPTURE         Press a single key or click a mouse button in the area b
 TXT_KEY_MOUSE_LEFT      Left Mouse
 TXT_KEY_MOUSE_RIGHT     Right Mouse
 TXT_KEY_MOUSE_MIDDLE    Middle Mouse
+
+TXT_ERROR_NO_OPTIONS    No options are available.
+TXT_LOCALISATION_CORE   Select the language for core game texts and voiceovers.

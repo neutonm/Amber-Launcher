@@ -106,4 +106,9 @@ return {
     ["partyturnspeed.tooltip"]      = "Násobitel rychlosti tahu družiny v tahovém režimu.",
     ["monsterturnspeed.title"]      = "Rychlost tahů nestvůr:",
     ["monsterturnspeed.tooltip"]    = "Násobitel rychlosti tahů nestvůr v tahovém režimu.",
+    ["updater.success"]             = "Aktualizace byla úspěšná!",
+    ["updater.modSkipped"]          = "Upozornění: manifest modu nebyl dostupný, proto byla aktualizace modu přeskočena.",
+    ["updater.restart"]             = "Spouštěč se nyní restartuje…",
+    ["mods.settings.read"]          = "Nelze načíst nastavení modu.",
+    ["mods.settings.apply"]         = "Nepodařilo se použít nastavení modu.",
 }

@@ -106,4 +106,9 @@ return {
     ["partyturnspeed.tooltip"]      = "Mnożnik prędkości tury drużyny w trybie turowym.",
     ["monsterturnspeed.title"]      = "Prędkość tur potworów:",
     ["monsterturnspeed.tooltip"]    = "Mnożnik prędkości tur potworów w trybie turowym.",
+    ["updater.success"]             = "Aktualizacja zakończona pomyślnie!",
+    ["updater.modSkipped"]          = "Uwaga: manifest moda był niedostępny, więc pominięto jego aktualizację.",
+    ["updater.restart"]             = "Launcher zostanie teraz uruchomiony ponownie…",
+    ["mods.settings.read"]          = "Nie można odczytać ustawień moda.",
+    ["mods.settings.apply"]         = "Nie udało się zastosować ustawień moda.",
 }

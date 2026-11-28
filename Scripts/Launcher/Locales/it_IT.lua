@@ -106,4 +106,9 @@ return {
     ["partyturnspeed.tooltip"]      = "Moltiplicatore della velocità del turno del gruppo in modalità a turni.",
     ["monsterturnspeed.title"]      = "Velocità dei turni dei mostri:",
     ["monsterturnspeed.tooltip"]    = "Moltiplicatore della velocità dei turni dei mostri in modalità a turni.",
+    ["updater.success"]             = "Aggiornamento completato!",
+    ["updater.modSkipped"]          = "Attenzione: il manifesto del mod non era disponibile, quindi l’aggiornamento del mod è stato saltato.",
+    ["updater.restart"]             = "Il launcher verrà riavviato ora…",
+    ["mods.settings.read"]          = "Impossibile leggere le impostazioni del mod.",
+    ["mods.settings.apply"]         = "Impossibile applicare le impostazioni del mod.",
 }

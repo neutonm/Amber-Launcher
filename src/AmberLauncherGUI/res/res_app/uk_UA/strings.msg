@@ -83,3 +83,6 @@ TXT_KEY_CAPTURE                    Натисніть клавішу або кн
 TXT_KEY_MOUSE_LEFT                 Ліва кнопка
 TXT_KEY_MOUSE_RIGHT                Права кнопка
 TXT_KEY_MOUSE_MIDDLE               Середня кнопка
+
+TXT_ERROR_NO_OPTIONS               Немає доступних параметрів.
+TXT_LOCALISATION_CORE              Виберіть мову текстів та озвучення основної гри.

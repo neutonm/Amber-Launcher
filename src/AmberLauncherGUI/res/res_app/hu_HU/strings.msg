@@ -83,3 +83,6 @@ TXT_KEY_CAPTURE                    Nyomjon meg egy billentyűt vagy kattintson a
 TXT_KEY_MOUSE_LEFT                 Bal egérgomb
 TXT_KEY_MOUSE_RIGHT                Jobb egérgomb
 TXT_KEY_MOUSE_MIDDLE               Középső egérgomb
+
+TXT_ERROR_NO_OPTIONS               Nincsenek elérhető beállítások.
+TXT_LOCALISATION_CORE              Válassza ki az alapjáték szövegeinek és szinkronjának nyelvét.
