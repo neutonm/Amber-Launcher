@@ -189,6 +189,7 @@ typedef struct
     String             *sOrigin;
     AppGUI             *pApp;
     bool_t              bStopped;
+    uint64_t            dDeadline;
 } InetUpdaterSession;
 
 typedef struct
@@ -200,6 +201,8 @@ typedef struct
     int32_t             dModVersion;
     unsigned int        dGameID;
     unsigned int        dGeneration;
+    bool_t              bOfferUpdate;
+    uint64_t            dDeadline;
 } GUIUpdateCheck;
 
 static struct
@@ -209,6 +212,7 @@ static struct
     uint64_t            dCooldownUntil;
     uint32_t            dDelayMS;
     uint32_t            dCooldownSeconds;
+    uint32_t            dConfigTimeoutMS;
     bool_t              bConfigured;
 } _tUpdater;
 
@@ -459,6 +463,9 @@ static void
 _UpdateCheck_End(GUIUpdateCheck *pCheck, const uint32_t dResult);
 
 static void
+_ConfigUpdate_Complete(AppGUI *pApp);
+
+static void
 _UpdateCheck_Start(AppGUI *pApp);
 
 /******************************************************************************
@@ -479,6 +486,12 @@ _Callback_OptionMouseCapture(GUIKeyCapture *pCapture, Event *e);
 
 static void
 _Callback_OptionKeySelect(GUIOptions *pOptions, Event *e);
+
+static void
+_Callback_StartUpdate(AppGUI *pApp, Event *e);
+
+static void
+_Callback_OfferUpdate(AppGUI *pApp, Event *e);
 
 static void
 _Callback_Log(AppCore *pAppCore, const char *sMessage);
@@ -573,6 +586,7 @@ Panel_Set(AppGUI *pApp, const EPanelType eType, FPanelFlags dFlags)
     pApp->pWidgets->pUILanguageCell = NULL;
     pApp->pWidgets->pPlayCell      = NULL;
     pApp->pWidgets->pProgressbar   = NULL;
+    pApp->pWidgets->pConfigIntro   = NULL;
     pApp->eCurrentPanel = eType;
     _TitleImage_Set(pApp);
 
@@ -677,6 +691,11 @@ Panel_GetAutoConfigure(AppGUI* pApp, FPanelFlags dFlags)
     /* Label: Greetings Text */
     label_text(pLabelGreet, pApp->sGameText[eText] ? tc(pApp->sGameText[eText]) :
         (bIsStateEnd ? TXT_CONFIGSUCCESS : TXT_CONFIGINTRO));
+    pApp->pWidgets->pConfigIntro = pLabelGreet;
+    if (bIsStateEnd && pApp->dConfigCheckDeadline != 0)
+    {
+        label_text(pLabelGreet, TXT_STATUS_CHECKING_UPDATES);
+    }
     label_multiline(pLabelGreet, TRUE);
     label_font(pLabelGreet, pFontGreet);
 
@@ -733,6 +752,7 @@ Panel_GetAutoConfigure(AppGUI* pApp, FPanelFlags dFlags)
     cell_padding2(layout_cell(pLayoutMain, 0, 3), 8.f, 16.f);
     layout_button(pLayoutMain,pButtonCfg,0, 4);
     pApp->pWidgets->pConfigureCell = layout_cell(pLayoutMain, 0, 4);
+    cell_enabled(pApp->pWidgets->pConfigureCell, !bIsStateEnd || pApp->dConfigCheckDeadline == 0);
 
     /* Panel: Main */
     panel_layout(pPanelMain, pLayoutMain);
@@ -2822,21 +2842,25 @@ _AutoUpdate_InitLimiter(AppGUI *pApp)
 {
     const SVar tDelay = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "UPDATER_REQUEST_DELAY_MS");
     const SVar tCooldown = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "UPDATER_COOLDOWN_SECONDS");
+    const SVar tTimeout = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "UPDATER_CONFIG_TIMEOUT_MS");
     const SVar tPath = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_PATH");
     Stream *pFile;
     double fDelay = SVAR_IS_DOUBLE(tDelay) ? SVAR_GET_DOUBLE(tDelay) : 0;
     double fCooldown = SVAR_IS_DOUBLE(tCooldown) ? SVAR_GET_DOUBLE(tCooldown) : 0;
+    double fTimeout = SVAR_IS_DOUBLE(tTimeout) ? SVAR_GET_DOUBLE(tTimeout) : 0;
 
     _tUpdater.pMutex = bmutex_create();
     _tUpdater.bConfigured = fDelay >= 1 && fDelay <= 60000 && fDelay == (uint32_t)fDelay &&
-        fCooldown >= 1 && fCooldown <= 86400 && fCooldown == (uint32_t)fCooldown && SVAR_IS_CONSTCHAR(tPath);
+        fCooldown >= 1 && fCooldown <= 86400 && fCooldown == (uint32_t)fCooldown &&
+        fTimeout >= 1 && fTimeout <= 60000 && fTimeout == (uint32_t)fTimeout && SVAR_IS_CONSTCHAR(tPath);
     if (!_tUpdater.bConfigured)
     {
-        _al_printf(pApp, "[Updater] Invalid request delay or cooldown in _const.lua. Updating disabled.\n");
+        _al_printf(pApp, "[Updater] Invalid updater timing in _const.lua. Updating disabled.\n");
         return;
     }
     _tUpdater.dDelayMS = (uint32_t)fDelay;
     _tUpdater.dCooldownSeconds = (uint32_t)fCooldown;
+    _tUpdater.dConfigTimeoutMS = (uint32_t)fTimeout;
     _tUpdater.sCooldownPath = str_cpath("%s/.updater-cooldown", SVAR_GET_CONSTCHAR(tPath));
     pFile = stm_from_file(tc(_tUpdater.sCooldownPath), NULL);
     if (pFile != NULL)
@@ -2960,6 +2984,14 @@ _AutoUpdate_Get(InetUpdaterSession *pSession, const char *sURL,
         return NULL;
     }
     bmutex_lock(_tUpdater.pMutex);
+    if (pSession->dDeadline != 0 && btime_now() >= pSession->dDeadline)
+    {
+        pSession->bStopped = TRUE;
+        *pError = ekITIMEOUT;
+        bmutex_unlock(_tUpdater.pMutex);
+        url_destroy(&pURL);
+        return NULL;
+    }
     if (!_tUpdater.bConfigured || _tUpdater.dCooldownUntil > btime_now() / 1000000)
     {
         pSession->bStopped = TRUE;
@@ -3012,6 +3044,15 @@ _AutoUpdate_Get(InetUpdaterSession *pSession, const char *sURL,
     {
         _AutoUpdate_SetCooldown(pSession, *pStatus,
             *pStatus != 0 ? http_response_header(pSession->pHttp, "Retry-After") : NULL);
+    }
+    if (pSession->dDeadline != 0 && btime_now() >= pSession->dDeadline)
+    {
+        pSession->bStopped = TRUE;
+        *pError = ekITIMEOUT;
+        if (pStream != NULL)
+        {
+            stm_close(&pStream);
+        }
     }
     /* Keep the shared gate closed through the pause after the response. */
     AmberLauncher_Sleep(_tUpdater.dDelayMS);
@@ -3392,7 +3433,7 @@ static uint32_t
 _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUIUpdateCheck *pCheck)
 {
     InetUpdaterSession tSession = {0};
-    GUIUpdateCheck     tCheck;
+    GUIUpdateCheck     tCheck = {0};
     uint32_t           dResult;
 
     tSession.pApp = pApp;
@@ -3402,6 +3443,7 @@ _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUI
         _UpdateCheck_Init(pApp, &tCheck);
         pCheck = &tCheck;
     }
+    tSession.dDeadline = pCheck->dDeadline;
     dResult = _AutoUpdate_CheckForUpdates(pApp, &tSession, pCheck);
     if (tSession.bStopped)
     {
@@ -3460,6 +3502,14 @@ Callback_OnButtonConfigure(AppGUI *pApp, Event *e)
 
     if (FLAG_HAS(dFlags, FLAG_PANEL_STATE_END))
     {
+        const SVar tCheck = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_CHECK_UPDATES");
+        if (pApp->dConfigCheckDeadline != 0)
+        {
+            return;
+        }
+        pApp->bOfferUpdate = FALSE;
+        ++pApp->dUpdateCheckGeneration;
+        pApp->bCheckUpdates = !SVAR_IS_BOOL(tCheck) || SVAR_GET_BOOL(tCheck);
         GUIThread_SchedulePanelSet(pApp, CPANEL_MAIN, FLAG_PANEL_NONE);
         return;
     }
@@ -4102,14 +4152,25 @@ _UpdateCheck_End(GUIUpdateCheck *pCheck, const uint32_t dResult)
     AppGUI *pApp = pCheck->pApp;
 
     pApp->bStartupCheckRunning = FALSE;
+    if (pCheck->bOfferUpdate && pApp->dUpdateCheckGeneration == pCheck->dGeneration &&
+        pApp->dConfigCheckDeadline != 0 && btime_now() < pApp->dConfigCheckDeadline)
+    {
+        _ConfigUpdate_Complete(pApp);
+    }
     if (!pApp->bExitRequested && pApp->pOperation == NULL &&
-        pApp->pAppCore->dActiveGameID == pCheck->dGameID && pApp->dUpdateCheckGeneration == pCheck->dGeneration)
+        pApp->pAppCore->dActiveGameID == pCheck->dGameID && pApp->dUpdateCheckGeneration == pCheck->dGeneration &&
+        (pCheck->dDeadline == 0 || btime_now() < pCheck->dDeadline))
     {
         const SVar tVersion = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_MOD_VERSION);
         int32_t dVersion = SVAR_IS_DOUBLE(tVersion) ? (int32_t)SVAR_GET_DOUBLE(tVersion) : 0;
         if (dVersion == pCheck->dModVersion)
         {
             _UpdateCheck_Result(pApp, dResult);
+            if (pCheck->bOfferUpdate && (dResult & UPDATE_CHECK_AVAILABLE) && !(dResult & UPDATE_CHECK_FAILED))
+            {
+                pApp->dOfferUpdateGeneration = pCheck->dGeneration;
+                gui_OnIdle(listener(pApp, _Callback_OfferUpdate, AppGUI));
+            }
         }
         else
         {
@@ -4126,13 +4187,60 @@ _UpdateCheck_End(GUIUpdateCheck *pCheck, const uint32_t dResult)
 }
 
 static void
+_ConfigUpdate_Complete(AppGUI *pApp)
+{
+    pApp->dConfigCheckDeadline = 0;
+    if (pApp->eCurrentPanel == CPANEL_AUTOCONFIG && pApp->pWidgets->pConfigIntro != NULL)
+    {
+        label_text(pApp->pWidgets->pConfigIntro, pApp->sGameText[GAME_TEXT_CONFIG_SUCCESS] ?
+            tc(pApp->sGameText[GAME_TEXT_CONFIG_SUCCESS]) : TXT_CONFIGSUCCESS);
+        cell_enabled(pApp->pWidgets->pConfigureCell, TRUE);
+        window_update(pApp->pWindows->pWindow);
+    }
+}
+
+static void
 _UpdateCheck_Start(AppGUI *pApp)
 {
     GUIUpdateCheck *pCheck = heap_new0(GUIUpdateCheck);
     _UpdateCheck_Init(pApp, pCheck);
+    pCheck->bOfferUpdate = pApp->bOfferUpdate;
+    pCheck->dDeadline = pCheck->bOfferUpdate ? pApp->dConfigCheckDeadline : 0;
+    pApp->bOfferUpdate = FALSE;
     pApp->bStartupCheckRunning = TRUE;
     _StatusSet(pApp, TXT_STATUS_CHECKING_UPDATES);
     osapp_task(pCheck, .04f, _UpdateCheck_Main, NULL, _UpdateCheck_End, GUIUpdateCheck);
+}
+
+static void
+_Callback_StartUpdate(AppGUI *pApp, Event *e)
+{
+    if (!pApp->bExitRequested && pApp->eCurrentUIEvent == UIEVENT_MODAL_UPDATER &&
+        pApp->pWindows->pWindowModal != NULL && pApp->pOperation == NULL)
+    {
+        _Operation_Start(pApp, GUIOP_UPDATE);
+    }
+    unref(e);
+}
+
+static void
+_Callback_OfferUpdate(AppGUI *pApp, Event *e)
+{
+    uint32_t dResult;
+
+    unref(e);
+    if (pApp->bExitRequested || pApp->pOperation != NULL || pApp->pWindows->pWindowModal != NULL ||
+        pApp->bPanelPending || pApp->dOfferUpdateGeneration != pApp->dUpdateCheckGeneration ||
+        pApp->dStatusGameID != pApp->pAppCore->dActiveGameID)
+    {
+        return;
+    }
+    str_upd(&pApp->pWidgets->pString, gui_text(TXT_CONFIG_UPDATE));
+    dResult = _Nappgui_ShowModal(pApp, Panel_GetModalQuestion(pApp), TXT_TITLE_QUESTION);
+    if (dResult == MODAL_ACCEPT || dResult == ekGUI_CLOSE_INTRO)
+    {
+        AmberLauncher_ExecuteLua(pApp->pAppCore, "ModalShowUpdater(true)");
+    }
 }
 
 static void
@@ -4275,7 +4383,16 @@ _Operation_Start(AppGUI *pApp, EGUIOperation eType)
     {
         return FALSE;
     }
-    if (eType == GUIOP_CHECK_UPDATES || eType == GUIOP_UPDATE || pApp->bStartupCheckRunning)
+    if (eType == GUIOP_CONFIGURE)
+    {
+        pApp->dConfigCheckDeadline = 0;
+        if (pApp->bOfferUpdate)
+        {
+            pApp->bCheckUpdates = FALSE;
+            pApp->bOfferUpdate = FALSE;
+        }
+    }
+    if (eType == GUIOP_CHECK_UPDATES || eType == GUIOP_UPDATE || eType == GUIOP_CONFIGURE || pApp->bStartupCheckRunning)
     {
         ++pApp->dUpdateCheckGeneration;
         _StatusSet(pApp, eType == GUIOP_CHECK_UPDATES ? TXT_STATUS_CHECKING_UPDATES : TXT_STATUS_READY);
@@ -4366,6 +4483,12 @@ _Nappgui_Update(AppGUI *pApp, const real64_t prtime, const real64_t crtime)
 {
     if (pApp->dStatusGameID != pApp->pAppCore->dActiveGameID)
     {
+        if (pApp->bOfferUpdate)
+        {
+            pApp->bCheckUpdates = FALSE;
+            pApp->bOfferUpdate = FALSE;
+        }
+        pApp->dConfigCheckDeadline = 0;
         pApp->dStatusGameID = pApp->pAppCore->dActiveGameID;
         ++pApp->dUpdateCheckGeneration;
         _StatusSet(pApp, TXT_STATUS_READY);
@@ -4378,6 +4501,15 @@ _Nappgui_Update(AppGUI *pApp, const real64_t prtime, const real64_t crtime)
     }
     if (!pApp->bExitRequested && pApp->pOperation == NULL)
     {
+        if (pApp->dConfigCheckDeadline != 0 && btime_now() >= pApp->dConfigCheckDeadline)
+        {
+            _ConfigUpdate_Complete(pApp);
+            pApp->bCheckUpdates = FALSE;
+            pApp->bOfferUpdate = FALSE;
+            ++pApp->dUpdateCheckGeneration;
+            _StatusSet(pApp, TXT_STATUS_READY);
+            _al_printf(pApp, "[Updater] Configuration update check timed out.\n");
+        }
         if (pApp->pAppCore->bLaunchError && pApp->pWindows->pWindowModal == NULL)
         {
             unsigned long dExitCode = pApp->pAppCore->dLaunchExitCode;
@@ -4393,7 +4525,7 @@ _Nappgui_Update(AppGUI *pApp, const real64_t prtime, const real64_t crtime)
             pApp->bPanelPending = FALSE;
             Panel_Set(pApp, ePanel, pApp->dPendingPanelFlags);
         }
-        if (pApp->bCheckUpdates && pApp->pWindows->pWindowModal == NULL)
+        if (pApp->bCheckUpdates && !pApp->bStartupCheckRunning && pApp->pWindows->pWindowModal == NULL)
         {
             pApp->bCheckUpdates = FALSE;
             _UpdateCheck_Start(pApp);
@@ -5380,6 +5512,12 @@ _ProcessUIEvent(
                     if (bButtonNext)
                     {
                         FLAG_SET(dFlags, FLAG_PANEL_STATE_END);
+                        if (pApp->pOperation != NULL && pApp->pOperation->eType == GUIOP_CONFIGURE)
+                        {
+                            pApp->bCheckUpdates = TRUE;
+                            pApp->bOfferUpdate = TRUE;
+                            pApp->dConfigCheckDeadline = btime_now() + (uint64_t)_tUpdater.dConfigTimeoutMS * 1000;
+                        }
                     }
                 }
 
@@ -5988,6 +6126,10 @@ _ProcessUIEvent(
 
         case UIEVENT_MODAL_UPDATER:
             {
+                if (pUserData != NULL && dNumArgs > 0 && SVAR_IS_BOOL(pUserData[0]) && SVAR_GET_BOOL(pUserData[0]))
+                {
+                    gui_OnIdle(listener(pApp, _Callback_StartUpdate, AppGUI));
+                }
                 dModalRetVal = _Nappgui_ShowModal(
                     pApp,
                     Panel_GetModalUpdater(pApp),

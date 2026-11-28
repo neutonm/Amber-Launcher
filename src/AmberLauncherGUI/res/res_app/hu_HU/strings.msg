@@ -74,6 +74,7 @@ TXT_NULL                           Nincs
 TXT_MAININTRO                      Készen állsz a játékra? Nyomd meg a Játék gombot az indításhoz.
 TXT_CONFIGINTRO                    Játék előtt végezd el a beállításokat. Győződj meg róla, hogy az alapjáték telepítve van.
 TXT_CONFIGSUCCESS                  A beállítás kész! A folytatáshoz nyomd meg a Tovább gombot.
+TXT_CONFIG_UPDATE                  A beállítás befejeződött. Frissítések érhetők el. Letölti és telepíti őket most?
 TXT_GAMENOTFOUND                   A játék telepítése nem található. Válaszd ki a futtatható fájlját.
 TXT_LOCALISATION                   Válaszd ki az alapjáték szövegének és szinkronjának, valamint a mod szövegének nyelvét. Minden beállítás külön módosítható.
 TXT_UPDATERINFO                    Az indító, a játék és a modok frissítése a legújabb verziókra…

@@ -74,6 +74,7 @@ TXT_NULL                Null
 TXT_MAININTRO           Ready to play? Press Play to start your game.
 TXT_CONFIGINTRO         Configure the game before playing. Make sure the base game is installed.
 TXT_CONFIGSUCCESS       Setup complete! Press Next to continue.
+TXT_CONFIG_UPDATE       Configuration is complete. Updates are available. Download and install them now?
 TXT_GAMENOTFOUND        The game installation could not be located. Please select its executable.
 TXT_LOCALISATION        Select languages for core game texts, voiceovers, and mod texts. Customize each option individually to personalize your gameplay experience.
 TXT_UPDATERINFO         Updating launcher, game, and mods to the latest versions…

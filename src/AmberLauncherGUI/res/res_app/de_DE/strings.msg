@@ -74,6 +74,7 @@ TXT_NULL                           Keine
 TXT_MAININTRO                      Bereit zum Spielen? Klicke auf Spielen, um dein Spiel zu starten.
 TXT_CONFIGINTRO                    Richte das Spiel vor dem Spielen ein. Stelle sicher, dass das Hauptspiel installiert ist.
 TXT_CONFIGSUCCESS                  Einrichtung abgeschlossen! Klicke auf Weiter, um fortzufahren.
+TXT_CONFIG_UPDATE                  Die Einrichtung ist abgeschlossen. Updates sind verfügbar. Jetzt herunterladen und installieren?
 TXT_GAMENOTFOUND                   Die Spielinstallation wurde nicht gefunden. Bitte wähle die ausführbare Spieldatei aus.
 TXT_LOCALISATION                   Wähle die Sprachen für Texte und Sprachausgabe des Hauptspiels sowie für Mod-Texte. Du kannst jede Option einzeln anpassen.
 TXT_UPDATERINFO                    Launcher, Spiel und Mods werden auf die neuesten Versionen aktualisiert…

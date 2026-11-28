@@ -234,6 +234,7 @@ typedef struct _AppGUIWidgets
     Button             *pUpdateButton;
     Label              *pStatus;
     Label              *pStatusVersion;
+    Label              *pConfigIntro;
     Cell               *pConfigureCell;
     Cell               *pUILanguageCell;
     Cell               *pPlayCell;
@@ -291,6 +292,9 @@ typedef struct _AppGUI
     FPanelFlags         dPendingPanelFlags;
     bool_t              bPanelPending;
     bool_t              bCheckUpdates;
+    bool_t              bOfferUpdate;
+    unsigned int        dOfferUpdateGeneration;
+    uint64_t            dConfigCheckDeadline;
     bool_t              bStartupCheckRunning;
     unsigned int        dUpdateCheckGeneration;
     unsigned int        dStatusGameID;

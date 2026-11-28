@@ -139,6 +139,7 @@ LAUNCHER_VERSION        = LAUNCHER_VERSION or 100
 
 UPDATER_REQUEST_DELAY_MS     = 1000
 UPDATER_COOLDOWN_SECONDS     = 60
+UPDATER_CONFIG_TIMEOUT_MS    = 5000
 UPDATER_URL                  = "https://mightandmagicmod.com/updater/"
 
 -- OS Separator

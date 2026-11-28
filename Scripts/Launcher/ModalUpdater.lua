@@ -35,9 +35,9 @@ local function _UpdateMods()
     end
 end
 
-function ModalShowUpdater()
+function ModalShowUpdater(startUpdate)
 
-    local uiResponse = AL.UICall(UIEVENT.MODAL_UPDATER)
+    local uiResponse = AL.UICall(UIEVENT.MODAL_UPDATER, startUpdate == true)
     if uiResponse and uiResponse.status == true then
 
         local message = "Update successful!"

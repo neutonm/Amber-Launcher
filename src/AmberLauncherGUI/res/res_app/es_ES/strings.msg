@@ -74,6 +74,7 @@ TXT_NULL                           Ninguno
 TXT_MAININTRO                      ¿Listo para jugar? Pulsa Jugar para iniciar el juego.
 TXT_CONFIGINTRO                    Configura el juego antes de jugar. Asegúrate de que el juego base está instalado.
 TXT_CONFIGSUCCESS                  ¡Configuración completada! Pulsa Siguiente para continuar.
+TXT_CONFIG_UPDATE                  La configuración ha finalizado. Hay actualizaciones disponibles. ¿Descargarlas e instalarlas ahora?
 TXT_GAMENOTFOUND                   No se ha encontrado la instalación del juego. Selecciona su archivo ejecutable.
 TXT_LOCALISATION                   Selecciona los idiomas de los textos y las voces del juego base y de los textos del mod. Puedes configurar cada opción por separado.
 TXT_UPDATERINFO                    Actualizando el lanzador, el juego y los mods a las últimas versiones…

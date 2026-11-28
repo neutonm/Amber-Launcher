@@ -74,6 +74,7 @@ TXT_NULL                           Žádné
 TXT_MAININTRO                      Chcete hrát? Stisknutím Hrát spustíte hru.
 TXT_CONFIGINTRO                    Před hraním nastavte hru. Ujistěte se, že je nainstalovaná základní hra.
 TXT_CONFIGSUCCESS                  Nastavení dokončeno! Pokračujte stisknutím Další.
+TXT_CONFIG_UPDATE                  Nastavení je dokončeno. Jsou dostupné aktualizace. Stáhnout a nainstalovat je nyní?
 TXT_GAMENOTFOUND                   Instalace hry nebyla nalezena. Vyberte její spustitelný soubor.
 TXT_LOCALISATION                   Vyberte jazyky textů a dabingu základní hry i textů modu. Každou možnost lze nastavit samostatně.
 TXT_UPDATERINFO                    Aktualizace spouštěče, hry a modů na nejnovější verze…

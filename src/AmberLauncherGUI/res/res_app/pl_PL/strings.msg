@@ -74,6 +74,7 @@ TXT_NULL                           Brak
 TXT_MAININTRO                      Chcesz zagrać? Naciśnij Graj, aby uruchomić grę.
 TXT_CONFIGINTRO                    Skonfiguruj grę przed rozpoczęciem. Upewnij się, że gra podstawowa jest zainstalowana.
 TXT_CONFIGSUCCESS                  Konfiguracja zakończona! Naciśnij Dalej, aby kontynuować.
+TXT_CONFIG_UPDATE                  Konfiguracja zakończona. Dostępne są aktualizacje. Pobrać i zainstalować je teraz?
 TXT_GAMENOTFOUND                   Nie znaleziono instalacji gry. Wybierz jej plik wykonywalny.
 TXT_LOCALISATION                   Wybierz języki tekstów i dialogów mówionych gry podstawowej oraz tekstów moda. Każdą opcję możesz ustawić osobno.
 TXT_UPDATERINFO                    Aktualizowanie launchera, gry i modów do najnowszych wersji…

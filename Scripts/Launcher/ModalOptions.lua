@@ -195,7 +195,9 @@ function events.InitLauncher()
             return tonumber(context:Get("launcher", "Settings", "CheckForUpdatesOnStartup", "1")) == 1 and 1 or 0
         end,
         callback = function(option, context)
-            return context:Set("launcher", "Settings", "CheckForUpdatesOnStartup", option.value)
+            if not context:Set("launcher", "Settings", "CheckForUpdatesOnStartup", option.value) then return false end
+            LAUNCHER_CHECK_UPDATES = option.value == 1
+            return true
         end
     })
     AL_RegisterOption({
