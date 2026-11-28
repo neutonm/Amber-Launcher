@@ -575,11 +575,16 @@ Panel_Set(AppGUI *pApp, const EPanelType eType, FPanelFlags dFlags)
 {
     Panel *pPanel       = NULL;
     const SVar tVersion = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "GAME_MOD_VERSION_LABEL");
+    const SVar tGameID  = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "GAME_MOD_ID_NAME");
     const SVar tStatusBar = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_SHOW_STATUSBAR");
 
     if (pApp->pWidgets->pStatusVersion != NULL)
     {
-        label_text(pApp->pWidgets->pStatusVersion, SVAR_IS_CONSTCHAR(tVersion) ? SVAR_GET_CONSTCHAR(tVersion) : "");
+        const char *sVersion = SVAR_IS_CONSTCHAR(tVersion) ? SVAR_GET_CONSTCHAR(tVersion) : "";
+        String     *sLabel   = str_printf("%s%s%s", SVAR_IS_CONSTCHAR(tGameID) ? SVAR_GET_CONSTCHAR(tGameID) : "",
+            str_empty_c(sVersion) ? "" : " ", sVersion);
+        label_text(pApp->pWidgets->pStatusVersion, tc(sLabel));
+        str_destroy(&sLabel);
     }
 
     pApp->pWidgets->pConfigureCell = NULL;
@@ -4821,7 +4826,7 @@ _Panel_GetRoot(AppGUI *pApp)
     label_text(pStatus, TXT_STATUS_READY);
     label_width(pStatus, 1.f);
     label_trim(pStatus, ekELLIPEND);
-    label_size_text(pStatusVersion, "v000.000.000 (00.00.0000)");
+    label_size_text(pStatusVersion, "amber-beta v000.000.000 (00.00.0000)");
     label_align(pStatusVersion, ekRIGHT);
     label_trim(pStatusVersion, ekELLIPEND);
     layout_label(pLayoutStatus, pStatus, 0, 0);
