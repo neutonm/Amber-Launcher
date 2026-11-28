@@ -138,11 +138,7 @@ LAUNCHER_VERSION        = LAUNCHER_VERSION or 100
 
 UPDATER_REQUEST_DELAY_MS     = 1000
 UPDATER_COOLDOWN_SECONDS     = 60
-
-URL_UPDATER_ROOT             = "https://mightandmagicmod.com/updater/"
-URL_UPDATER_GAMES_ROOT       = URL_UPDATER_ROOT..GAMES_FOLDER.."/"
-URL_UPDATER_LAUNCHER_MANIFEST = URL_UPDATER_ROOT.."al_manifest.json"
-URL_UPDATER_MOD_MANIFEST     = nil
+UPDATER_URL                  = "https://mightandmagicmod.com/updater/"
 
 -- OS Separator
 if OS_NAME == "Windows" then 

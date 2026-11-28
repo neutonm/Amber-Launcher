@@ -51,13 +51,8 @@
  * CONSTANTS
  ******************************************************************************/
 
-static const char *_sDefaultUpdaterLauncherManifestURL = 
-    "https://mightandmagicmod.com/updater/al_manifest.json";
+static const char *_sDefaultUpdaterURL = "https://mightandmagicmod.com/updater/";
 
-static const char *_sLua_URL_UPDATER_LAUNCHER_MANIFEST =
-    "URL_UPDATER_LAUNCHER_MANIFEST";
-static const char *_sLua_URL_UPDATER_MOD_MANIFEST =
-    "URL_UPDATER_MOD_MANIFEST";
 static const char *_sLua_LAUNCHER_VERSION =
     "LAUNCHER_VERSION";
 static const char *_sLua_MOD_VERSION =
@@ -413,7 +408,7 @@ _AutoUpdate_Update_DownloadFiles(
     bool_t bForceDownload);
 
 static bool_t
-_AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDownload);
+_AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDownload, const GUIUpdateCheck *pCheck);
 
 static uint32_t
 _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUIUpdateCheck *pCheck);
@@ -3287,7 +3282,7 @@ _AutoUpdate_Update_DownloadFiles(
 }
 
 static bool_t
-_AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDownload)
+_AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDownload, const GUIUpdateCheck *pCheck)
 {
     InetUpdaterJSONData *pJsonLauncher   = NULL;
     InetUpdaterJSONData *pJsonMod        = NULL;
@@ -3297,16 +3292,8 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     bool_t              bLauncherUpdate = FALSE;
     bool_t              bModUpdate      = FALSE;
 
-    const SVar tLauncherVersion = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_LAUNCHER_VERSION);
-    const SVar tModVersion      = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_MOD_VERSION);
-
-    const SVar tLuaLauncherManifestURL = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_URL_UPDATER_LAUNCHER_MANIFEST);
-    const SVar tLuaModManifestURL      = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_URL_UPDATER_MOD_MANIFEST);
-
-    const char *sLauncherManifestURL = SVAR_IS_CONSTCHAR(tLuaLauncherManifestURL) ?
-        SVAR_GET_CONSTCHAR(tLuaLauncherManifestURL) : _sDefaultUpdaterLauncherManifestURL;
-    const char *sModManifestURL      = SVAR_IS_CONSTCHAR(tLuaModManifestURL) ?
-        SVAR_GET_CONSTCHAR(tLuaModManifestURL) : NULL;
+    const char *sLauncherManifestURL = tc(pCheck->sLauncherURL);
+    const char *sModManifestURL      = tc(pCheck->sModURL);
 
     const SVar tLauncherPath = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_PATH");
     const SVar tGamePath     = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "GAME_DESTINATION_PATH");
@@ -3336,9 +3323,7 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
             "[Updater] Warning: mod manifest unavailable. Updating launcher only; mod update skipped.\n");
     }
 
-    _AutoUpdate_CheckVersions(
-        SVAR_IS_DOUBLE(tLauncherVersion) ? (int32_t)SVAR_GET_DOUBLE(tLauncherVersion) : 0,
-        SVAR_IS_DOUBLE(tModVersion) ? (int32_t)SVAR_GET_DOUBLE(tModVersion) : 0,
+    _AutoUpdate_CheckVersions(pCheck->dLauncherVersion, pCheck->dModVersion,
         pJsonLauncher, pJsonMod, &bLauncherUpdate, &bModUpdate);
     if (!bLauncherUpdate && !bModUpdate)
     {
@@ -3410,18 +3395,18 @@ _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUI
         pCheck = &tCheck;
     }
     dResult = _AutoUpdate_CheckForUpdates(pApp, &tSession, pCheck);
-    if (pCheck == &tCheck)
-    {
-        str_destroy(&tCheck.sLauncherURL);
-        str_destroy(&tCheck.sModURL);
-    }
     if (tSession.bStopped)
     {
         dResult = UPDATE_CHECK_FAILED;
     }
     if (bDownload)
     {
-        dResult = !tSession.bStopped && (dResult & UPDATE_CHECK_AVAILABLE) && _AutoUpdate_Update(pApp, &tSession, bForceDownload) ? 1 : 0;
+        dResult = !tSession.bStopped && (dResult & UPDATE_CHECK_AVAILABLE) && _AutoUpdate_Update(pApp, &tSession, bForceDownload, pCheck) ? 1 : 0;
+    }
+    if (pCheck == &tCheck)
+    {
+        str_destroy(&tCheck.sLauncherURL);
+        str_destroy(&tCheck.sModURL);
     }
     if (tSession.pHttp != NULL)
     {
@@ -4016,18 +4001,69 @@ _UpdateCheck_Result(AppGUI *pApp, uint32_t dResult)
 static void
 _UpdateCheck_Init(AppGUI *pApp, GUIUpdateCheck *pCheck)
 {
-    const SVar tLauncherURL     = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_URL_UPDATER_LAUNCHER_MANIFEST);
-    const SVar tModURL          = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_URL_UPDATER_MOD_MANIFEST);
+    const SVar tURL             = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "UPDATER_URL");
+    const SVar tGamesFolder     = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "GAMES_FOLDER");
+    const SVar tGameName        = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "GAME_MOD_ID_NAME");
     const SVar tLauncherVersion = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_LAUNCHER_VERSION);
     const SVar tModVersion      = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_MOD_VERSION);
+    const char *sRoot           = SVAR_IS_CONSTCHAR(tURL) ? SVAR_GET_CONSTCHAR(tURL) : "";
+    const char *sGamesFolder    = SVAR_IS_CONSTCHAR(tGamesFolder) ? SVAR_GET_CONSTCHAR(tGamesFolder) : "Games";
+    Url        *pURL            = url_parse(sRoot);
+    const char *sScheme         = url_scheme(pURL);
+    const char *sHost           = url_host(pURL);
+    const char *sAuthority      = strstr(sRoot, "://");
+    const char *sPort;
+    const char *sEnd;
+    String     *sBase;
+    uint32_t    dLength;
+    bool_t bValid = sAuthority != NULL && !str_empty_c(sHost) &&
+        (str_equ_nocase(sScheme, "https") || str_equ_nocase(sScheme, "http")) &&
+        str_empty_c(url_user(pURL)) && str_empty_c(url_pass(pURL)) &&
+        strpbrk(sRoot, " \t\r\n\\?#") == NULL &&
+        strspn(sHost, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.-") == strlen(sHost) &&
+        sHost[0] != '.' && sHost[0] != '-' && sHost[strlen(sHost) - 1] != '.' &&
+        sHost[strlen(sHost) - 1] != '-' && strstr(sHost, "..") == NULL;
 
+    if (bValid)
+    {
+        sAuthority += 3;
+        sEnd = strchr(sAuthority, '/');
+        if (sEnd == NULL)
+        {
+            sEnd = sRoot + strlen(sRoot);
+        }
+        sPort = strchr(sAuthority, ':');
+        if (sPort != NULL && sPort < sEnd)
+        {
+            String *sNumber = str_cn(sPort + 1, (uint32_t)(sEnd - sPort - 1));
+            bool_t bError;
+            uint16_t dPort = str_to_u16(tc(sNumber), 10, &bError);
+            bValid = !bError && dPort != 0 && !str_empty(sNumber) &&
+                strspn(tc(sNumber), "0123456789") == strlen(tc(sNumber));
+            str_destroy(&sNumber);
+        }
+    }
+    if (!bValid)
+    {
+        sRoot = _sDefaultUpdaterURL;
+    }
+    dLength = str_len_c(sRoot);
+    while (dLength > 0 && sRoot[dLength - 1] == '/')
+    {
+        --dLength;
+    }
+    sBase = str_cn(sRoot, dLength);
     pCheck->pApp             = pApp;
-    pCheck->sLauncherURL     = str_c(SVAR_IS_CONSTCHAR(tLauncherURL) ? SVAR_GET_CONSTCHAR(tLauncherURL) : _sDefaultUpdaterLauncherManifestURL);
-    pCheck->sModURL          = str_c(SVAR_IS_CONSTCHAR(tModURL) ? SVAR_GET_CONSTCHAR(tModURL) : "");
+    pCheck->sLauncherURL     = str_printf("%s/al_manifest.json", tc(sBase));
+    pCheck->sModURL          = pApp->pAppCore->dActiveGameID != 0 && SVAR_IS_CONSTCHAR(tGameName) ?
+        str_printf("%s/%s/%s/%s_manifest.json", tc(sBase), sGamesFolder,
+            SVAR_GET_CONSTCHAR(tGameName), SVAR_GET_CONSTCHAR(tGameName)) : str_c("");
     pCheck->dLauncherVersion = SVAR_IS_DOUBLE(tLauncherVersion) ? (int32_t)SVAR_GET_DOUBLE(tLauncherVersion) : 0;
     pCheck->dModVersion      = SVAR_IS_DOUBLE(tModVersion) ? (int32_t)SVAR_GET_DOUBLE(tModVersion) : 0;
     pCheck->dGameID          = pApp->pAppCore->dActiveGameID;
     pCheck->dGeneration      = pApp->dUpdateCheckGeneration;
+    str_destroy(&sBase);
+    url_destroy(&pURL);
 }
 
 static void

@@ -216,7 +216,6 @@ function AL_ApplyCurrentGame()
     INI_PATH_MOD            = game.modIniName and FS.PathJoin(GAME_DESTINATION_PATH, game.modIniName) or nil
     INI_PATH_PROJECT        = FS.PathJoin(LAUNCHER_PATH, "al_"..game.name..".ini")
     MOD_ACTIVE_PATH         = FS.PathJoin(GAME_DESTINATION_PATH, "Data", "Launcher", "Mods", "_active.lua")
-    URL_UPDATER_MOD_MANIFEST = URL_UPDATER_GAMES_ROOT..game.name.."/"..game.name.."_manifest.json"
 
     AL.SetLaunchCommand("%command%")
 end
@@ -244,7 +243,6 @@ function AL_ResetCurrentGame()
     INI_PATH_MOD            = nil
     INI_PATH_PROJECT        = nil
     MOD_ACTIVE_PATH         = nil
-    URL_UPDATER_MOD_MANIFEST = nil
     AL.SetLaunchCommand("")
 end
 
