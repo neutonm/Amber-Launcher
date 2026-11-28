@@ -91,7 +91,10 @@ local function _ConfigTweaks()
         if uiResponse.desktoplink == 0 then
             local exe    = FS.PathJoin(LAUNCHER_PATH,
                 (FS.OS_NAME=="Windows") and (LAUNCHER_NAME..".exe") or LAUNCHER_NAME)
-            FS.CreateDesktopLink(GAME_MOD_ID_TITLE,exe,FS.PathJoin(LAUNCHER_PATH, "icon.ico"))
+            if not FS.CreateDesktopLink(GAME_MOD_ID_TITLE, exe, FS.PathJoin(LAUNCHER_PATH, "icon.ico"),
+                "-game "..GAME_MOD_ID_NAME) then
+                AL_print("[Game] Failed to create desktop shortcut")
+            end
         end
     end
 

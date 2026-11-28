@@ -139,28 +139,36 @@ function AL_IsGameCompatible(games, game)
     return compatible
 end
 
--- Select a discovered game using launcher.ini.
+-- Startup arguments take precedence over local games and launcher.ini.
 function AL_SelectCurrentGame()
 
     GAME_CURRENT            = GAME_NULL
     localGameKey            = nil
 
-    -- An installed game beside the launcher takes precedence over a saved choice.
     -- Specific expansions are checked before their base games in MODID order.
     for id = MODID.NULL + 1, MODID.MAX - 1 do
         for key, modID in pairs(MODID) do
             local game = GAMEID[key]
             if modID == id and game and type(game.detectInstalled) == "function" and
                 game.detectInstalled(LAUNCHER_PATH) then
-                GAME_CURRENT = game
                 localGameKey = game.key
-                GAME_LAYOUT  = "local"
-                AL_print(("[Game] Selected local game: %s (%s)"):format(game.title, game.key))
-                return true
+                break
             end
         end
+        if localGameKey then break end
     end
-    GAME_LAYOUT             = "managed"
+
+    local requestedGame
+    for index, argument in ipairs(_ARGV or {}) do
+        if argument == "-game" then
+            local name = _ARGV[index + 1]
+            for _, game in ipairs(GAMEID) do
+                if game ~= GAME_NULL and game.name == name then requestedGame = game end
+            end
+            if not requestedGame then AL_print("[Game] Ignoring invalid -game argument: "..tostring(name)) end
+            break
+        end
+    end
 
     local configuredKey
     local ini = AL.INILoad(INI_PATH_LAUNCHER)
@@ -169,34 +177,28 @@ function AL_SelectCurrentGame()
         AL.INIClose(ini)
     end
 
+    local configuredGame = GAMEID[configuredKey]
+    if configuredGame == GAME_NULL then configuredGame = nil end
+    local game = requestedGame or GAMEID[localGameKey] or configuredGame or GAMEID[GAME_DEFAULT_KEY]
     local gamesByModID = {}
     for key, id in pairs(MODID) do
         if id > MODID.NULL and id < MODID.MAX then
             local game = GAMEID[key]
             if game and game ~= GAME_NULL then
                 gamesByModID[id] = game
-                if key == configuredKey then
-                    GAME_CURRENT = game
-                    AL_print(("[Game] Selected game: %s (%s)"):format(GAME_CURRENT.title, GAME_CURRENT.key))
-                    return true
-                end
             end
         end
     end
 
-    local defaultGame = gamesByModID[MODID[GAME_DEFAULT_KEY]]
-    if defaultGame then
-        GAME_CURRENT = defaultGame
-        AL_print(("[Game] Selected game: %s (%s)"):format(GAME_CURRENT.title, GAME_CURRENT.key))
-        return true
-    end
-
     for id = MODID.NULL + 1, MODID.MAX - 1 do
-        if gamesByModID[id] then
-            GAME_CURRENT = gamesByModID[id]
-            AL_print(("[Game] Selected game: %s (%s)"):format(GAME_CURRENT.title, GAME_CURRENT.key))
-            return true
-        end
+        game = game or gamesByModID[id]
+        if game then break end
+    end
+    if game then
+        GAME_CURRENT = game
+        GAME_LAYOUT  = game.key == localGameKey and "local" or "managed"
+        AL_print(("[Game] Selected game: %s (%s)"):format(game.title, game.key))
+        return true
     end
 
     AL.EventCall("GamesNotFound")

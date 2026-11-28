@@ -4902,15 +4902,6 @@ _Nappgui_Start(void)
     gui_respack(res_app_respack);
     gui_language("");
 
-    /* AmberLauncher */
-    AutoUpdate_Init();
-    AmberLauncher_Start(pApp->pAppCore);
-    _AutoUpdate_InitLimiter(pApp);
-    {
-        const SVar tCheckUpdates = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_CHECK_UPDATES");
-        pApp->bCheckUpdates = !SVAR_IS_BOOL(tCheckUpdates) || SVAR_GET_BOOL(tCheckUpdates);
-    }
-
     /* Push argc/argv */
     {
         uint32_t    i;
@@ -4961,6 +4952,15 @@ _Nappgui_Start(void)
 
         free(pArgvTable->pEntries);
         free(pArgvTable);
+    }
+
+    /* AmberLauncher */
+    AutoUpdate_Init();
+    AmberLauncher_Start(pApp->pAppCore);
+    _AutoUpdate_InitLimiter(pApp);
+    {
+        const SVar tCheckUpdates = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_CHECK_UPDATES");
+        pApp->bCheckUpdates = !SVAR_IS_BOOL(tCheckUpdates) || SVAR_GET_BOOL(tCheckUpdates);
     }
 
     /* Main Window */
