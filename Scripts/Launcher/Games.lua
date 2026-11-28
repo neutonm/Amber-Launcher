@@ -5,6 +5,7 @@
 local launcherScriptsRoot = FS.PathJoin("Scripts", "Launcher")
 local loadedGameScripts   = {}
 local localGameKey
+local configurationGame
 
 local function _RegisterGame(def)
 
@@ -99,6 +100,7 @@ function OnAutoConfigGame(index)
 
     local game = AL_GetSelectableGames()[index]
     if not game or game == GAME_CURRENT then return false end
+    AL_BeginGameConfiguration()
     if not AL.SwitchGame(MODID[game.key]) then return false end
     AL.UICall(UIEVENT.AUTOCONFIG)
     return true
@@ -297,7 +299,31 @@ function AL_DetectMod(destination, bSetModVersion)
     return true, major, minor, patch
 end
 
+function AL_BeginGameConfiguration()
+
+    if configurationGame then return end
+    local ini = AL.INILoad(INI_PATH_LAUNCHER)
+    local key = ini and AL.INIGet(ini, "Settings", "CurrentGame")
+    if ini then AL.INIClose(ini) end
+    configurationGame = GAMEID[key]
+    if not configurationGame or configurationGame == GAME_NULL then configurationGame = GAME_CURRENT end
+end
+
+function AL_EndGameConfiguration(success)
+
+    local previous = configurationGame
+    configurationGame = nil
+    if success then
+        if AL_SaveCurrentGame() then return true end
+        configurationGame = previous
+        return false
+    end
+    return not previous or previous == GAME_CURRENT or AL.SwitchGame(MODID[previous.key])
+end
+
 function AL_SaveCurrentGame()
+
+    if configurationGame then return true end
 
     local ini = AL.INILoad(INI_PATH_LAUNCHER)
     if not ini then

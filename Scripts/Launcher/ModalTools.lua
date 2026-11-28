@@ -126,6 +126,7 @@ function events.InitLauncher()
         title        = "Autoconfig",
         description  = "Re-launches the automatic configuration wizard, letting you fine-tune performance, graphics, and gameplay settings in one guided flow.",
         onClick      = function()
+            AL_BeginGameConfiguration()
             AL.UICall(UIEVENT.MODAL_CLOSE)
             AL.UICall(UIEVENT.AUTOCONFIG)
         end

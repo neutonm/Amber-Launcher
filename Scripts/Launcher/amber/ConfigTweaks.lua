@@ -45,56 +45,58 @@ local function _ConfigTweaks()
     AL.INISet(ini, "Settings", "tviewdist", "1600")
 
     local uiResponse = AL.UICall(UIEVENT.MODAL_TWEAKER, AL_TweakerText(_TweakerWizardEntries))
-    if uiResponse and uiResponse.status == true then
+    if not uiResponse or uiResponse.status ~= true then
+        AL.INIClose(ini)
+        return false
+    end
 
-        if uiResponse.strafe then
-            AL.INISet(ini, "Settings", "AlwaysStrafe", tostring(1 - uiResponse.strafe))
-        end
+    if uiResponse.strafe then
+        AL.INISet(ini, "Settings", "AlwaysStrafe", tostring(1 - uiResponse.strafe))
+    end
 
-        if uiResponse.gui then
-            AL.INISet(ini, "Settings", "UILayout", uiResponse.gui == 0 and "UI" or "0")
-        end
+    if uiResponse.gui then
+        AL.INISet(ini, "Settings", "UILayout", uiResponse.gui == 0 and "UI" or "0")
+    end
 
-        if uiResponse.david then
-            AL_UninstallMod("davidsprites")
+    if uiResponse.david then
+        AL_UninstallMod("davidsprites")
 
-            if uiResponse.david == 0 then
-                local ok, err = AL_InstallMod("davidsprites")
-                if not ok then
-                    print("[Game] Failed:", err)
-                end
-            end
-        end
-
-        if uiResponse.mapicons then
-            AL_UninstallMod("extramapicons")
-
-            if uiResponse.mapicons == 0 then
-                local ok, err = AL_InstallMod("extramapicons")
-                if not ok then
-                    print("[Game] Failed:", err)
-                end
-            end
-        end
-
-        if uiResponse.desktoplink then
-
-            if uiResponse.desktoplink == 0 then
-                local exe    = FS.PathJoin(LAUNCHER_PATH, 
-                    (FS.OS_NAME=="Windows") and (LAUNCHER_NAME..".exe") or LAUNCHER_NAME)
-                FS.CreateDesktopLink(GAME_MOD_ID_TITLE,exe,FS.PathJoin(LAUNCHER_PATH, "icon.ico"))
+        if uiResponse.david == 0 then
+            local ok, err = AL_InstallMod("davidsprites")
+            if not ok then
+                print("[Game] Failed:", err)
             end
         end
     end
 
-    AL.INISave(ini, INI_PATH_GAME)
+    if uiResponse.mapicons then
+        AL_UninstallMod("extramapicons")
+
+        if uiResponse.mapicons == 0 then
+            local ok, err = AL_InstallMod("extramapicons")
+            if not ok then
+                print("[Game] Failed:", err)
+            end
+        end
+    end
+
+    if uiResponse.desktoplink then
+
+        if uiResponse.desktoplink == 0 then
+            local exe    = FS.PathJoin(LAUNCHER_PATH,
+                (FS.OS_NAME=="Windows") and (LAUNCHER_NAME..".exe") or LAUNCHER_NAME)
+            FS.CreateDesktopLink(GAME_MOD_ID_TITLE,exe,FS.PathJoin(LAUNCHER_PATH, "icon.ico"))
+        end
+    end
+
+    local saved = AL.INISave(ini, INI_PATH_GAME)
 
     AL_print("[Game] Tweaking done!")
     AL.INIClose(ini)
 
     sleep(1) -- give that ui time to close
 
-    return true
+    return saved and true or false
 end
 
 function events.GameActivated(gameID)

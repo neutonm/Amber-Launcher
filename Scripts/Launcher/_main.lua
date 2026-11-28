@@ -134,17 +134,18 @@ function OnGameReady()
     if not AL_RefreshUI() then return false end
     local src, how = AL_DetectGame()
     local modFound = AL_DetectMod(GAME_DESTINATION_PATH, true)
-    if not AL_SaveCurrentGame() then
-        AL_print("[Launcher] Failed to save launcher preferences.")
-        return false
-    end
 
     AL_print(("[Game] Active game: %s (%s)"):format(GAME_CURRENT.title, GAME_CURRENT.key))
     if not src or how ~= "local" or
         (GAME_CURRENT.isConfigured and not GAME_CURRENT.isConfigured()) or
         (GAME_CURRENT.requiresMod and not modFound) then
+        AL_BeginGameConfiguration()
         AL.UICall(UIEVENT.AUTOCONFIG)
         return true
+    end
+    if not AL_SaveCurrentGame() then
+        AL_print("[Launcher] Failed to save launcher preferences.")
+        return false
     end
     if not AL_SyncLocalisation() then
         AL_print("[Game] Failed to apply the selected localisation.")
@@ -238,6 +239,10 @@ end
 function OnPostAppConfigure(configSuccessful)
     _ConfigStep, _ConfigWeight, _ConfigValue = nil, nil, nil
     AL_print("[Game] Configuration "..(configSuccessful and "is succesful!" or "failed."))
+    if not AL_EndGameConfiguration(configSuccessful) then
+        AL_print("[Game] Failed to save or restore the selected game.")
+        return
+    end
     if configSuccessful then
         AL_DetectMod(GAME_DESTINATION_PATH, true)
         AL.UICall(UIEVENT.PROGRESS, 1)
