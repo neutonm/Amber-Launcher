@@ -321,10 +321,8 @@ _LUA_UICall(lua_State* L)
     /** @todo this code repeats twice here, refactor */
     {
         unsigned int    dTop;
-        unsigned int    dType;
 
         dTop            = lua_gettop(L);
-        dType           = 0;
         pVarArgs        = (SVar*)calloc(dTop, sizeof(SVar));
 
         assert(pVarArgs);
@@ -332,13 +330,9 @@ _LUA_UICall(lua_State* L)
         /* Loop through variadic args */
         for(i = 2; i <= dTop; i++)
         {
-            dType = lua_type(L, i);
-            printf("[Launcher] Arg[%d]: %s -> ", i, lua_typename(L, dType));
-
             if (lua_isnumber(L, i))
             {
                 lua_Number fNum = lua_tonumber(L, i);
-                printf("%.2f\n", fNum);
                 SVAR_DOUBLE(pVarArgs[dNumArgs], fNum);
                 dNumArgs++;
             }
