@@ -55,12 +55,14 @@ local function _ConfigTweaks()
         return false
     end
 
-    if uiResponse.windowmode ~= nil then
-        AL.SetRegistryKey("startinwindow", uiResponse.windowmode)
-    end
+    local registry = {startinwindow = uiResponse.windowmode}
     if uiResponse.rendermode ~= nil then
-        AL.SetRegistryKey("2dacceloff", uiResponse.rendermode)
-        AL.SetRegistryKey("Use D3D", uiResponse.rendermode)
+        registry["2dacceloff"] = uiResponse.rendermode
+        registry["Use D3D"]    = uiResponse.rendermode
+    end
+    if not AL_SetGameRegistryValues(registry) then
+        AL.INIClose(ini)
+        return false
     end
 
     if uiResponse.strafe then

@@ -844,6 +844,11 @@ AmberLauncher_SwitchGame(AppCore* pAppCore, unsigned int dGameID)
     {
         return CTRUE;
     }
+    if (pAppCore->pGameLaunches != NULL)
+    {
+        AmberLauncher_Log(pAppCore, "[Game] Close the running game before switching games.\n");
+        return CFALSE;
+    }
     if (!_CallGameFunction(pAppCore, SLUA_FUNC_GAME_LOAD, dGameID))
     {
         return CFALSE;

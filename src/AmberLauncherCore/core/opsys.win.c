@@ -231,36 +231,12 @@ AmberLauncher_SetRegistryKey(const char* sValueName, uint32 dValueData)
     const char* subKey = "Software\\New World Computing\\Might and Magic VII\\1.0";
     LONG result;
 
-    result = RegOpenKeyExA(
-        HKEY_LOCAL_MACHINE,
-        subKey, 
-        0, 
-        KEY_SET_VALUE, 
-        &hKey
-    );
-
-    if (result != ERROR_SUCCESS) 
+    result = RegCreateKeyExA(HKEY_LOCAL_MACHINE, subKey, 0, NULL, 0,
+        KEY_SET_VALUE | KEY_WOW64_32KEY, NULL, &hKey, NULL);
+    if (result != ERROR_SUCCESS)
     {
-        fprintf(
-            stderr, 
-            "[Launcher] Failed to open 64-bit registry key, trying 32-bit view: %ld\n",
-            result
-        );
-        
-        /* Try opening the 32-bit view if 64-bit access fails */
-        result = RegOpenKeyExA(
-            HKEY_LOCAL_MACHINE,
-            subKey,
-            0,
-            KEY_SET_VALUE | KEY_WOW64_32KEY,
-            &hKey
-        );
-
-        if (result != ERROR_SUCCESS) 
-        {
-            fprintf(stderr, "[Launcher] Error opening 32-bit registry key: %ld\n", result);
-            return 1; 
-        }
+        fprintf(stderr, "[Launcher] Cannot open game registry key: %ld\n", result);
+        return 1;
     }
 
     result = RegSetValueExA(

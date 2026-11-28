@@ -82,11 +82,11 @@ GAME_OPTIONS = {
         default  = 0,
         type     = UIWIDGET.RADIO,
         optTitle = {"Fullscreen", "Windowed"},
-        read     = function()
-            return tonumber(AL.GetRegistryKey("startinwindow")) == 1 and 1 or 0
+        read     = function(context)
+            return tonumber(context:Get("project", "Registry", "startinwindow", "0")) == 1 and 1 or 0
         end,
-        callback = function(option)
-            AL.SetRegistryKey("startinwindow", option.value)
+        callback = function(option, context)
+            return AL_SetGameRegistryValues({startinwindow = option.value}, context)
         end
     },
     rendermode         = {
@@ -96,12 +96,11 @@ GAME_OPTIONS = {
         default  = 1,
         type     = UIWIDGET.RADIO,
         optTitle = {"Software", "Hardware"},
-        read     = function()
-            return tonumber(AL.GetRegistryKey("Use D3D")) == 1 and 1 or 0
+        read     = function(context)
+            return tonumber(context:Get("project", "Registry", "Use D3D", "1")) == 1 and 1 or 0
         end,
-        callback = function(option)
-            AL.SetRegistryKey("2dacceloff", option.value)
-            AL.SetRegistryKey("Use D3D", option.value)
+        callback = function(option, context)
+            return AL_SetGameRegistryValues({["2dacceloff"] = option.value, ["Use D3D"] = option.value}, context)
         end
     },
     languagecore       = _Language("core", "Language (Core Game):"),
