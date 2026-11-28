@@ -67,6 +67,7 @@ function AL_BuildOptions(options, context, read, scope)
             local reset = option.default
             if type(reset) == "function" then reset = reset(context) end
             if reset ~= nil and option.type ~= UIWIDGET.LINE then
+                if read then reset = read(option, reset) end
                 assert(AL_ValidateOptionValue(option, reset, choices), "Invalid reset value for "..option.id)
                 widget.reset = reset
             end
