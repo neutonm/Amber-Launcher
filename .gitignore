@@ -211,3 +211,6 @@ Data/Launcher/Mods/_active.lua
 # GUI resource sources
 !/src/AmberLauncherGUI/res/res_app/
 !/src/AmberLauncherGUI/res/res_app/**
+.vscode/launch.json
+AmberLauncher
+release-files.txt
