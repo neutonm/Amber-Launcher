@@ -142,15 +142,15 @@ end
 
 function AL_ConfigureLocalisation()
 
-    local context = AL_ConfigContext()
-    local choices = {}
-    local core    = context:Get("project", "Localisation", "Core", "English")
-    local mod     = context:Get("project", "Localisation", "Mod", "English")
+    local context  = AL_ConfigContext()
+    local choices  = {}
+    local language = AL_UILanguage():sub(1, 2):lower()
     for _, locale in ipairs(context.locales) do
         local entry = {}
         for key, value in pairs(locale) do entry[key] = value end
-        entry.coreSelected = locale.name == core
-        entry.modSelected  = locale.name == mod
+        local selected = locale.code:sub(1, 2):lower() == language
+        entry.coreSelected = locale.coreAvailable and selected
+        entry.modSelected  = locale.modAvailable and selected
         choices[#choices + 1] = entry
     end
     context:Close(false)
