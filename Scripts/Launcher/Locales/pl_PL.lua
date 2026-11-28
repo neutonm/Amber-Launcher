@@ -1,7 +1,7 @@
 return {
     ["name"]                        = "Polski",
     ["mainIntro"]                   = "Chcesz zagrać? Naciśnij Graj, aby uruchomić grę.",
-    ["configIntro"]                 = "Skonfiguruj grę przed rozpoczęciem. Upewnij się, że gra podstawowa jest zainstalowana.",
+    ["configIntro"]                 = "Skonfiguruj grę przed rozpoczęciem.\n\nUpewnij się, że gra podstawowa jest zainstalowana.",
     ["configSuccess"]               = "Konfiguracja zakończona! Naciśnij Dalej, aby kontynuować.",
     ["gameNotFound"]                = "Nie znaleziono instalacji gry. Wybierz jej plik wykonywalny.",
     ["uilanguage.title"]            = "Język launchera:",

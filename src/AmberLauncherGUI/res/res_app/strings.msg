@@ -72,7 +72,7 @@ TXT_LOC_RUSSIAN         Russian
 /* Texts */
 TXT_NULL                Null
 TXT_MAININTRO           Ready to play? Press Play to start your game.
-TXT_CONFIGINTRO         Configure the game before playing. Make sure the base game is installed.
+TXT_CONFIGINTRO         Configure the game before playing.\n\nMake sure the base game is installed.
 TXT_CONFIGSUCCESS       Setup complete! Press Next to continue.
 TXT_CONFIG_UPDATE       Configuration is complete. Updates are available. Download and install them now?
 TXT_GAMENOTFOUND        The game installation could not be located. Please select its executable.

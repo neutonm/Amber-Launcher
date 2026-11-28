@@ -1,7 +1,7 @@
 return {
     ["name"]                        = "Español",
     ["mainIntro"]                   = "¿Listo para jugar? Pulsa Jugar para iniciar el juego.",
-    ["configIntro"]                 = "Configura el juego antes de jugar. Asegúrate de que el juego base está instalado.",
+    ["configIntro"]                 = "Configura el juego antes de jugar.\n\nAsegúrate de que el juego base está instalado.",
     ["configSuccess"]               = "¡Configuración completada! Pulsa Siguiente para continuar.",
     ["gameNotFound"]                = "No se ha encontrado la instalación del juego. Selecciona su archivo ejecutable.",
     ["uilanguage.title"]            = "Idioma del lanzador:",

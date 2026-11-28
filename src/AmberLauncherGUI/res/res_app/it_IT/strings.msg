@@ -72,7 +72,7 @@ TXT_LOC_RUSSIAN                    Russo
 /* Texts */
 TXT_NULL                           Nessuno
 TXT_MAININTRO                      Pronto a giocare? Premi Gioca per avviare il gioco.
-TXT_CONFIGINTRO                    Configura il gioco prima di giocare. Assicurati che il gioco base sia installato.
+TXT_CONFIGINTRO                    Configura il gioco prima di giocare.\n\nAssicurati che il gioco base sia installato.
 TXT_CONFIGSUCCESS                  Configurazione completata! Premi Avanti per continuare.
 TXT_CONFIG_UPDATE                  La configurazione è completata. Sono disponibili aggiornamenti. Scaricarli e installarli ora?
 TXT_GAMENOTFOUND                   Impossibile trovare l'installazione del gioco. Seleziona il file eseguibile.

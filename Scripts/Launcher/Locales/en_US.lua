@@ -1,7 +1,7 @@
 return {
     ["name"]                        = "English",
     ["mainIntro"]                   = "Ready to play? Press Play to start your game.",
-    ["configIntro"]                 = "Configure the game before playing. Make sure the base game is installed.",
+    ["configIntro"]                 = "Configure the game before playing.\n\nMake sure the base game is installed.",
     ["configSuccess"]               = "Setup complete! Press Next to continue.",
     ["gameNotFound"]                = "The game installation could not be located. Please select its executable.",
     ["uilanguage.title"]            = "Launcher Language:",

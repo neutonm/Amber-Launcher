@@ -1,7 +1,7 @@
 return {
     ["name"]                        = "Čeština",
     ["mainIntro"]                   = "Chcete hrát? Stisknutím Hrát spustíte hru.",
-    ["configIntro"]                 = "Před hraním nastavte hru. Ujistěte se, že je nainstalovaná základní hra.",
+    ["configIntro"]                 = "Před hraním nastavte hru.\n\nUjistěte se, že je nainstalovaná základní hra.",
     ["configSuccess"]               = "Nastavení dokončeno! Pokračujte stisknutím Další.",
     ["gameNotFound"]                = "Instalace hry nebyla nalezena. Vyberte její spustitelný soubor.",
     ["uilanguage.title"]            = "Jazyk spouštěče:",

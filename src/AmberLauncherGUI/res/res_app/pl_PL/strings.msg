@@ -72,7 +72,7 @@ TXT_LOC_RUSSIAN                    Rosyjski
 /* Texts */
 TXT_NULL                           Brak
 TXT_MAININTRO                      Chcesz zagrać? Naciśnij Graj, aby uruchomić grę.
-TXT_CONFIGINTRO                    Skonfiguruj grę przed rozpoczęciem. Upewnij się, że gra podstawowa jest zainstalowana.
+TXT_CONFIGINTRO                    Skonfiguruj grę przed rozpoczęciem.\n\nUpewnij się, że gra podstawowa jest zainstalowana.
 TXT_CONFIGSUCCESS                  Konfiguracja zakończona! Naciśnij Dalej, aby kontynuować.
 TXT_CONFIG_UPDATE                  Konfiguracja zakończona. Dostępne są aktualizacje. Pobrać i zainstalować je teraz?
 TXT_GAMENOTFOUND                   Nie znaleziono instalacji gry. Wybierz jej plik wykonywalny.

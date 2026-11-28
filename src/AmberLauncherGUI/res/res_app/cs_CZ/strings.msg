@@ -72,7 +72,7 @@ TXT_LOC_RUSSIAN                    Ruština
 /* Texts */
 TXT_NULL                           Žádné
 TXT_MAININTRO                      Chcete hrát? Stisknutím Hrát spustíte hru.
-TXT_CONFIGINTRO                    Před hraním nastavte hru. Ujistěte se, že je nainstalovaná základní hra.
+TXT_CONFIGINTRO                    Před hraním nastavte hru.\n\nUjistěte se, že je nainstalovaná základní hra.
 TXT_CONFIGSUCCESS                  Nastavení dokončeno! Pokračujte stisknutím Další.
 TXT_CONFIG_UPDATE                  Nastavení je dokončeno. Jsou dostupné aktualizace. Stáhnout a nainstalovat je nyní?
 TXT_GAMENOTFOUND                   Instalace hry nebyla nalezena. Vyberte její spustitelný soubor.

@@ -1,7 +1,7 @@
 return {
     ["name"]                        = "Deutsch",
     ["mainIntro"]                   = "Bereit zum Spielen? Klicke auf Spielen, um dein Spiel zu starten.",
-    ["configIntro"]                 = "Richte das Spiel vor dem Spielen ein. Stelle sicher, dass das Hauptspiel installiert ist.",
+    ["configIntro"]                 = "Richte das Spiel vor dem Spielen ein.\n\nStelle sicher, dass das Hauptspiel installiert ist.",
     ["configSuccess"]               = "Einrichtung abgeschlossen! Klicke auf Weiter, um fortzufahren.",
     ["gameNotFound"]                = "Die Spielinstallation wurde nicht gefunden. Bitte wähle die ausführbare Spieldatei aus.",
     ["uilanguage.title"]            = "Launcher-Sprache:",
