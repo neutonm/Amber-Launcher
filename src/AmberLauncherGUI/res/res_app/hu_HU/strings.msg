@@ -32,6 +32,7 @@ TXT_BTN_CONFIGURE                  Konfigurálás
 TXT_BTN_BROWSE                     Tallózás
 TXT_BTN_SUBMIT                     Küldés
 TXT_BTN_ACCEPT                     Alkalmaz
+TXT_BTN_DEFAULTS                   Alapértékek visszaállítása
 TXT_BTN_CANCEL                     Mégse
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Folytatás

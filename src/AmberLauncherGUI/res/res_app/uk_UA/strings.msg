@@ -32,6 +32,7 @@ TXT_BTN_CONFIGURE                  Налаштувати
 TXT_BTN_BROWSE                     Огляд
 TXT_BTN_SUBMIT                     Надіслати
 TXT_BTN_ACCEPT                     Застосувати
+TXT_BTN_DEFAULTS                   Типові налаштування
 TXT_BTN_CANCEL                     Скасувати
 TXT_BTN_OK                         ОК
 TXT_BTN_CONTINUE                   Продовжити

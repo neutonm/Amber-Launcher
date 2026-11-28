@@ -18,6 +18,12 @@ local function _Language(which, title)
         section  = "General",
         title    = title,
         type     = UIWIDGET.POPUP,
+        default  = function(context)
+            for i, name in ipairs(_LocaleNames(context, which)) do
+                if name == "English" then return i - 1 end
+            end
+            return 0
+        end,
         optTitle = function(context)
             return _LocaleNames(context, which)
         end,
@@ -43,6 +49,7 @@ local function _GameINI(id, section, title, widgetType, key, fallback, choices, 
         title    = title,
         type     = widgetType,
         optTitle = choices,
+        default  = decode and decode(fallback) or fallback,
         read     = function(context)
             local value = context:Get("game", "Settings", key, fallback)
             if decode then
@@ -72,6 +79,7 @@ GAME_OPTIONS = {
         id       = "windowmode",
         section  = "General",
         title    = "Window Mode:",
+        default  = 0,
         type     = UIWIDGET.RADIO,
         optTitle = {"Fullscreen", "Windowed"},
         read     = function()
@@ -85,6 +93,7 @@ GAME_OPTIONS = {
         id       = "rendermode",
         section  = "General",
         title    = "Rendering Mode:",
+        default  = 1,
         type     = UIWIDGET.RADIO,
         optTitle = {"Software", "Hardware"},
         read     = function()

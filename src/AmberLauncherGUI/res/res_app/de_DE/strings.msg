@@ -32,6 +32,7 @@ TXT_BTN_CONFIGURE                  Einrichten
 TXT_BTN_BROWSE                     Durchsuchen
 TXT_BTN_SUBMIT                     Senden
 TXT_BTN_ACCEPT                     Übernehmen
+TXT_BTN_DEFAULTS                   Standardwerte wiederherstellen
 TXT_BTN_CANCEL                     Abbrechen
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Fortfahren

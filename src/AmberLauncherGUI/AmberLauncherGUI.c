@@ -451,6 +451,9 @@ static void
 _OptionKey_Label(GUIOptElement *pElem);
 
 static void
+_Callback_OptionDefaults(GUIOptions *pOptions, Event *e);
+
+static void
 _Callback_OptionKeyCapture(GUIKeyCapture *pCapture, Event *e);
 
 static void
@@ -1599,6 +1602,7 @@ _Options_Free(GUIOptions **pOptions)
         str_destopt(&pElem->sTitle);
         str_destopt(&pElem->sTooltip);
         str_destopt(&pElem->sOutputString);
+        str_destopt(&pElem->sResetString);
         for (j = 0; j < MAX_OPT_CHOICES; ++j)
         {
             str_destopt(&pElem->sOptTitle[j]);
@@ -1651,7 +1655,7 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
         {
             const SVar *pEntry = _SVar_Index(pGroup, j);
             const SVarTable *pWidget;
-            const SVar *pID, *pTitle, *pTooltip, *pType, *pDefault, *pChoices;
+            const SVar *pID, *pTitle, *pTooltip, *pType, *pDefault, *pChoices, *pReset;
             GUIOptElement *pElem;
             double fType, fValue;
             unsigned int dLimit;
@@ -1669,6 +1673,7 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
             pTooltip = _SVar_Field(pWidget, "tooltip");
             pType    = _SVar_Field(pWidget, "type");
             pDefault = _SVar_Field(pWidget, "default");
+            pReset   = _SVar_Field(pWidget, "reset");
             pChoices = _SVar_Field(pWidget, "optTitle");
             if (pID == NULL || !SVAR_IS_CONSTCHAR(*pID) || pTitle == NULL ||
                 !SVAR_IS_CONSTCHAR(*pTitle) || pType == NULL || !SVAR_IS_DOUBLE(*pType) || pDefault == NULL)
@@ -1719,6 +1724,12 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
                 {
                     goto invalid;
                 }
+                if (pReset != NULL && !SVAR_IS_CONSTCHAR(*pReset))
+                {
+                    goto invalid;
+                }
+                pElem->bReset = pReset != NULL;
+                pElem->sResetString = pReset ? str_c(SVAR_GET_CONSTCHAR(*pReset)) : NULL;
                 pElem->sOutputString = str_c(SVAR_GET_CONSTCHAR(*pDefault));
                 continue;
             }
@@ -1736,6 +1747,20 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
                 goto invalid;
             }
             pElem->dChoice = (unsigned int)fValue;
+            if (pReset != NULL)
+            {
+                if (!SVAR_IS_DOUBLE(*pReset))
+                {
+                    goto invalid;
+                }
+                fValue = SVAR_GET_DOUBLE(*pReset);
+                if (!(fValue >= 0 && fValue <= dLimit) || fValue != (unsigned int)fValue)
+                {
+                    goto invalid;
+                }
+                pElem->bReset = TRUE;
+                pElem->dReset = (unsigned int)fValue;
+            }
         }
         pPage->dEnd = pOptions->dCount;
     }
@@ -2107,9 +2132,22 @@ Panel_GetModalOptions(GUIOptions *pOptions)
 
     /* Layout: Buttons */
     layout_margin4(pLayoutButtons, _fDefMarg * 2.f, _fDefMarg, _fDefMarg, _fDefMarg);
+    for (i = 0; i < pOptions->dCount; ++i)
+    {
+        if (pOptions->tElements[i].bReset)
+        {
+            Button *pButtonDefaults = button_push();
+            button_text(pButtonDefaults, TXT_BTN_DEFAULTS);
+            button_OnClick(pButtonDefaults, listener(pOptions, _Callback_OptionDefaults, GUIOptions));
+            layout_button(pLayoutButtons, pButtonDefaults, 0, 0);
+            break;
+        }
+    }
+    layout_hexpand(pLayoutButtons, 1);
+    layout_hmargin(pLayoutButtons, 2, 8.f);
     layout_halign(pLayoutButtons, 0, 0, ekLEFT);
     layout_halign(pLayoutButtons, 3, 0, ekRIGHT);
-    layout_button(pLayoutButtons, pButtonCancel, 0, 0);
+    layout_button(pLayoutButtons, pButtonCancel, 2, 0);
     layout_button(pLayoutButtons, pButtonAccept, 3, 0);
     
     /* Layout: Main */
@@ -3393,6 +3431,54 @@ Callback_OnButtonModalLocalisation(AppGUI *pApp, Event *e)
     window_stop_modal(pApp->pWindows->pWindowModal, dButtonTag);
 
     unref(pButton);
+    unref(e);
+}
+
+static void
+_Callback_OptionDefaults(GUIOptions *pOptions, Event *e)
+{
+    unsigned int i, j;
+
+    for (i = 0; i < pOptions->dCount; ++i)
+    {
+        GUIOptElement *pElem = &pOptions->tElements[i];
+        if (!pElem->bReset)
+        {
+            continue;
+        }
+        switch (pElem->eType)
+        {
+            case UI_WIDGET_RADIO:
+                for (j = 0; j < pElem->dNumOfOptions; ++j)
+                {
+                    Button *pButton = layout_get_button((Layout*)pElem->pElement, (j % 3) * 2 + 1, j / 3);
+                    button_state(pButton, j == pElem->dReset ? ekGUI_ON : ekGUI_OFF);
+                }
+                break;
+            case UI_WIDGET_CHECKBOX:
+                button_state((Button*)pElem->pElement, pElem->dReset ? ekGUI_ON : ekGUI_OFF);
+                break;
+            case UI_WIDGET_POPUP:
+                popup_selected((PopUp*)pElem->pElement, pElem->dReset);
+                break;
+            case UI_WIDGET_EDIT:
+                edit_text((Edit*)pElem->pElement, tc(pElem->sResetString));
+                break;
+            case UI_WIDGET_LISTBOX:
+                for (j = 0; j < pElem->dNumOfOptions; ++j)
+                {
+                    listbox_check((ListBox*)pElem->pElement, j, (pElem->dReset & (1U << j)) != 0);
+                }
+                break;
+            case UI_WIDGET_KEY:
+                pElem->dChoice = pElem->dReset;
+                _OptionKey_Label(pElem);
+                break;
+            default:
+                break;
+        }
+    }
+    window_update(pOptions->pApp->pWindows->pWindowModal);
     unref(e);
 }
 

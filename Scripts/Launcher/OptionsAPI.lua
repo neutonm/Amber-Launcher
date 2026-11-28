@@ -64,6 +64,12 @@ function AL_BuildOptions(options, context, read, scope)
             local widget = {id = option.id, title = option.type == UIWIDGET.LINE and "" or AL_Text(scope, option.id..".title", option.title),
                             tooltip = AL_Text(scope, option.id..".tooltip", option.tooltip or ""),
                             type = option.type, optTitle = labels, default = value}
+            local reset = option.default
+            if type(reset) == "function" then reset = reset(context) end
+            if reset ~= nil and option.type ~= UIWIDGET.LINE then
+                assert(AL_ValidateOptionValue(option, reset, choices), "Invalid reset value for "..option.id)
+                widget.reset = reset
+            end
             section[#section + 1] = widget
             if #section == 1 then sections[#sections + 1] = section end
             displayed[#displayed + 1] = {definition = option, widget = widget, choices = choices}

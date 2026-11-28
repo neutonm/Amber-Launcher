@@ -125,6 +125,7 @@ typedef struct _GUIOptElement
     String             *sOptTitle[MAX_OPT_CHOICES];
     String             *sKeyID;
     String             *sOutputString;
+    String             *sResetString;
     String             *sTitle;
     String             *sTooltip;
     void               *pElement;
@@ -132,6 +133,8 @@ typedef struct _GUIOptElement
     EUIWidgetType       eType;
     unsigned int        dNumOfOptions;
     unsigned int        dChoice;
+    unsigned int        dReset;
+    bool_t              bReset;
 } GUIOptElement;
 
 typedef struct _GUIOptionSection

@@ -32,6 +32,7 @@ TXT_BTN_CONFIGURE                  Nastavit
 TXT_BTN_BROWSE                     Procházet
 TXT_BTN_SUBMIT                     Odeslat
 TXT_BTN_ACCEPT                     Použít
+TXT_BTN_DEFAULTS                   Obnovit výchozí
 TXT_BTN_CANCEL                     Zrušit
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Pokračovat

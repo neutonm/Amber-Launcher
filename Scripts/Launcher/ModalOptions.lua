@@ -134,6 +134,12 @@ function events.InitLauncher()
         id       = "uilanguage",
         section  = "Launcher",
         title    = "Launcher Language:",
+        default  = function()
+            for i, language in ipairs(AL_GetUILanguages()) do
+                if language.code == "en_US" then return i - 1 end
+            end
+            return 0
+        end,
         type     = UIWIDGET.POPUP,
         optTitle = function()
             local names = {}
@@ -154,6 +160,7 @@ function events.InitLauncher()
         id       = "cmdargs",
         section  = "Launcher",
         title    = "Launch Command:",
+        default  = AL_DefaultLaunchCommand,
         type     = UIWIDGET.EDIT,
         read     = function(context)
             return context:Get("project", "Settings", "LaunchCommand", AL.GetLaunchCommand())
@@ -169,6 +176,7 @@ function events.InitLauncher()
         id       = "closeonlaunch",
         section  = "Launcher",
         title    = "Close App On Game Launch:",
+        default  = 0,
         type     = UIWIDGET.CHECKBOX,
         read     = function(context)
             return tonumber(context:Get("launcher", "Settings", "CloseOnLaunch", "0")) == 1 and 1 or 0
@@ -181,6 +189,7 @@ function events.InitLauncher()
         id       = "checkupdates",
         section  = "Launcher",
         title    = "Check for Updates on Startup:",
+        default  = 1,
         type     = UIWIDGET.CHECKBOX,
         read     = function(context)
             return tonumber(context:Get("launcher", "Settings", "CheckForUpdatesOnStartup", "1")) == 1 and 1 or 0
@@ -193,6 +202,7 @@ function events.InitLauncher()
         id       = "showstatusbar",
         section  = "Launcher",
         title    = "Show Status Bar:",
+        default  = 1,
         type     = UIWIDGET.CHECKBOX,
         read     = function(context)
             return tonumber(context:Get("launcher", "Settings", "ShowStatusBar", "1")) == 1 and 1 or 0
