@@ -25,7 +25,8 @@ UIEVENT = {
     MODAL_UPDATER       = 16, -- Modal: Auto Update
     LANGUAGE            = 17, -- Launcher language and game UI texts
     STATUSBAR           = 18,
-    MAX                 = 19
+    PROGRESS            = 19,
+    MAX                 = 20
 }
 
 UIWIDGET = {

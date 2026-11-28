@@ -4,6 +4,7 @@ return {
     title           = "Might and Magic VII",
     exeName         = "mm7.exe",
     iniName         = "mm7.ini",
+    configWeights   = {RegistryTweaks = 0.25},
     folderNames     = function()
         return {
             "Might and Magic 7",

@@ -19,6 +19,7 @@ local function _RegistryTweaks()
     for i = 1, #_GameRegistryValues do
         local entry = _GameRegistryValues[i]
         AL.SetRegistryKey(entry.key, entry.value)
+        AL_ConfigProgress(i / #_GameRegistryValues)
     end
 
     AL_print("[Game] Done!")

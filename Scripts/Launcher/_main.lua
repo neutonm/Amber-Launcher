@@ -174,6 +174,19 @@ function OnPostAppDestroy()
     print("[Launcher] Post App Destroy")
 end
 
+local _ConfigStep, _ConfigWeight, _ConfigValue
+
+-- Fraction completed within the current configuration command.
+function AL_ConfigProgress(value)
+
+    if not _ConfigWeight then return end
+    local progress = _ConfigStep + math.max(0, math.min(1, value)) * _ConfigWeight
+    if progress > _ConfigValue then
+        _ConfigValue = progress
+        AL.UICall(UIEVENT.PROGRESS, progress)
+    end
+end
+
 function OnAppConfigure()
 
     local configSuccessful = true
@@ -190,23 +203,44 @@ function OnAppConfigure()
         print("[Game] * "..cmd.name.." ["..cmd.priority.."]")
     end
 
+    local weights = GAME_CURRENT.configWeights or {}
+    local remaining, steps = 1, 1
+    for _, cmd in ipairs(commandTable) do
+        local weight = weights[cmd.name]
+        if weight ~= nil then
+            assert(type(weight) == "number" and weight > 0 and weight < 1, "Invalid configuration weight")
+            remaining = remaining - weight
+        else
+            steps = steps + 1
+        end
+    end
+    assert(remaining > 0, "Configuration weights must total less than 1")
+    local defaultWeight = remaining / steps
+    _ConfigStep, _ConfigWeight, _ConfigValue = 0, defaultWeight, 0
+    AL.UICall(UIEVENT.PROGRESS, 0)
+
     -- Execute all commands
     AL_print("[Game] Configuration start...")
     for _, cmd in ipairs(commandTable) do
+        _ConfigWeight = weights[cmd.name] or defaultWeight
         if not AL.CommandCall(cmd.name) then
             configSuccessful = false
             break
         end
+        AL_ConfigProgress(1)
+        _ConfigStep = _ConfigStep + _ConfigWeight
     end
-    --AL.CommandCall("DetectAndCopyGame")
+    _ConfigWeight = defaultWeight
 
     return configSuccessful
 end
 
 function OnPostAppConfigure(configSuccessful)
+    _ConfigStep, _ConfigWeight, _ConfigValue = nil, nil, nil
     AL_print("[Game] Configuration "..(configSuccessful and "is succesful!" or "failed."))
     if configSuccessful then
         AL_DetectMod(GAME_DESTINATION_PATH, true)
+        AL.UICall(UIEVENT.PROGRESS, 1)
         AL.UICall(UIEVENT.AUTOCONFIG,true)
     end
 end

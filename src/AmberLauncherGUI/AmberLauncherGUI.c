@@ -78,6 +78,7 @@ const char* EUIEventTypeStrings[] = {
     "MODAL_UPDATER",
     "LANGUAGE",
     "STATUSBAR",
+    "PROGRESS",
     NULL
 };
 
@@ -571,6 +572,7 @@ Panel_Set(AppGUI *pApp, const EPanelType eType, FPanelFlags dFlags)
     pApp->pWidgets->pConfigureCell = NULL;
     pApp->pWidgets->pUILanguageCell = NULL;
     pApp->pWidgets->pPlayCell      = NULL;
+    pApp->pWidgets->pProgressbar   = NULL;
     pApp->eCurrentPanel = eType;
     _TitleImage_Set(pApp);
 
@@ -647,11 +649,12 @@ Panel*
 Panel_GetAutoConfigure(AppGUI* pApp, FPanelFlags dFlags)
 {
     Panel       *pPanelMain  = panel_create();
-    Layout      *pLayoutMain = layout_create(1,4);
+    Layout      *pLayoutMain = layout_create(1,5);
     Layout      *pLayoutTxt  = layout_create(1,1);
     Label       *pLabelGreet = label_create();
     Button      *pButtonCfg  = button_push();
     TextView    *pConsole    = textview_create();
+    Progress    *pProgress   = progress_create();
     Font        *pFontGreet  = font_system(18, ekFNORMAL);
     Font        *pFontCfg    = font_system(24, ekFNORMAL);
     bool_t      bIsStateEnd  = FLAG_HAS(dFlags, FLAG_PANEL_STATE_END);
@@ -666,7 +669,10 @@ Panel_GetAutoConfigure(AppGUI* pApp, FPanelFlags dFlags)
         }
     }
     
-    pApp->pWidgets->pTextView = pConsole;
+    pApp->pWidgets->pTextView    = pConsole;
+    pApp->pWidgets->pProgressbar = pProgress;
+    progress_width(pProgress, TITLE_PNG_W - 32.f);
+    progress_value(pProgress, bIsStateEnd ? 1.f : 0.f);
 
     /* Label: Greetings Text */
     label_text(pLabelGreet, pApp->sGameText[eText] ? tc(pApp->sGameText[eText]) :
@@ -718,13 +724,15 @@ Panel_GetAutoConfigure(AppGUI* pApp, FPanelFlags dFlags)
     /* Layout: Main */
     layout_valign(pLayoutMain, 0, 0, ekTOP);
     layout_valign(pLayoutMain, 0, 1, ekTOP);
-    layout_valign(pLayoutMain, 0, 3, ekBOTTOM);
+    layout_valign(pLayoutMain, 0, 4, ekBOTTOM);
     layout_layout(pLayoutMain, pLayoutTxt, 0, 0);
     layout_textview(pLayoutMain, pConsole, 0, 2);
     layout_vexpand(pLayoutMain, 2);
     cell_padding2(layout_cell(pLayoutMain, 0, 2), 8.f, 16.f);
-    layout_button(pLayoutMain,pButtonCfg,0, 3);
-    pApp->pWidgets->pConfigureCell = layout_cell(pLayoutMain, 0, 3);
+    layout_progress(pLayoutMain, pProgress, 0, 3);
+    cell_padding2(layout_cell(pLayoutMain, 0, 3), 8.f, 16.f);
+    layout_button(pLayoutMain,pButtonCfg,0, 4);
+    pApp->pWidgets->pConfigureCell = layout_cell(pLayoutMain, 0, 4);
 
     /* Panel: Main */
     panel_layout(pPanelMain, pLayoutMain);
@@ -4279,7 +4287,12 @@ _Operation_Start(AppGUI *pApp, EGUIOperation eType)
     pOperation->pWindow   = pApp->pWindows->pWindowModal;
     pOperation->pTextView = eType == GUIOP_CHECK_UPDATES && pOperation->pWindow == NULL ?
         NULL : pApp->pWidgets->pTextView;
-    pOperation->pProgress = eType == GUIOP_UPDATE ? pApp->pWidgets->pProgressbar : NULL;
+    pOperation->pProgress = eType == GUIOP_UPDATE || eType == GUIOP_CONFIGURE ?
+        pApp->pWidgets->pProgressbar : NULL;
+    if (pOperation->pProgress != NULL)
+    {
+        progress_value(pOperation->pProgress, 0.f);
+    }
     pApp->pOperation      = pOperation;
     _Operation_Controls(pApp, FALSE);
     osapp_task(pOperation, .04f, _Operation_Main, _Operation_Update, _Operation_End, GUIOperation);
@@ -5117,6 +5130,22 @@ _Callback_UIEvent(AppCore *pAppCore, uint32 dEventID,
     SVarKeyBundle      tResult;
 
     SVARKEYB_INIT(tResult);
+    if (eEventType == UIEVENT_PROGRESS)
+    {
+        bool_t bValid = pUserData != NULL && dNumArgs > 0 && SVAR_IS_DOUBLE(pUserData[0]) &&
+            pApp->pOperation != NULL && pApp->pOperation->eType == GUIOP_CONFIGURE;
+        if (bValid)
+        {
+            double fProgress = SVAR_GET_DOUBLE(pUserData[0]);
+            bValid = fProgress >= 0 && fProgress <= 1;
+            if (bValid)
+            {
+                _Operation_Progress(pApp, (real32_t)fProgress);
+            }
+        }
+        SVARKEYB_BOOL(tResult, "status", bValid);
+        return tResult;
+    }
     if (eEventType == UIEVENT_PRINT)
     {
         bool_t bValid = pUserData != NULL && dNumArgs > 0 && SVAR_IS_CONSTCHAR(pUserData[0]);

@@ -52,8 +52,11 @@ function AL_CopyGameFiles(options)
         return false
     end
 
-    for _, path in ipairs(options.files) do
-        if not FS.FileCopy(options.source, options.destination, FS.PathNormalize(path)) then
+    for i, path in ipairs(options.files) do
+        local function progress(copied, size)
+            AL_ConfigProgress((i - 1 + copied / math.max(size, 1)) / #options.files)
+        end
+        if not FS.FileCopy(options.source, options.destination, FS.PathNormalize(path), progress) then
             AL_print("[Game] Failed to copy: "..path)
             return false
         end

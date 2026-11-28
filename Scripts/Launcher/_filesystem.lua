@@ -189,7 +189,7 @@ function fs.FilesCheck(dst, fileList)
     return false
 end
 
-function fs.FileCopy(srcRoot, dstRoot, rel)
+function fs.FileCopy(srcRoot, dstRoot, rel, progress)
     local src = fs.PathResolveCaseInsensitive(srcRoot, rel)
     if not src then
         AL_print("[Game] Error: Source file not found: "..rel)
@@ -205,6 +205,8 @@ function fs.FileCopy(srcRoot, dstRoot, rel)
     local w = io.open(dest, "wb"); if not w then r:close(); return false end
 
     local success = true
+    local copied, reported = 0, 0
+    local size = progress and lfs.attributes(src, "size") or 0
     while true do
         local chunk, err = r:read(65536)
         if not chunk then
@@ -215,6 +217,13 @@ function fs.FileCopy(srcRoot, dstRoot, rel)
             success = false
             break
         end
+        if progress then
+            copied = copied + #chunk
+            if copied - reported >= 1048576 then
+                progress(copied, size)
+                reported = copied
+            end
+        end
     end
     local readClosed  = r:close()
     local writeClosed = w:close()
@@ -222,6 +231,7 @@ function fs.FileCopy(srcRoot, dstRoot, rel)
         os.remove(dest)
         return false
     end
+    if progress then progress(size, size) end
     AL_print("[Game] Copied: "..rel)
     return true
 end

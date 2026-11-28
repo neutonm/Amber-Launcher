@@ -10,15 +10,20 @@ function AL_ConvertGameMusic(directory, tracks)
         return false
     end
 
+    local files = {}
     for _, fileName in ipairs(FS.FilesList(directory)) do
         if fileName:match("^%d+%.mp3$") and (not tracks or tracks[fileName]) then
-            local fullPath = FS.PathJoin(directory, fileName)
-            print("[Game] Track: "..fullPath)
-            if not AL.ConvertMP3ToWAV(fullPath) then
-                AL_print("[Game] Failed to convert "..fileName)
-                return false
-            end
+            files[#files + 1] = fileName
         end
+    end
+    for i, fileName in ipairs(files) do
+        local fullPath = FS.PathJoin(directory, fileName)
+        print("[Game] Track: "..fullPath)
+        if not AL.ConvertMP3ToWAV(fullPath) then
+            AL_print("[Game] Failed to convert "..fileName)
+            return false
+        end
+        AL_ConfigProgress(i / #files)
     end
 
     AL_print("[Game] Converting done!")
