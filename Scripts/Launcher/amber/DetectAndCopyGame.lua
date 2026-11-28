@@ -22,14 +22,14 @@ end
 
 function events.GameActivated(gameID)
 
-    if gameID ~= MODID.AMBER then return end
+    if gameID ~= MODID.AMBER and gameID ~= MODID.AMBERBETA then return end
     GAME_CURRENT.detectGame = _DetectGame
     AL.CommandAdd("DetectAndCopyGame", _DetectAndCopyGame, -100)
 end
 
 function events.GameDeactivated(gameID)
 
-    if gameID ~= MODID.AMBER then return end
+    if gameID ~= MODID.AMBER and gameID ~= MODID.AMBERBETA then return end
     AL.CommandRemove("DetectAndCopyGame")
     GAME_CURRENT.detectGame = nil
 end

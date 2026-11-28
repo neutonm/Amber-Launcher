@@ -28,12 +28,12 @@ end
 
 function events.GameActivated(gameID)
 
-    if gameID ~= MODID.AMBER then return end
+    if gameID ~= MODID.AMBER and gameID ~= MODID.AMBERBETA then return end
     AL.CommandAdd("RegistryTweaks", _RegistryTweaks, -60)
 end
 
 function events.GameDeactivated(gameID)
 
-    if gameID ~= MODID.AMBER then return end
+    if gameID ~= MODID.AMBER and gameID ~= MODID.AMBERBETA then return end
     AL.CommandRemove("RegistryTweaks")
 end

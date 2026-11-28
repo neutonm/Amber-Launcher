@@ -16,7 +16,7 @@ end
 
 function events.GameActivated(gameID)
 
-    if gameID ~= MODID.AMBER then return end
+    if gameID ~= MODID.AMBER and gameID ~= MODID.AMBERBETA then return end
     GAME_LOCALES = AL_CreateGameLocales(GAME_CURRENT.baseGame)
     for _, locale in ipairs(GAME_LOCALES) do
         if locale.code == "en_en" or AL_LocalisationArchive("mod", locale.code) then
@@ -33,7 +33,7 @@ end
 
 function events.GameDeactivated(gameID)
 
-    if gameID ~= MODID.AMBER then return end
+    if gameID ~= MODID.AMBER and gameID ~= MODID.AMBERBETA then return end
     AL.CommandRemove("Localisation")
     GAME_LOCALES = {}
 end

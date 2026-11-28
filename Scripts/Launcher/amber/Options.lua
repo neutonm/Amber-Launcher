@@ -31,7 +31,7 @@ local options = {
 
 function events.GameActivated(gameID)
 
-    if gameID ~= MODID.AMBER then return end
+    if gameID ~= MODID.AMBER and gameID ~= MODID.AMBERBETA then return end
     for _, id in ipairs(options) do
         AL_RegisterOption(GAME_OPTIONS[id])
     end
@@ -39,7 +39,7 @@ end
 
 function events.GameDeactivated(gameID)
 
-    if gameID ~= MODID.AMBER then return end
+    if gameID ~= MODID.AMBER and gameID ~= MODID.AMBERBETA then return end
     for _, id in ipairs(options) do
         AL_UnregisterOption(id)
     end

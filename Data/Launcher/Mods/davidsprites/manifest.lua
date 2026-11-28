@@ -1,6 +1,6 @@
 return {
   id          = "davidsprites",
-  games       = {"AMBER", "MM7"},
+  games       = {"AMBER", "AMBERBETA", "MM7"},
   name        = "DaveHer's Foliage Overhaul",
   version     = "1.0.0",
   website     = "https://www.celestialheavens.com/forum/10",

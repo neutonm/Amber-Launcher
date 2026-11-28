@@ -66,14 +66,14 @@ end
 
 function events.GameActivated(gameID)
 
-    if gameID ~= MODID.AMBER then return end
+    if gameID ~= MODID.AMBER and gameID ~= MODID.AMBERBETA then return end
     GAME_CURRENT.detectMod = _DetectMod
     AL.CommandAdd("DetectAndInstallMod", _DetectAndInstallMod, -90)
 end
 
 function events.GameDeactivated(gameID)
 
-    if gameID ~= MODID.AMBER then return end
+    if gameID ~= MODID.AMBER and gameID ~= MODID.AMBERBETA then return end
     AL.CommandRemove("DetectAndInstallMod")
     GAME_CURRENT.detectMod = nil
 end

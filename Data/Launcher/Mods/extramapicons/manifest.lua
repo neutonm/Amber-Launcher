@@ -1,6 +1,6 @@
 return {
   id          = "extramapicons",
-  games       = {"AMBER"},
+  games       = {"AMBER", "AMBERBETA"},
   name        = "Extra Map Icons",
   version     = "1.0.0",
   website     = "https://mightandmagicmod.com",

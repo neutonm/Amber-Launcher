@@ -356,7 +356,7 @@ function AL_DiscoverGames()
                     elseif GAMEID[def.key] ~= nil then
                         AL_print(("[Game] Skipping %s: duplicate key '%s'"):format(gameFile, def.key))
                     else
-                        def.scriptsPath = fullDir
+                        def.scriptsPath = def.scriptsPath or fullDir
                         local idx = _RegisterGame(def)
                         AL_print(("[Game] Loaded GAMEID[%d] / GAMEID['%s'] from %s"):format(idx, def.key, gameFile))
                     end
