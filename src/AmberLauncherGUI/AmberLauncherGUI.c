@@ -20,6 +20,7 @@
 #include <core/appcore.h>
 #include <osbs/bmutex.h>
 #include <osbs/bthread.h>
+#include <osbs/btime.h>
 
 #include <nappgui.h>
 #include <res_app.h>
@@ -190,6 +191,8 @@ typedef struct
 {
     Http               *pHttp;
     String             *sOrigin;
+    AppGUI             *pApp;
+    bool_t              bStopped;
 } InetUpdaterSession;
 
 typedef struct
@@ -202,6 +205,16 @@ typedef struct
     unsigned int        dGameID;
     unsigned int        dGeneration;
 } GUIUpdateCheck;
+
+static struct
+{
+    Mutex              *pMutex;
+    String             *sCooldownPath;
+    uint64_t            dCooldownUntil;
+    uint32_t            dDelayMS;
+    uint32_t            dCooldownSeconds;
+    bool_t              bConfigured;
+} _tUpdater;
 
 /******************************************************************************
  * STATIC DECLARATIONS
@@ -353,6 +366,15 @@ _AutoUpdate_IsRelativePath(const char *sPath);
 
 static const char *
 _AutoUpdate_NetworkError(ierror_t eError);
+
+static void
+_AutoUpdate_InitLimiter(AppGUI *pApp);
+
+static uint64_t
+_AutoUpdate_RetryAfter(const char *sValue);
+
+static void
+_AutoUpdate_SetCooldown(InetUpdaterSession *pSession, uint32_t dStatus, const char *sRetryAfter);
 
 static Stream *
 _AutoUpdate_Get(InetUpdaterSession *pSession, const char *sURL,
@@ -2792,6 +2814,127 @@ _AutoUpdate_NetworkError(ierror_t eError)
     }
 }
 
+static void
+_AutoUpdate_InitLimiter(AppGUI *pApp)
+{
+    const SVar tDelay = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "UPDATER_REQUEST_DELAY_MS");
+    const SVar tCooldown = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "UPDATER_COOLDOWN_SECONDS");
+    const SVar tPath = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_PATH");
+    Stream *pFile;
+    double fDelay = SVAR_IS_DOUBLE(tDelay) ? SVAR_GET_DOUBLE(tDelay) : 0;
+    double fCooldown = SVAR_IS_DOUBLE(tCooldown) ? SVAR_GET_DOUBLE(tCooldown) : 0;
+
+    _tUpdater.pMutex = bmutex_create();
+    _tUpdater.bConfigured = fDelay >= 1 && fDelay <= 60000 && fDelay == (uint32_t)fDelay &&
+        fCooldown >= 1 && fCooldown <= 86400 && fCooldown == (uint32_t)fCooldown && SVAR_IS_CONSTCHAR(tPath);
+    if (!_tUpdater.bConfigured)
+    {
+        _al_printf(pApp, "[Updater] Invalid request delay or cooldown in _const.lua. Updating disabled.\n");
+        return;
+    }
+    _tUpdater.dDelayMS = (uint32_t)fDelay;
+    _tUpdater.dCooldownSeconds = (uint32_t)fCooldown;
+    _tUpdater.sCooldownPath = str_cpath("%s/.updater-cooldown", SVAR_GET_CONSTCHAR(tPath));
+    pFile = stm_from_file(tc(_tUpdater.sCooldownPath), NULL);
+    if (pFile != NULL)
+    {
+        uint64_t dUntil = stm_read_u64(pFile);
+        if (stm_state(pFile) == ekSTOK)
+        {
+            _tUpdater.dCooldownUntil = dUntil;
+        }
+        stm_close(&pFile);
+    }
+}
+
+static uint64_t
+_AutoUpdate_RetryAfter(const char *sValue)
+{
+    unsigned long long dSeconds;
+    unsigned int dDay, dYear, dHour, dMinute, dSecond, dMonth;
+    char sMonth[4], sZone[4];
+    const char *sMonths = "JanFebMarAprMayJunJulAugSepOctNovDec";
+    uint64_t dNow = btime_now() / 1000000;
+    Date tDate, tEpoch;
+    int64_t dUntil;
+
+    if (sValue == NULL || *sValue == '\0')
+    {
+        return 0;
+    }
+    if (strspn(sValue, "0123456789") == strlen(sValue))
+    {
+        dSeconds = strtoull(sValue, NULL, 10);
+        return dSeconds > UINT64_MAX - dNow ? UINT64_MAX : dNow + (uint64_t)dSeconds;
+    }
+    if (sscanf(sValue, "%*[^,], %u %3s %u %u:%u:%u %3s", &dDay, sMonth, &dYear,
+        &dHour, &dMinute, &dSecond, sZone) != 7 || strcmp(sZone, "GMT") != 0)
+    {
+        if (sscanf(sValue, "%*[^,], %u-%3s-%u %u:%u:%u GMT", &dDay, sMonth, &dYear,
+            &dHour, &dMinute, &dSecond) == 6)
+        {
+            dYear += dYear < 70 ? 2000 : 1900;
+        }
+        else if (sscanf(sValue, "%*s %3s %u %u:%u:%u %u", sMonth, &dDay,
+            &dHour, &dMinute, &dSecond, &dYear) != 6)
+        {
+            return 0;
+        }
+    }
+    for (dMonth = 0; dMonth < 12 && strncmp(sMonths + dMonth * 3, sMonth, 3) != 0; ++dMonth)
+    {
+    }
+    if (dMonth == 12 || dYear < 1970 || dYear > 9999 || dDay < 1 || dDay > 31 ||
+        dHour > 23 || dMinute > 59 || dSecond > 59)
+    {
+        return 0;
+    }
+    if (dDay > date_month_days((int16_t)dYear, (month_t)(dMonth + 1)))
+    {
+        return 0;
+    }
+    tDate = date_pack((int16_t)dYear, (uint8_t)(dMonth + 1), (uint8_t)dDay,
+        (uint8_t)dHour, (uint8_t)dMinute, (uint8_t)dSecond);
+    tEpoch = date_pack(1970, 1, 1, 0, 0, 0);
+    if (!date_is_valid(&tDate))
+    {
+        return 0;
+    }
+    dUntil = (int64_t)(date_to_days(&tDate) - date_to_days(&tEpoch)) * 86400 +
+        dHour * 3600 + dMinute * 60 + dSecond;
+    return (uint64_t)dUntil;
+}
+
+static void
+_AutoUpdate_SetCooldown(InetUpdaterSession *pSession, uint32_t dStatus, const char *sRetryAfter)
+{
+    uint64_t dUntil = _AutoUpdate_RetryAfter(sRetryAfter);
+    uint64_t dNow = btime_now() / 1000000;
+    uint64_t dMinimum = dNow + _tUpdater.dCooldownSeconds;
+    Stream *pFile;
+    bool_t bSaved = FALSE;
+
+    _tUpdater.dCooldownUntil = dUntil > dMinimum ? dUntil : dMinimum;
+    pSession->bStopped = TRUE;
+    if (hfile_exists(tc(_tUpdater.sCooldownPath), 0))
+    {
+        bfile_delete(tc(_tUpdater.sCooldownPath), NULL);
+    }
+    pFile = stm_to_file(tc(_tUpdater.sCooldownPath), NULL);
+    if (pFile != NULL)
+    {
+        stm_write_u64(pFile, _tUpdater.dCooldownUntil);
+        bSaved = stm_state(pFile) == ekSTOK;
+        stm_close(&pFile);
+    }
+    _al_printf(pSession->pApp, "[Updater] Requests stopped (HTTP %u). Cooldown: %llu seconds.\n",
+        dStatus, (unsigned long long)(_tUpdater.dCooldownUntil - dNow));
+    if (!bSaved)
+    {
+        _al_printf(pSession->pApp, "[Updater] Couldn't save cooldown: %s\n", tc(_tUpdater.sCooldownPath));
+    }
+}
+
 static Stream *
 _AutoUpdate_Get(InetUpdaterSession *pSession, const char *sURL,
     uint32_t *pStatus, ierror_t *pError)
@@ -2807,9 +2950,34 @@ _AutoUpdate_Get(InetUpdaterSession *pSession, const char *sURL,
 
     *pStatus = 0;
     *pError  = ekIOK;
+    if (pSession->bStopped)
+    {
+        *pError = ekISERVER;
+        url_destroy(&pURL);
+        return NULL;
+    }
+    bmutex_lock(_tUpdater.pMutex);
+    if (!_tUpdater.bConfigured || _tUpdater.dCooldownUntil > btime_now() / 1000000)
+    {
+        pSession->bStopped = TRUE;
+        *pError = ekISERVER;
+        if (_tUpdater.bConfigured)
+        {
+            _al_printf(pSession->pApp, "[Updater] Cooldown active: %llu seconds remaining. No request sent.\n",
+                (unsigned long long)(_tUpdater.dCooldownUntil - btime_now() / 1000000));
+        }
+        else
+        {
+            _al_printf(pSession->pApp, "[Updater] Request blocked: invalid settings in _const.lua.\n");
+        }
+        bmutex_unlock(_tUpdater.pMutex);
+        url_destroy(&pURL);
+        return NULL;
+    }
     if (str_empty_c(sHost) || (!bSecure && !str_equ_nocase(sScheme, "http")))
     {
         *pError = ekINOHOST;
+        bmutex_unlock(_tUpdater.pMutex);
         url_destroy(&pURL);
         return NULL;
     }
@@ -2837,6 +3005,14 @@ _AutoUpdate_Get(InetUpdaterSession *pSession, const char *sURL,
             stm_close(&pStream);
         }
     }
+    if (*pStatus == 403 || *pStatus == 429 || *pStatus >= 500 || *pError != ekIOK)
+    {
+        _AutoUpdate_SetCooldown(pSession, *pStatus,
+            *pStatus != 0 ? http_response_header(pSession->pHttp, "Retry-After") : NULL);
+    }
+    /* Keep the shared gate closed through the pause after the response. */
+    AmberLauncher_Sleep(_tUpdater.dDelayMS);
+    bmutex_unlock(_tUpdater.pMutex);
     str_destroy(&sResource);
     str_destroy(&sOrigin);
     url_destroy(&pURL);
@@ -2936,6 +3112,11 @@ _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GU
     }
 
     pJsonMod = _AutoUpdate_LoadManifest(pApp, pSession, tc(pCheck->sModURL));
+    if (pSession->bStopped)
+    {
+        json_destroy(&pJsonLauncher, InetUpdaterJSONData);
+        return UPDATE_CHECK_FAILED;
+    }
     if (pJsonMod == NULL)
     {
         _al_printf(pApp,
@@ -3143,6 +3324,11 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     }
 
     pJsonMod = _AutoUpdate_LoadManifest(pApp, pSession, sModManifestURL);
+    if (pSession->bStopped)
+    {
+        json_destroy(&pJsonLauncher, InetUpdaterJSONData);
+        return FALSE;
+    }
     if (pJsonMod == NULL)
     {
         pApp->bUpdaterModSkipped = TRUE;
@@ -3212,9 +3398,11 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
 static uint32_t
 _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUIUpdateCheck *pCheck)
 {
-    InetUpdaterSession tSession = {NULL, NULL};
+    InetUpdaterSession tSession = {0};
     GUIUpdateCheck     tCheck;
     uint32_t           dResult;
+
+    tSession.pApp = pApp;
 
     if (pCheck == NULL)
     {
@@ -3227,9 +3415,13 @@ _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUI
         str_destroy(&tCheck.sLauncherURL);
         str_destroy(&tCheck.sModURL);
     }
+    if (tSession.bStopped)
+    {
+        dResult = UPDATE_CHECK_FAILED;
+    }
     if (bDownload)
     {
-        dResult = (dResult & UPDATE_CHECK_AVAILABLE) && _AutoUpdate_Update(pApp, &tSession, bForceDownload) ? 1 : 0;
+        dResult = !tSession.bStopped && (dResult & UPDATE_CHECK_AVAILABLE) && _AutoUpdate_Update(pApp, &tSession, bForceDownload) ? 1 : 0;
     }
     if (tSession.pHttp != NULL)
     {
@@ -4076,7 +4268,7 @@ _Operation_UIRequest(GUIOperation *pOperation, EUIEventType eEvent,
         bmutex_lock(pOperation->pMutex);
         if (pOperation->bUIReady)
         {
-            tResult                  = pOperation->tUIResult;
+            tResult                   = pOperation->tUIResult;
             pOperation->bUIReady      = FALSE;
             pOperation->bUIWaiting    = FALSE;
             bmutex_unlock(pOperation->pMutex);
@@ -4515,6 +4707,7 @@ _Nappgui_Start(void)
     /* AmberLauncher */
     AutoUpdate_Init();
     AmberLauncher_Start(pApp->pAppCore);
+    _AutoUpdate_InitLimiter(pApp);
     {
         const SVar tCheckUpdates = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_CHECK_UPDATES");
         pApp->bCheckUpdates = !SVAR_IS_BOOL(tCheckUpdates) || SVAR_GET_BOOL(tCheckUpdates);
@@ -4614,6 +4807,9 @@ _Nappgui_End(AppGUI **pApp)
             str_destopt(&pTweaker->sImagePath[j]);
         }
     }
+
+    bmutex_close(&_tUpdater.pMutex);
+    str_destopt(&_tUpdater.sCooldownPath);
 
     /* NappGUI ... */
     inet_finish();
