@@ -48,6 +48,7 @@ return {
     end,
     isConfigured    = function()
         return not not FS.PathResolveCaseInsensitive(GAME_DESTINATION_PATH, "MM7patch.dll") and
+            not not FS.PathResolveCaseInsensitive(GAME_DESTINATION_PATH, "ExeMods/MMExtension.dll") and
             FS.IsFilePresent(INI_PATH_GAME)
     end
 }

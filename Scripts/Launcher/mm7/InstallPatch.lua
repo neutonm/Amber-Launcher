@@ -1,20 +1,32 @@
 -- COMMAND:     InstallPatch
--- DESCRIPTION: Installs GrayFace for MM7, without the Amber mod archive.
+-- DESCRIPTION: Installs GrayFace and MMExtension for MM7.
+
+local function _DetectMod(destination)
+
+    local manifest = FS.PathResolveCaseInsensitive(destination, "Scripts/manifest.lua")
+    if not manifest then return false end
+    local ok, info = pcall(dofile, manifest)
+    if not ok or type(info) ~= "table" or info.game ~= "mm7" or type(info.version) ~= "string" then
+        return false
+    end
+    return true, info.version, info.updated
+end
 
 local function _InstallPatch()
 
     local archivesDir = FS.PathJoin("Data", "Launcher", "Archives")
-    local patchName   = "_grayfacePatch257.zip"
-    local patchPath   = FS.PathResolveCaseInsensitive(archivesDir, patchName)
 
-    if not patchPath then
-        AL_print("[Game] Failed to find archive: "..FS.PathJoin(archivesDir, patchName))
-        return false
-    end
-    AL_print("[Game] Installing GrayFace patch for Might and Magic VII...")
-    if not AL.ArchiveExtract(patchPath, GAME_DESTINATION_PATH) then
-        AL_print("[Game] Failed to extract "..patchName)
-        return false
+    for _, name in ipairs({"_grayfacePatch257.zip", "_mm7.zip"}) do
+        local path = FS.PathResolveCaseInsensitive(archivesDir, name)
+        if not path then
+            AL_print("[Game] Failed to find archive: "..FS.PathJoin(archivesDir, name))
+            return false
+        end
+        AL_print("[Game] Installing "..name.."...")
+        if not AL.ArchiveExtract(path, GAME_DESTINATION_PATH) then
+            AL_print("[Game] Failed to extract "..name)
+            return false
+        end
     end
 
     return AL_EnsureConfig(INI_PATH_GAME,
@@ -24,6 +36,7 @@ end
 function events.GameActivated(gameID)
 
     if gameID ~= MODID.MM7 then return end
+    GAME_CURRENT.detectMod = _DetectMod
     AL.CommandAdd("InstallPatch", _InstallPatch, -90)
 end
 
@@ -31,4 +44,5 @@ function events.GameDeactivated(gameID)
 
     if gameID ~= MODID.MM7 then return end
     AL.CommandRemove("InstallPatch")
+    GAME_CURRENT.detectMod = nil
 end
