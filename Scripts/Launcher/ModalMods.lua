@@ -100,9 +100,9 @@ function AL_ScanMods()
     return list
 end
 
-local function _FindMod(id)
+local function _FindMod(id, mods)
     assert(type(id) == "string", "modId must be a string")
-    for _, mod in ipairs(AL_ScanMods()) do
+    for _, mod in ipairs(mods or AL_ScanMods()) do
         if mod.id == id then return mod end
     end
     return nil, "Unknown or incompatible mod: "..id
@@ -169,17 +169,112 @@ local function _ActiveIndex(active, id)
     end
 end
 
-local function _CopyRule(mod, rule)
-    local source = FS.PathResolveCaseInsensitive(mod.root, assert(rule.src, "Install rule needs src"))
-    local relative = rule.dst or rule.src
-    local destination = FS.PathResolveCaseInsensitive(GAME_DESTINATION_PATH, relative) or
-        FS.PathJoin(GAME_DESTINATION_PATH, relative)
-    if not source then return nil, "Source missing: "..rule.src end
+local function _RelativePath(path)
+    if type(path) ~= "string" or path:find(":", 1, true) or path:match("^[/\\]") then
+        return nil, AL_Text("launcher", "mods.exclusive.path"):format(tostring(path))
+    end
+    local parts = {}
+    for part in path:gmatch("[^/\\]+") do
+        if part == ".." then
+            return nil, AL_Text("launcher", "mods.exclusive.path"):format(path)
+        end
+        if part ~= "." then parts[#parts + 1] = part end
+    end
+    if #parts == 0 then return nil, AL_Text("launcher", "mods.exclusive.path"):format(path) end
+    return table.concat(parts, "/")
+end
+
+local function _BackupRoot(mod)
+    return FS.PathJoin(FS.PathGetDirectory(MOD_ACTIVE_PATH), "_backup", mod.id)
+end
+
+local function _LoadBackups(mod)
+    local path = _SettingsPath(mod.id, "backup")
+    if not FS.IsFilePresent(path) then return {} end
+    local ok, records = pcall(dofile, path)
+    if ok and type(records) == "table" then
+        for key, record in pairs(records) do
+            local relative = type(record) == "table" and _RelativePath(record.path)
+            if not relative or relative:lower() ~= key or type(record.existed) ~= "boolean" then
+                ok = false
+                break
+            end
+        end
+    else
+        ok = false
+    end
+    if not ok then return nil, AL_Text("launcher", "mods.backup.read"):format(path) end
+    return records
+end
+
+local function _ExclusiveFiles(mod, records)
+    local files = {}
+    if mod.exclusive ~= nil and type(mod.exclusive) ~= "table" then
+        return nil, AL_Text("launcher", "mods.exclusive.path"):format(tostring(mod.exclusive))
+    end
+    for _, path in ipairs(mod.exclusive or {}) do
+        local relative, err = _RelativePath(path)
+        if not relative then return nil, err end
+        files[relative:lower()] = relative
+    end
+    for key, record in pairs(records) do files[key] = record.path end
+    return files
+end
+
+local function _CheckOwner(mod, relative, owners)
+    local key = relative:lower()
+    for path, owner in pairs(owners) do
+        if owner ~= mod.id and (path == key or path:sub(1, #key + 1) == key.."/" or
+            key:sub(1, #path + 1) == path.."/") then
+            return nil, AL_Text("launcher", "mods.exclusive.conflict"):format(relative, owner, mod.id)
+        end
+    end
+    return true
+end
+
+local function _ExclusiveOwners(mods, active)
+    local owners = {["data/launcher/mods/_backup"] = "[Launcher]"}
+    local byID = {}
+    for _, mod in ipairs(mods) do
+        byID[mod.id] = mod
+        owners["scripts/modsettings/"..mod.id:lower().."_backup.lua"] = "[Launcher]"
+    end
+    for _, id in ipairs(active) do
+        local mod = byID[id] or {id = id}
+        owners["scripts/modsettings/"..id:lower().."_backup.lua"] = "[Launcher]"
+        local records, err = _LoadBackups(mod)
+        if not records then return nil, err end
+        local files
+        files, err = _ExclusiveFiles(mod, records)
+        if not files then return nil, err end
+        for key, relative in pairs(files) do
+            local ok
+            ok, err = _CheckOwner(mod, relative, owners)
+            if not ok then return nil, err end
+            owners[key] = mod.id
+        end
+    end
+    for _, mod in ipairs(mods) do
+        if _ActiveIndex(active, mod.id) then
+            for _, rule in ipairs(mod.install or {}) do
+                local relative, err = _RelativePath(rule.dst or rule.src)
+                if not relative then return nil, err end
+                local ok
+                ok, err = _CheckOwner(mod, relative, owners)
+                if not ok then return nil, err end
+            end
+        end
+    end
+    return owners
+end
+
+local function _CopyFile(source, destination)
+    if lfs.attributes(source, "mode") ~= "file" then return nil, "Cannot copy: "..source end
     if lfs.attributes(source, "size") == lfs.attributes(destination, "size") then
         local hash = AL.SHA256HashFile(source)
-        if hash and hash == AL.SHA256HashFile(destination) then return true end
+        if hash and hash == AL.SHA256HashFile(destination) then return true, nil, false end
     end
-    if not FS.DirectoryEnsure(FS.PathGetDirectory(destination)) then return nil, "Cannot create directory: "..relative end
+    if not FS.DirectoryEnsure(FS.PathGetDirectory(destination)) then return nil, "Cannot create directory: "..destination end
     local input, err = io.open(source, "rb")
     if not input then return nil, err end
     local output, openError = io.open(destination, "wb")
@@ -191,30 +286,116 @@ local function _CopyRule(mod, rule)
         if not output:write(chunk) then success = false; break end
     end
     local readClosed, writeClosed = input:close(), output:close()
-    if not success or not readClosed or not writeClosed then return nil, "Cannot copy: "..relative end
-    AL_print("[Mods] "..mod.id..": Copied "..relative)
+    if not success or not readClosed or not writeClosed then return nil, "Cannot copy: "..destination end
+    return true, nil, true
+end
+
+local function _BackupFiles(mod, records, installed)
+    local files, err = _ExclusiveFiles(mod, records)
+    if not files then return nil, err end
+    for key, relative in pairs(files) do
+        local record = records[key]
+        local backup = FS.PathJoin(_BackupRoot(mod), FS.PathNormalize(relative))
+        if record then
+            if record.existed and lfs.attributes(backup, "mode") ~= "file" then
+                return nil, AL_Text("launcher", "mods.backup.missing"):format(backup)
+            end
+        else
+            if installed then
+                return nil, AL_Text("launcher", "mods.backup.installed"):format(relative)
+            end
+            if FS.PathResolveCaseInsensitive(_BackupRoot(mod), relative) then
+                return nil, AL_Text("launcher", "mods.backup.failed"):format(relative)
+            end
+            local original = FS.PathResolveCaseInsensitive(GAME_DESTINATION_PATH, relative)
+            if original then
+                relative = original:sub(#GAME_DESTINATION_PATH + 2):gsub("\\", "/")
+                backup = FS.PathJoin(_BackupRoot(mod), FS.PathNormalize(relative))
+                if lfs.attributes(original, "mode") ~= "file" then
+                    return nil, AL_Text("launcher", "mods.backup.failed"):format(relative)
+                end
+                if not _CopyFile(original, backup) then
+                    os.remove(backup)
+                    return nil, AL_Text("launcher", "mods.backup.failed"):format(relative)
+                end
+            end
+            records[key] = {path = relative, existed = original and true or false}
+            local saved
+            saved, err = _SaveTable(_SettingsPath(mod.id, "backup"), records)
+            if not saved then return nil, err end
+        end
+    end
     return true
 end
 
-local function _Delete(relative)
+local function _CopyRule(mod, rule, owners)
+    local relative, err = _RelativePath(rule.dst or rule.src)
+    if not relative then return nil, err end
+    local ok
+    ok, err = _CheckOwner(mod, relative, owners)
+    if not ok then return nil, err end
+    local source = FS.PathResolveCaseInsensitive(mod.root, assert(rule.src, "Install rule needs src"))
+    local destination = FS.PathResolveCaseInsensitive(GAME_DESTINATION_PATH, relative) or
+        FS.PathJoin(GAME_DESTINATION_PATH, FS.PathNormalize(relative))
+    if not source then return nil, "Source missing: "..rule.src end
+    local copied
+    ok, err, copied = _CopyFile(source, destination)
+    if not ok then return nil, err end
+    if copied then AL_print("[Mods] "..mod.id..": Copied "..relative) end
+    return true
+end
+
+local function _Delete(mod, relative, owners)
+    local err
+    relative, err = _RelativePath(relative)
+    if not relative then return nil, err end
+    local ok
+    ok, err = _CheckOwner(mod, relative, owners)
+    if not ok then return nil, err end
     local path = FS.PathResolveCaseInsensitive(GAME_DESTINATION_PATH, relative)
     if not path then return true end
     if not FS.PathDelete(path) then return nil, "Cannot remove: "..relative end
     return true
 end
 
-local function _MakeCtx(mod, options, previous, force, languages, previousLanguages)
+local function _RestoreFiles(mod, records, owners)
+    for _, record in pairs(records) do
+        local destination = FS.PathResolveCaseInsensitive(GAME_DESTINATION_PATH, record.path) or
+            FS.PathJoin(GAME_DESTINATION_PATH, FS.PathNormalize(record.path))
+        local ok, err = _CheckOwner(mod, record.path, owners)
+        if not ok then return nil, err end
+        if record.existed then
+            ok = _CopyFile(FS.PathJoin(_BackupRoot(mod), FS.PathNormalize(record.path)), destination)
+        else
+            ok = _Delete(mod, record.path, owners)
+        end
+        if not ok then return nil, AL_Text("launcher", "mods.backup.restore"):format(record.path) end
+    end
+    return true
+end
+
+local function _ClearBackups(mod, records)
+    if next(records) == nil then return true end
+    for _, path in ipairs({_BackupRoot(mod), _SettingsPath(mod.id, "backup")}) do
+        if FS.IsFilePresent(path) and not FS.PathDelete(path) then
+            return nil, AL_Text("launcher", "mods.backup.cleanup"):format(path)
+        end
+    end
+    return true
+end
+
+local function _MakeCtx(mod, options, previous, force, languages, previousLanguages, owners)
     local context = {FS = FS, gameRoot = GAME_DESTINATION_PATH, modRoot = mod.root,
                      options = options, previous = previous or {}, force = force or false,
                      languages = languages, previousLanguages = previousLanguages}
     context.log = function(message) AL_print("[Mods] "..mod.id..": "..tostring(message)) end
     context.copy = function(src, dst)
-        local ok, err = _CopyRule(mod, {src = src, dst = dst})
+        local ok, err = _CopyRule(mod, {src = src, dst = dst}, owners)
         if not ok then context.error = err end
         return ok, err
     end
     context.remove = function(path)
-        local ok, err = _Delete(path)
+        local ok, err = _Delete(mod, path, owners)
         if not ok then context.error = err end
         return ok, err
     end
@@ -229,9 +410,9 @@ local function _CallHook(mod, name, context)
     return true
 end
 
-local function _InstallManifest(mod, context)
+local function _InstallManifest(mod, context, owners)
     for _, rule in ipairs(mod.install or {}) do
-        local ok, err = _CopyRule(mod, rule)
+        local ok, err = _CopyRule(mod, rule, owners)
         if not ok then return nil, err end
     end
     local ok, err = _CallHook(mod, "onInstall", context)
@@ -239,23 +420,26 @@ local function _InstallManifest(mod, context)
     return _CallHook(mod, "onApply", context)
 end
 
-local function _UninstallManifest(mod, context)
+local function _UninstallManifest(mod, context, records, owners)
     local ok, err = _CallHook(mod, "onUninstall", context)
     if not ok then return nil, err end
     for _, rule in ipairs(mod.install or {}) do
-        if rule.autoclear then
-            ok, err = _Delete(rule.dst or rule.src)
+        local relative
+        relative, err = _RelativePath(rule.dst or rule.src)
+        if not relative then return nil, err end
+        if rule.autoclear and not records[relative:lower()] then
+            ok, err = _Delete(mod, relative, owners)
             if not ok then return nil, err end
         end
     end
-    return true
+    return _RestoreFiles(mod, records, owners)
 end
 
 function AL_LoadActiveMods()
     return _LoadTable(MOD_ACTIVE_PATH)
 end
 
-local function _ChangeMod(mod, enabled, overrides, force, active)
+local function _ChangeMod(mod, enabled, overrides, force, active, mods)
     local path                = _SettingsPath(mod.id)
     local saved               = _LoadTable(path)
     local previous            = _Options(mod, nil, saved)
@@ -266,36 +450,66 @@ local function _ChangeMod(mod, enabled, overrides, force, active)
     local content             = {core = languages.core, mod = languages.mod, revision = revision}
     local localePath          = _SettingsPath(mod.id, "languages")
     local previousLanguages   = _LoadTable(localePath)
-    local context             = _MakeCtx(mod, values, previous, enabled and (changed or force), languages, previousLanguages)
+    local planned             = {}
+    for _, id in ipairs(active) do
+        if id ~= mod.id or enabled ~= false then planned[#planned + 1] = id end
+    end
+    if enabled and not index then planned[#planned + 1] = mod.id end
+    local owners, err = _ExclusiveOwners(mods or AL_ScanMods(), planned)
+    if not owners then return nil, err end
+    local records
+    records, err = _LoadBackups(mod)
+    if not records then return nil, err end
+    if enabled or index then
+        local backedUp
+        backedUp, err = _BackupFiles(mod, records, index ~= nil)
+        if not backedUp then return nil, err end
+    end
+    local context             = _MakeCtx(mod, values, previous, enabled and (changed or force), languages, previousLanguages, owners)
+    local function failed(reason)
+        if enabled and not index then
+            local restored, restoreError = _RestoreFiles(mod, records, owners)
+            if not restored then return nil, restoreError end
+            local cleared, clearError = _ClearBackups(mod, records)
+            if not cleared then return nil, clearError end
+        end
+        return nil, reason
+    end
     local ok, err             = true
     if enabled and (changed or force) then
-        ok, err = _InstallManifest(mod, context)
+        ok, err = _InstallManifest(mod, context, owners)
     elseif changed then
         context.options = previous
-        ok, err = _UninstallManifest(mod, context)
+        ok, err = _UninstallManifest(mod, context, records, owners)
     elseif index and (not _TablesEqual(previous, values) or not _TablesEqual(previousLanguages, content)) then
         ok, err = _CallHook(mod, "onApply", context)
     end
-    if not ok then return nil, err end
+    if not ok then return failed(err) end
     if #(mod.options or {}) > 0 and not _TablesEqual(saved, values) then
         ok, err = _SaveTable(path, values)
-        if not ok then return nil, err end
+        if not ok then return failed(err) end
     end
     if enabled ~= false and (index or enabled) and not _TablesEqual(previousLanguages, content) then
         ok, err = _SaveTable(localePath, content)
-        if not ok then return nil, err end
+        if not ok then return failed(err) end
     end
     if changed then
+        if not enabled then
+            ok, err = _ClearBackups(mod, records)
+            if not ok then return nil, err end
+        end
         if enabled then active[#active + 1] = mod.id else table.remove(active, index) end
-        return _SaveTable(MOD_ACTIVE_PATH, active)
+        ok, err = _SaveTable(MOD_ACTIVE_PATH, active)
+        if not ok then return failed(err) end
     end
     return true
 end
 
 local function _UpdateMod(id, enabled, overrides, force)
-    local mod, err = _FindMod(id)
+    local mods = AL_ScanMods()
+    local mod, err = _FindMod(id, mods)
     if not mod then return nil, err end
-    return _ChangeMod(mod, enabled, overrides, force, AL_LoadActiveMods())
+    return _ChangeMod(mod, enabled, overrides, force, AL_LoadActiveMods(), mods)
 end
 
 function AL_IsModActive(id)
@@ -327,9 +541,10 @@ end
 function AL_SyncModLanguages()
     local active = AL_LoadActiveMods()
     if #active == 0 then return true end
-    for _, mod in ipairs(AL_ScanMods()) do
+    local mods = AL_ScanMods()
+    for _, mod in ipairs(mods) do
         if _ActiveIndex(active, mod.id) then
-            local ok, err = _ChangeMod(mod, nil, nil, false, active)
+            local ok, err = _ChangeMod(mod, nil, nil, false, active, mods)
             if not ok then AL_print("[Mods] "..mod.id..": "..tostring(err)); return false end
         end
     end
@@ -402,15 +617,17 @@ function ModalShowModManager()
             if not prepared[id] then enabled[#enabled + 1] = id end
         end
         reapply = reapply or not _TablesEqual(active, enabled)
+        local owners, conflict = _ExclusiveOwners(ordered, enabled)
+        assert(owners, conflict)
         for _, mod in ipairs(ordered) do
             if response.active[mod.id] == false then
-                local applied, applyError = _ChangeMod(mod, false, prepared[mod.id].values, false, active)
+                local applied, applyError = _ChangeMod(mod, false, prepared[mod.id].values, false, active, mods)
                 if not applied then error(mod.id..": "..tostring(applyError)) end
             end
         end
         for _, mod in ipairs(ordered) do
             if response.active[mod.id] then
-                local applied, applyError = _ChangeMod(mod, true, prepared[mod.id].values, reapply, active)
+                local applied, applyError = _ChangeMod(mod, true, prepared[mod.id].values, reapply, active, mods)
                 if not applied then error(mod.id..": "..tostring(applyError)) end
             end
         end
