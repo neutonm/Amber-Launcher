@@ -87,6 +87,16 @@ function AL_ScanMods()
             end
         end
     end
+    table.sort(list, function(a, b) return a.id < b.id end)
+    local positions = {}
+    for i, mod in ipairs(list) do mod.defaultOrder = i end
+    for i, id in ipairs(_LoadTable(FS.PathJoin(FS.PathGetDirectory(MOD_ACTIVE_PATH), "_order.lua"))) do
+        positions[id] = i
+    end
+    table.sort(list, function(a, b)
+        local first, second = positions[a.id] or math.huge, positions[b.id] or math.huge
+        return first < second or first == second and a.defaultOrder < b.defaultOrder
+    end)
     return list
 end
 
@@ -336,11 +346,12 @@ function ModalShowModManager()
         for _, mod in ipairs(mods) do
             local values = _Options(mod, nil, _LoadTable(_SettingsPath(mod.id)))
             local form, displayed = AL_BuildOptions(mod.options or {}, values, _WidgetValue, mod.root)
-            prepared[mod.id] = {values = values, displayed = displayed}
+            prepared[mod.id] = {mod = mod, values = values, original = _Options(mod, nil, values), displayed = displayed}
             available[#available + 1] = {
                 id = mod.id, name = AL_Text(mod.root, "name", mod.name or mod.id), version = mod.version or "",
                 author = mod.author or "", description = AL_Text(mod.root, "description", mod.description or ""),
                 website = mod.website or "", screenshot = mod.screenshot, settings = form,
+                defaultOrder = mod.defaultOrder,
                 active = _ActiveIndex(active, mod.id) ~= nil
             }
         end
@@ -362,13 +373,40 @@ function ModalShowModManager()
                 end
             end
         end
-        for _, mod in ipairs(mods) do
-            local state = response.active and response.active[mod.id]
-            if state ~= nil then
-                local applied, applyError = _ChangeMod(mod, state, prepared[mod.id].values, false, active)
+        local ordered, seen = {}, {}
+        assert(type(response.order) == "table" and #response.order == #mods, "Invalid mod order")
+        for _, id in ipairs(response.order) do
+            assert(prepared[id] and not seen[id], "Invalid mod order")
+            seen[id] = true
+            ordered[#ordered + 1] = prepared[id].mod
+        end
+        local enabled, reapply = {}, false
+        for _, mod in ipairs(ordered) do
+            if response.active[mod.id] then
+                enabled[#enabled + 1] = mod.id
+                reapply = reapply or not _TablesEqual(prepared[mod.id].original, prepared[mod.id].values)
+            end
+        end
+        for _, id in ipairs(active) do
+            if not prepared[id] then enabled[#enabled + 1] = id end
+        end
+        reapply = reapply or not _TablesEqual(active, enabled)
+        for _, mod in ipairs(ordered) do
+            if response.active[mod.id] == false then
+                local applied, applyError = _ChangeMod(mod, false, prepared[mod.id].values, false, active)
                 if not applied then error(mod.id..": "..tostring(applyError)) end
             end
         end
+        for _, mod in ipairs(ordered) do
+            if response.active[mod.id] then
+                local applied, applyError = _ChangeMod(mod, true, prepared[mod.id].values, reapply, active)
+                if not applied then error(mod.id..": "..tostring(applyError)) end
+            end
+        end
+        local saved, saveError = _SaveTable(MOD_ACTIVE_PATH, enabled)
+        assert(saved, saveError)
+        saved, saveError = _SaveTable(FS.PathJoin(FS.PathGetDirectory(MOD_ACTIVE_PATH), "_order.lua"), response.order)
+        assert(saved, saveError)
     end)
     if not ok then
         AL_print("[Mods] "..tostring(err))

@@ -1,6 +1,6 @@
 #ifndef VERSION_H_
      #define VERSION_H_
 
-     #define BUILD_NUMBER "1259"
+     #define BUILD_NUMBER "1260"
 
 #endif

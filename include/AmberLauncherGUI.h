@@ -127,6 +127,7 @@ typedef struct _GUIOptElement
     String             *sKeyID;
     String             *sOutputString;
     String             *sResetString;
+    String             *sInitialString;
     String             *sTitle;
     String             *sTooltip;
     void               *pElement;
@@ -135,6 +136,8 @@ typedef struct _GUIOptElement
     unsigned int        dNumOfOptions;
     unsigned int        dChoice;
     unsigned int        dReset;
+    unsigned int        dInitialChoice;
+    unsigned int        dPendingChoice;
     bool_t              bReset;
 } GUIOptElement;
 
@@ -155,6 +158,8 @@ typedef struct _GUIOptions
     unsigned int        dSectionCount;
     unsigned int        dTabCount;
     Panel              *pPages;
+    Cell               *pAccept;
+    bool_t              bChanged;
 } GUIOptions;
 
 typedef struct _GUIToolElement
@@ -182,6 +187,9 @@ typedef struct _GUIModElement
     GUIOptions         *pOptions;
 
     bool_t              bActive;
+    bool_t              bInitialActive;
+    unsigned int        dInitialOrder;
+    unsigned int        dDefaultOrder;
 } GUIModElement;
 
 typedef struct _GUITweaker
@@ -242,6 +250,9 @@ typedef struct _AppGUIWidgets
     Cell               *pUpdateCell;
     Cell               *pUpdateCheckCell;
     Cell               *pUpdateCancelCell;
+    Cell               *pModsAccept;
+    Cell               *pModsUp;
+    Cell               *pModsDown;
 } AppGUIWidgets;
 
 typedef struct _AppGUIElementDB
@@ -281,6 +292,7 @@ typedef struct _AppGUI
     unsigned int        dPageMax;
 
     String             *sUILanguage;
+    GUIOptions         *pActiveOptions;
     GUIOptElement       tUILanguage;
     GUIOptElement       tUIGame;
     String             *sGameText[GAME_TEXT_MAX];

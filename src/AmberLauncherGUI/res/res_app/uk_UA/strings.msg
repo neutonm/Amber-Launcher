@@ -33,6 +33,9 @@ TXT_BTN_BROWSE                     Огляд
 TXT_BTN_SUBMIT                     Надіслати
 TXT_BTN_ACCEPT                     Застосувати
 TXT_BTN_DEFAULTS                   Типові налаштування
+TXT_MOD_ORDER_UP                   Перемістити вибраний мод угору
+TXT_MOD_ORDER_DOWN                 Перемістити вибраний мод униз
+TXT_MOD_ORDER_DEFAULT              Відновити типовий порядок модів
 TXT_BTN_CANCEL                     Скасувати
 TXT_BTN_OK                         ОК
 TXT_BTN_CONTINUE                   Продовжити

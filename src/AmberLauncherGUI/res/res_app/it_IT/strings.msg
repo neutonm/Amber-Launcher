@@ -33,6 +33,9 @@ TXT_BTN_BROWSE                     Sfoglia
 TXT_BTN_SUBMIT                     Invia
 TXT_BTN_ACCEPT                     Applica
 TXT_BTN_DEFAULTS                   Ripristina predefiniti
+TXT_MOD_ORDER_UP                   Sposta la mod selezionata in alto
+TXT_MOD_ORDER_DOWN                 Sposta la mod selezionata in basso
+TXT_MOD_ORDER_DEFAULT              Ripristina l’ordine predefinito delle mod
 TXT_BTN_CANCEL                     Annulla
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Continua

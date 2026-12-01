@@ -478,6 +478,18 @@ _OptionKey_Label(GUIOptElement *pElem);
 static void
 _Callback_OptionDefaults(GUIOptions *pOptions, Event *e);
 
+static unsigned int
+_Option_Choice(const GUIOptElement *pElem);
+
+static void
+_Options_Update(GUIOptions *pOptions);
+
+static void
+_Mods_Update(AppGUI *pApp);
+
+static void
+_Callback_ModOrder(AppGUI *pApp, Event *e);
+
 static void
 _Callback_OptionKeyCapture(GUIKeyCapture *pCapture, Event *e);
 
@@ -930,6 +942,9 @@ _Callback_OnButtonModalModManager(AppGUI *pApp, Event *e)
 
     pApp->pWindows->pLayoutExtra  = NULL;
     pApp->pWidgets->pListBox      = NULL;
+    pApp->pWidgets->pModsAccept   = NULL;
+    pApp->pWidgets->pModsUp       = NULL;
+    pApp->pWidgets->pModsDown     = NULL;
     window_stop_modal(pApp->pWindows->pWindowModal, dButtonTag);
 }
 
@@ -1665,6 +1680,7 @@ _Options_Free(GUIOptions **pOptions)
         str_destopt(&pElem->sTooltip);
         str_destopt(&pElem->sOutputString);
         str_destopt(&pElem->sResetString);
+        str_destopt(&pElem->sInitialString);
         for (j = 0; j < MAX_OPT_CHOICES; ++j)
         {
             str_destopt(&pElem->sOptTitle[j]);
@@ -1826,6 +1842,12 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
         }
         pPage->dEnd = pOptions->dCount;
     }
+    for (i = 0; i < pOptions->dCount; ++i)
+    {
+        GUIOptElement *pElem = &pOptions->tElements[i];
+        pElem->dInitialChoice = pElem->dChoice;
+        pElem->sInitialString = pElem->sOutputString ? str_copy(pElem->sOutputString) : NULL;
+    }
     return pOptions;
 
 invalid:
@@ -1837,7 +1859,72 @@ invalid:
 static bool_t
 _Options_Show(GUIOptions *pOptions, const char *sTitle)
 {
-    return _Nappgui_ShowModal(pOptions->pApp, Panel_GetModalOptions(pOptions), sTitle) == MODAL_ACCEPT;
+    bool_t bAccepted;
+    pOptions->pApp->pActiveOptions = pOptions;
+    bAccepted = _Nappgui_ShowModal(pOptions->pApp, Panel_GetModalOptions(pOptions), sTitle) == MODAL_ACCEPT;
+    pOptions->pApp->pActiveOptions = NULL;
+    pOptions->pAccept = NULL;
+    return bAccepted;
+}
+
+static unsigned int
+_Option_Choice(const GUIOptElement *pElem)
+{
+    unsigned int i, dValue = 0;
+    switch (pElem->eType)
+    {
+        case UI_WIDGET_RADIO:
+            for (i = 0; i < pElem->dNumOfOptions; ++i)
+            {
+                if (button_get_state(layout_get_button((Layout*)pElem->pElement, (i % 3) * 2 + 1, i / 3)) == ekGUI_ON)
+                {
+                    return i;
+                }
+            }
+            return pElem->dChoice;
+        case UI_WIDGET_CHECKBOX:
+            return button_get_state((Button*)pElem->pElement) == ekGUI_ON ? 1 : 0;
+        case UI_WIDGET_POPUP:
+            return popup_get_selected((PopUp*)pElem->pElement);
+        case UI_WIDGET_LISTBOX:
+            for (i = 0; i < pElem->dNumOfOptions; ++i)
+            {
+                if (listbox_checked((ListBox*)pElem->pElement, i))
+                {
+                    dValue |= 1U << i;
+                }
+            }
+            return dValue;
+        case UI_WIDGET_KEY:
+            return pElem->dPendingChoice;
+        default:
+            return pElem->dChoice;
+    }
+}
+
+static void
+_Options_Update(GUIOptions *pOptions)
+{
+    unsigned int i;
+    bool_t bChanged = FALSE;
+    for (i = 0; i < pOptions->dCount; ++i)
+    {
+        const GUIOptElement *pElem = &pOptions->tElements[i];
+        if (pElem->eType == UI_WIDGET_EDIT)
+        {
+            const char *sValue = edit_get_text((Edit*)pElem->pElement);
+            bChanged = strcmp(sValue, tc(pElem->sOutputString)) != 0;
+        }
+        else
+        {
+            bChanged = _Option_Choice(pElem) != pElem->dChoice;
+        }
+        if (bChanged)
+        {
+            break;
+        }
+    }
+    cell_enabled(pOptions->pAccept, bChanged);
 }
 
 static SVarTable *
@@ -2021,6 +2108,7 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions, unsigned int dFirst, unsigne
                     Button *pButton = button_push();
 
                     pElem->pElement = pButton;
+                    pElem->dPendingChoice = pElem->dChoice;
                     _OptionKey_Label(pElem);
                     button_width(pButton, 96.f);
                     button_tag(pButton, i);
@@ -2211,6 +2299,8 @@ Panel_GetModalOptions(GUIOptions *pOptions)
     layout_halign(pLayoutButtons, 3, 0, ekRIGHT);
     layout_button(pLayoutButtons, pButtonCancel, 2, 0);
     layout_button(pLayoutButtons, pButtonAccept, 3, 0);
+    pOptions->pAccept = layout_cell(pLayoutButtons, 3, 0);
+    cell_enabled(pOptions->pAccept, FALSE);
     
     /* Layout: Main */
     layout_margin(pLayoutMain, LAYOUT_DEFAULT_MARGIN);
@@ -2271,6 +2361,7 @@ _Callback_ModSettings(GUIModElement *pMod, Event *e)
     if (pMod->pOptions != NULL)
     {
         _Options_Show(pMod->pOptions, tc(pMod->sName));
+        _Mods_Update(pMod->pOptions->pApp);
     }
     unref(e);
 }
@@ -2391,6 +2482,76 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
 }
 
 static void
+_Mods_Update(AppGUI *pApp)
+{
+    const ListBox *pListbox = pApp->pWidgets->pListBox;
+    unsigned int i, dCount = listbox_count(pListbox);
+    unsigned int dSelected = listbox_get_selected(pListbox);
+    bool_t bChanged = FALSE;
+    for (i = 0; i < dCount; ++i)
+    {
+        GUIModElement *pMod = &pApp->pElementSets->pModElementArray[i];
+        pMod->bActive = listbox_checked(pListbox, i);
+        bChanged |= pMod->bActive != pMod->bInitialActive || pMod->dInitialOrder != i ||
+            (pMod->pOptions != NULL && pMod->pOptions->bChanged);
+    }
+    cell_enabled(pApp->pWidgets->pModsAccept, bChanged);
+    cell_enabled(pApp->pWidgets->pModsUp, dSelected < dCount && dSelected > 0);
+    cell_enabled(pApp->pWidgets->pModsDown, dSelected < dCount && dSelected + 1 < dCount);
+}
+
+static void
+_Callback_ModOrder(AppGUI *pApp, Event *e)
+{
+    ListBox *pListbox = pApp->pWidgets->pListBox;
+    GUIModElement *pMods = pApp->pElementSets->pModElementArray;
+    unsigned int dAction = button_get_tag(event_sender(e, Button));
+    unsigned int dCount = listbox_count(pListbox), dSelected = listbox_get_selected(pListbox);
+    unsigned int i, j;
+    String *sSelected = dSelected < dCount ? pMods[dSelected].sID : NULL;
+
+    _Mods_Update(pApp);
+    if (dAction == 2)
+    {
+        for (i = 0; i < dCount; ++i)
+        {
+            for (j = i + 1; j < dCount; ++j)
+            {
+                if (pMods[j].dDefaultOrder < pMods[i].dDefaultOrder)
+                {
+                    GUIModElement tMod = pMods[i];
+                    pMods[i] = pMods[j];
+                    pMods[j] = tMod;
+                }
+            }
+        }
+    }
+    else if (dSelected < dCount && (dAction == 0 ? dSelected > 0 : dSelected + 1 < dCount))
+    {
+        unsigned int dOther = dAction == 0 ? dSelected - 1 : dSelected + 1;
+        GUIModElement tMod = pMods[dSelected];
+        pMods[dSelected] = pMods[dOther];
+        pMods[dOther] = tMod;
+    }
+    for (i = 0; i < dCount; ++i)
+    {
+        listbox_set_elem(pListbox, i, tc(pMods[i].sName), NULL);
+        listbox_check(pListbox, i, pMods[i].bActive);
+        if (pMods[i].sID == sSelected)
+        {
+            dSelected = i;
+        }
+    }
+    if (dSelected < dCount)
+    {
+        listbox_select(pListbox, dSelected, TRUE);
+        layout_panel_replace(pApp->pWindows->pLayoutExtra,
+            _Panel_GetModalModManagerSubpanel(pApp, dSelected), 1, 0);
+    }
+    _Mods_Update(pApp);
+}
+
+static void
 _Callback_OnModManagerListbox(AppGUI *pApp, Event *e)
 {
     const EvButton *p = event_params(e, EvButton);
@@ -2409,6 +2570,7 @@ _Callback_OnModManagerListbox(AppGUI *pApp, Event *e)
         pApp->pWindows->pLayoutExtra,
         _Panel_GetModalModManagerSubpanel(pApp,p->index),
         1, 0);
+    _Mods_Update(pApp);
     unref(e);
 }
 
@@ -2420,7 +2582,8 @@ Panel_GetModalModManager(AppGUI* pApp)
     Layout      *pLayoutMain        = layout_create(1,2);
     Layout      *pLayoutButtons     = layout_create(2,1);
     Layout      *pLayoutCore        = layout_create(2,1);
-    Layout      *pLayoutListboxes   = layout_create(1,1);
+    Layout      *pLayoutListboxes   = layout_create(1,2);
+    Layout      *pLayoutOrder       = layout_create(4,1);
     Button      *pButtonCancel      = button_push();
     Button      *pButtonOK          = button_push();
     ListBox     *pListboxMods       = listbox_create();
@@ -2444,7 +2607,7 @@ Panel_GetModalModManager(AppGUI* pApp)
 
     /* Listboxes: */
     listbox_checkbox(pListboxMods, TRUE);
-    listbox_size(pListboxMods, s2df((PANEL_DEFAULT_W / 2.f) - 16.f, 480));
+    listbox_size(pListboxMods, s2df((PANEL_DEFAULT_W / 2.f) - 16.f, PANEL_DEFAULT_H - 32.f - _fDefMarg));
     listbox_OnSelect(pListboxMods, listener(pApp, _Callback_OnModManagerListbox, AppGUI));
     for(i = 0; i < MAX_MOD_ELEMS;i++)
     {
@@ -2466,6 +2629,26 @@ Panel_GetModalModManager(AppGUI* pApp)
 
     /* Layout: Listboxes */
     layout_listbox(pLayoutListboxes, pListboxMods, 0, 0);
+    for (i = 0; i < 3; ++i)
+    {
+        Button *pButton = button_push();
+        button_text(pButton, i == 0 ? "\xE2\x86\x91" : i == 1 ? "\xE2\x86\x93" : TXT_BTN_DEFAULTS);
+        if (i < 2)
+        {
+            button_width(pButton, 32.f);
+        }
+        button_tooltip(pButton, i == 0 ? TXT_MOD_ORDER_UP : i == 1 ? TXT_MOD_ORDER_DOWN : TXT_MOD_ORDER_DEFAULT);
+        button_tag(pButton, i);
+        button_OnClick(pButton, listener(pApp, _Callback_ModOrder, AppGUI));
+        layout_button(pLayoutOrder, pButton, i == 2 ? 3 : i, 0);
+    }
+    layout_hexpand(pLayoutOrder, 2);
+    layout_hmargin(pLayoutOrder, 0, 8.f);
+    layout_vmargin(pLayoutListboxes, 0, _fDefMarg);
+    layout_vsize(pLayoutListboxes, 1, 32.f);
+    layout_layout(pLayoutListboxes, pLayoutOrder, 0, 1);
+    pApp->pWidgets->pModsUp   = layout_cell(pLayoutOrder, 0, 0);
+    pApp->pWidgets->pModsDown = layout_cell(pLayoutOrder, 1, 0);
 
     /* Layout: Core */
     layout_hsize(pLayoutCore, 0, (PANEL_DEFAULT_W / 2.f) - 16.f);
@@ -2479,6 +2662,8 @@ Panel_GetModalModManager(AppGUI* pApp)
     layout_margin4(pLayoutButtons, _fDefMarg * 2.f, _fDefMarg, _fDefMarg, _fDefMarg);
     layout_button(pLayoutButtons, pButtonCancel, 0, 0);
     layout_button(pLayoutButtons, pButtonOK, 1, 0);
+    pApp->pWidgets->pModsAccept = layout_cell(pLayoutButtons, 1, 0);
+    _Mods_Update(pApp);
     layout_halign(pLayoutButtons, 0, 0, ekLEFT);
     layout_halign(pLayoutButtons, 1, 0, ekRIGHT);
 
@@ -3723,7 +3908,7 @@ _Callback_OptionDefaults(GUIOptions *pOptions, Event *e)
                 }
                 break;
             case UI_WIDGET_KEY:
-                pElem->dChoice = pElem->dReset;
+                pElem->dPendingChoice = pElem->dReset;
                 _OptionKey_Label(pElem);
                 break;
             default:
@@ -3731,6 +3916,7 @@ _Callback_OptionDefaults(GUIOptions *pOptions, Event *e)
         }
     }
     window_update(pOptions->pApp->pWindows->pWindowModal);
+    _Options_Update(pOptions);
     unref(e);
 }
 
@@ -3740,21 +3926,21 @@ _OptionKey_Label(GUIOptElement *pElem)
     unsigned int i;
     char sCode[8];
 
-    if (pElem->dChoice == 1 || pElem->dChoice == 2 || pElem->dChoice == 4)
+    if (pElem->dPendingChoice == 1 || pElem->dPendingChoice == 2 || pElem->dPendingChoice == 4)
     {
-        button_text((Button*)pElem->pElement, pElem->dChoice == 1 ? TXT_KEY_MOUSE_LEFT :
-            pElem->dChoice == 2 ? TXT_KEY_MOUSE_RIGHT : TXT_KEY_MOUSE_MIDDLE);
+        button_text((Button*)pElem->pElement, pElem->dPendingChoice == 1 ? TXT_KEY_MOUSE_LEFT :
+            pElem->dPendingChoice == 2 ? TXT_KEY_MOUSE_RIGHT : TXT_KEY_MOUSE_MIDDLE);
         return;
     }
     for (i = 0; i < sizeof(_tOptionKeys) / sizeof(_tOptionKeys[0]); ++i)
     {
-        if (_tOptionKeys[i].dCode == pElem->dChoice)
+        if (_tOptionKeys[i].dCode == pElem->dPendingChoice)
         {
             button_text((Button*)pElem->pElement, keybuf_str(_tOptionKeys[i].eKey));
             return;
         }
     }
-    snprintf(sCode, sizeof(sCode), "0x%02X", pElem->dChoice);
+    snprintf(sCode, sizeof(sCode), "0x%02X", pElem->dPendingChoice);
     button_text((Button*)pElem->pElement, sCode);
 }
 
@@ -3777,7 +3963,7 @@ _Callback_OptionKeyCapture(GUIKeyCapture *pCapture, Event *e)
     {
         if (_tOptionKeys[i].eKey == pKey->key)
         {
-            pCapture->pElement->dChoice = _tOptionKeys[i].dCode;
+            pCapture->pElement->dPendingChoice = _tOptionKeys[i].dCode;
             window_stop_modal(pCapture->pWindow, MODAL_ACCEPT);
             return;
         }
@@ -3794,7 +3980,7 @@ _Callback_OptionMouseCapture(GUIKeyCapture *pCapture, Event *e)
     {
         return;
     }
-    pCapture->pElement->dChoice = pMouse->button == ekGUI_MOUSE_LEFT ? 1 :
+    pCapture->pElement->dPendingChoice = pMouse->button == ekGUI_MOUSE_LEFT ? 1 :
         pMouse->button == ekGUI_MOUSE_RIGHT ? 2 : 4;
     window_stop_modal(pCapture->pWindow, MODAL_ACCEPT);
 }
@@ -3835,6 +4021,7 @@ _Callback_OptionKeySelect(GUIOptions *pOptions, Event *e)
     pOptions->pApp->pWindows->pWindowModal = pParent;
     window_destroy(&tCapture.pWindow);
     _OptionKey_Label(pElem);
+    _Options_Update(pOptions);
 }
 
 void
@@ -3849,84 +4036,19 @@ Callback_OnButtonModalOptions(GUIOptions *pOptions, Event *e)
         if (dButtonTag == MODAL_ACCEPT)
         {
             unsigned int i;
-            for(i = 0; i < pOptions->dCount; i++)
+            pOptions->bChanged = FALSE;
+            for (i = 0; i < pOptions->dCount; ++i)
             {
                 GUIOptElement *pElem = &pOptions->tElements[i];
-
-                if (pElem->eType == UI_WIDGET_NULL)
+                if (pElem->eType == UI_WIDGET_EDIT)
                 {
-                    continue;
+                    str_upd(&pElem->sOutputString, edit_get_text((Edit*)pElem->pElement));
+                    pOptions->bChanged |= !str_equ(pElem->sOutputString, tc(pElem->sInitialString));
                 }
-
-                switch(pElem->eType)
+                else
                 {
-                    case UI_WIDGET_RADIO:
-                        {
-                            unsigned int j;
-                            Layout *pLayout = (Layout*)pElem->pElement;
-
-                            /* Layout because it contains multiple buttons */
-                            for(j = 0; j < pElem->dNumOfOptions; j++)
-                            {
-                                unsigned int pos           = (j % 3) * 2;
-                                const Button *pRadioButton = layout_get_button(pLayout, pos + 1, j / 3);
-                                const gui_state_t eState   = button_get_state(pRadioButton);
-
-                                if (eState == ekGUI_ON)
-                                {
-                                    pElem->dChoice = j;
-                                    break;
-                                }
-                            }
-                        }
-                        break;
-                    case UI_WIDGET_CHECKBOX:
-                        {
-                            const Button *pButtonUI = (const Button*)pElem->pElement;
-                            unsigned int dIndex     = button_get_state(pButtonUI);
-                            pElem->dChoice          = dIndex == ekGUI_OFF ? 0 : 1;
-                        }
-                        break;
-                    case UI_WIDGET_POPUP:
-                        {
-                            const PopUp *pPopup = (const PopUp*)pElem->pElement;
-                            unsigned int dIndex = popup_get_selected(pPopup);
-                            pElem->dChoice      = dIndex;
-                        }
-                        break;
-                    case UI_WIDGET_EDIT:
-                        {
-                            const Edit *pEdit    = (const Edit*)pElem->pElement;
-                            const char_t *pValue = edit_get_text(pEdit);
-                            str_upd(&pElem->sOutputString, pValue);
-                        }
-                        break;
-                    case UI_WIDGET_LISTBOX:
-                        {
-                            const ListBox *pListbox = (const ListBox*)pElem->pElement;
-                            unsigned int j;
-
-                            for(j = 0; j < listbox_count(pListbox); j++)
-                            {
-                                const bool_t bIsChecked = listbox_checked(pListbox, j);
-                                if (bIsChecked)
-                                {
-                                    pElem->dChoice |=  (1U << j);
-                                }
-                                else
-                                {
-                                    pElem->dChoice &= ~(1U << j);
-                                }
-                                /* str_upd(&pElem->sOutputString, listbox_get_text(pListbox, j)); */
-                            }
-                        }
-                        break;
-                    case UI_WIDGET_KEY:
-                    case UI_WIDGET_LINE:
-                    case UI_WIDGET_NULL:
-                    case UI_WIDGET_MAX:
-                    default:
-                        break;
+                    pElem->dChoice = _Option_Choice(pElem);
+                    pOptions->bChanged |= pElem->dChoice != pElem->dInitialChoice;
                 }
             }
         }
@@ -4498,6 +4620,14 @@ GUIThread_SchedulePanelSet(AppGUI *pApp, EPanelType eType, FPanelFlags dFlags)
 static void
 _Nappgui_Update(AppGUI *pApp, const real64_t prtime, const real64_t crtime)
 {
+    if (pApp->pActiveOptions != NULL)
+    {
+        _Options_Update(pApp->pActiveOptions);
+    }
+    else if (pApp->pWidgets->pModsAccept != NULL)
+    {
+        _Mods_Update(pApp);
+    }
     if (pApp->dStatusGameID != pApp->pAppCore->dActiveGameID)
     {
         if (pApp->bOfferUpdate)
@@ -5988,7 +6118,7 @@ _ProcessUIEvent(
                 {
                     const SVar *pEntry = _SVar_Index(pMods, i);
                     const SVarTable *pMod;
-                    const SVar *pSettings, *pActive;
+                    const SVar *pSettings, *pActive, *pDefaultOrder;
                     GUIModElement *pDst;
                     if (pEntry == NULL || pEntry->eType != CTYPE_LUATABLE)
                     {
@@ -6010,6 +6140,11 @@ _ProcessUIEvent(
                     }
                     pActive       = _SVar_Field(pMod, "active");
                     pDst->bActive  = pActive != NULL && SVAR_IS_BOOL(*pActive) && SVAR_GET_BOOL(*pActive);
+                    pDst->bInitialActive = pDst->bActive;
+                    pDst->dInitialOrder = dCount - 1;
+                    pDefaultOrder = _SVar_Field(pMod, "defaultOrder");
+                    pDst->dDefaultOrder = pDefaultOrder != NULL && SVAR_IS_DOUBLE(*pDefaultOrder) ?
+                        (unsigned int)SVAR_GET_DOUBLE(*pDefaultOrder) : dCount;
                 }
                 if (dCount == 0)
                 {
@@ -6021,6 +6156,7 @@ _ProcessUIEvent(
                 {
                     SVarTable *pActiveValues  = _SVar_TableNew(dCount);
                     SVarTable *pOptionValues  = _SVar_TableNew(dCount);
+                    SVarTable *pOrderValues   = _SVar_TableNew(dCount);
                     SVAR_BOOL(tRetVal.tKeys[0].tVar, CTRUE);
                     for (i = 0; i < dCount; ++i)
                     {
@@ -6028,6 +6164,8 @@ _ProcessUIEvent(
                         SVar tValue;
                         SVAR_BOOL(tValue, pMod->bActive);
                         _SVar_TableAdd(pActiveValues, tc(pMod->sID), &tValue);
+                        _SVar_String(&tValue, tc(pMod->sID));
+                        _SVar_TableAdd(pOrderValues, NULL, &tValue);
                         if (pMod->pOptions != NULL)
                         {
                             SVAR_LUATABLE(tValue, _Options_Values(pMod->pOptions));
@@ -6038,8 +6176,13 @@ _ProcessUIEvent(
                     tRetVal.tKeys[tRetVal.dCount - 1].tVar.dFlags |= SVAR_FLAG_OWNED;
                     SVARKEYB_LUATABLE(tRetVal, "options", pOptionValues);
                     tRetVal.tKeys[tRetVal.dCount - 1].tVar.dFlags |= SVAR_FLAG_OWNED;
+                    SVARKEYB_LUATABLE(tRetVal, "order", pOrderValues);
+                    tRetVal.tKeys[tRetVal.dCount - 1].tVar.dFlags |= SVAR_FLAG_OWNED;
                 }
                 pApp->pWidgets->pListBox = NULL;
+                pApp->pWidgets->pModsAccept = NULL;
+                pApp->pWidgets->pModsUp = NULL;
+                pApp->pWidgets->pModsDown = NULL;
                 pApp->pWindows->pLayoutExtra = NULL;
                 _Mods_Clear(pApp);
             }

@@ -33,6 +33,9 @@ TXT_BTN_BROWSE                     Durchsuchen
 TXT_BTN_SUBMIT                     Senden
 TXT_BTN_ACCEPT                     Übernehmen
 TXT_BTN_DEFAULTS                   Standardwerte wiederherstellen
+TXT_MOD_ORDER_UP                   Ausgewählten Mod nach oben verschieben
+TXT_MOD_ORDER_DOWN                 Ausgewählten Mod nach unten verschieben
+TXT_MOD_ORDER_DEFAULT              Standardreihenfolge der Mods wiederherstellen
 TXT_BTN_CANCEL                     Abbrechen
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Fortfahren
