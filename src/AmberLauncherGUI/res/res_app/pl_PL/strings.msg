@@ -36,6 +36,8 @@ TXT_BTN_DEFAULTS                   Przywróć domyślne
 TXT_MOD_ORDER_UP                   Przenieś wybrany mod w górę
 TXT_MOD_ORDER_DOWN                 Przenieś wybrany mod w dół
 TXT_MOD_ORDER_DEFAULT              Przywróć domyślną kolejność modów
+TXT_BTN_README                     Czytaj mnie
+TXT_BTN_CLOSE                      Zamknij
 TXT_BTN_CANCEL                     Anuluj
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Kontynuuj
@@ -88,4 +90,5 @@ TXT_KEY_MOUSE_RIGHT                Prawy myszy
 TXT_KEY_MOUSE_MIDDLE               Środkowy myszy
 
 TXT_ERROR_NO_OPTIONS               Brak dostępnych opcji.
+TXT_ERROR_README                   Nie udało się otworzyć pliku Czytaj mnie.
 TXT_LOCALISATION_CORE              Wybierz język tekstów i dialogów mówionych podstawowej gry.

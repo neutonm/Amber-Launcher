@@ -573,6 +573,9 @@ static void
 _Callback_ModSettings(GUIModElement *pMod, Event *e);
 
 static void
+_Callback_ModReadme(AppGUI *pApp, Event *e);
+
+static void
 _Callback_OnModManagerListbox(AppGUI *pApp, Event *e);
 
 static void
@@ -2343,6 +2346,7 @@ _Mods_Clear(AppGUI *pApp)
         str_destopt(&pMod->sVersion);
         str_destopt(&pMod->sWebsite);
         str_destopt(&pMod->sScreenshot);
+        str_destopt(&pMod->sReadme);
         _Options_Free(&pMod->pOptions);
     }
     memset(pApp->pElementSets->pModElementArray, 0, sizeof(GUIModElement) * MAX_MOD_ELEMS);
@@ -2366,6 +2370,48 @@ _Callback_ModSettings(GUIModElement *pMod, Event *e)
     unref(e);
 }
 
+static void
+_Callback_ModReadme(AppGUI *pApp, Event *e)
+{
+    const unsigned int dIndex = button_get_tag(event_sender(e, Button));
+    const GUIModElement *pMod = &pApp->pElementSets->pModElementArray[dIndex];
+    String   *sText   = hfile_string(tc(pMod->sReadme), NULL);
+    String   *sTitle  = str_printf("%s - %s", tc(pMod->sName), TXT_BTN_README);
+    Panel    *pPanel  = panel_create();
+    Layout   *pLayout = layout_create(1, 2);
+    TextView *pText   = textview_create();
+    Button   *pClose  = button_push();
+
+    if (sText == NULL)
+    {
+        _al_printf(pApp, "[Mods] Cannot read %s\n", tc(pMod->sReadme));
+    }
+    textview_size(pText, s2df(PANEL_DEFAULT_W, PANEL_DEFAULT_H - 80.f));
+    textview_wrap(pText, TRUE);
+    textview_editable(pText, FALSE);
+    textview_scroll_visible(pText, FALSE, TRUE);
+    textview_writef(pText, sText ? tc(sText) : TXT_ERROR_README);
+
+    button_text(pClose, TXT_BTN_CLOSE);
+    button_width(pClose, 96.f);
+    button_tag(pClose, MODAL_ACCEPT);
+    button_OnClick(pClose, listener(pApp, Callback_OnButtonModalMessage, AppGUI));
+
+    layout_textview(pLayout, pText, 0, 0);
+    layout_button(pLayout, pClose, 0, 1);
+    layout_margin(pLayout, 16.f);
+    layout_vmargin(pLayout, 0, 16.f);
+    layout_vexpand(pLayout, 0);
+    cell_padding(layout_cell(pLayout, 0, 0), 8.f);
+    layout_halign(pLayout, 0, 1, ekRIGHT);
+    layout_valign(pLayout, 0, 1, ekBOTTOM);
+    panel_layout(pPanel, pLayout);
+
+    _Nappgui_ShowModal(pApp, pPanel, tc(sTitle));
+    str_destroy(&sTitle);
+    str_destopt(&sText);
+}
+
 static Panel*
 _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
 {
@@ -2375,12 +2421,14 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
     Layout      *pLayoutScreen      = layout_create(1,1);
     Layout      *pLayoutModPreview  = layout_create(1, 6);
     Layout      *pLayoutDescription = layout_create(1,1);
+    Layout      *pLayoutButtons     = layout_create(3,1);
     Label       *pLabelModTitle     = label_create();
     Label       *pLabelModAuthor    = label_create();
     Label       *pLabelModDesc      = label_create();
     Label       *pLabelModVersion   = label_create();
     Label       *pLabelModWebsite   = label_create();
     Button      *pSettings         = button_push();
+    Button      *pReadme           = button_push();
     ImageView   *pImageViewScreen   = imageview_create();
     Font        *pFontBold          = font_system(16, ekFBOLD);
     Font        *pFontItalic        = font_system(16, ekFITALIC );
@@ -2451,6 +2499,16 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
 
     button_text(pSettings, TXT_TOOLTIP_SETTINGS);
     button_OnClick(pSettings, listener(pElem, _Callback_ModSettings, GUIModElement));
+    button_text(pReadme, TXT_BTN_README);
+    button_tag(pReadme, dModIndex);
+    button_OnClick(pReadme, listener(pApp, _Callback_ModReadme, AppGUI));
+
+    layout_hexpand(pLayoutButtons, 0);
+    layout_hmargin(pLayoutButtons, 1, _fDefMarg);
+    layout_button(pLayoutButtons, pReadme, 1, 0);
+    layout_button(pLayoutButtons, pSettings, 2, 0);
+    cell_enabled(layout_cell(pLayoutButtons, 1, 0), !str_empty(pElem->sReadme));
+    cell_visible(layout_cell(pLayoutButtons, 2, 0), pElem->pOptions != NULL && pElem->pOptions->dCount > 0);
 
     panel_size(pPanelPreview, s2df(0.f, PANEL_DEFAULT_H - 32.f - _fDefMarg * 4.f));
     panel_layout(pPanelPreview, pLayoutModPreview);
@@ -2462,8 +2520,7 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
     layout_vsize(pLayoutMain, 1, 32.f);
     layout_valign(pLayoutMain, 0, 1, ekBOTTOM);
     layout_panel(pLayoutMain, pPanelPreview, 0, 0);
-    layout_button(pLayoutMain, pSettings, 0, 1);
-    layout_show_row(pLayoutMain, 1, pElem->pOptions != NULL && pElem->pOptions->dCount > 0);
+    layout_layout(pLayoutMain, pLayoutButtons, 0, 1);
 
     /* Panel: Main */
     panel_size(pPanelMain, 
@@ -6133,6 +6190,7 @@ _ProcessUIEvent(
                     pDst->sVersion     = _Mod_Text(pMod, "version");
                     pDst->sWebsite     = _Mod_Text(pMod, "website");
                     pDst->sScreenshot  = _Mod_Text(pMod, "screenshot");
+                    pDst->sReadme      = _Mod_Text(pMod, "readme");
                     pSettings          = _SVar_Field(pMod, "settings");
                     if (pSettings != NULL && pSettings->eType == CTYPE_LUATABLE)
                     {

@@ -36,6 +36,8 @@ TXT_BTN_DEFAULTS                   Standardwerte wiederherstellen
 TXT_MOD_ORDER_UP                   Ausgewählten Mod nach oben verschieben
 TXT_MOD_ORDER_DOWN                 Ausgewählten Mod nach unten verschieben
 TXT_MOD_ORDER_DEFAULT              Standardreihenfolge der Mods wiederherstellen
+TXT_BTN_README                     Liesmich
+TXT_BTN_CLOSE                      Schließen
 TXT_BTN_CANCEL                     Abbrechen
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Fortfahren
@@ -88,4 +90,5 @@ TXT_KEY_MOUSE_RIGHT                Maus rechts
 TXT_KEY_MOUSE_MIDDLE               Maus Mitte
 
 TXT_ERROR_NO_OPTIONS               Keine Optionen verfügbar.
+TXT_ERROR_README                   Die Liesmich-Datei konnte nicht geöffnet werden.
 TXT_LOCALISATION_CORE              Wählen Sie die Sprache für Texte und Sprachausgabe des Basisspiels.

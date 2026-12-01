@@ -36,6 +36,8 @@ TXT_BTN_DEFAULTS        Set to Defaults
 TXT_MOD_ORDER_UP        Move selected mod up
 TXT_MOD_ORDER_DOWN      Move selected mod down
 TXT_MOD_ORDER_DEFAULT   Restore the default mod order
+TXT_BTN_README          Readme
+TXT_BTN_CLOSE           Close
 TXT_BTN_CANCEL          Cancel
 TXT_BTN_OK              OK
 TXT_BTN_CONTINUE        Continue
@@ -88,4 +90,5 @@ TXT_KEY_MOUSE_RIGHT     Right Mouse
 TXT_KEY_MOUSE_MIDDLE    Middle Mouse
 
 TXT_ERROR_NO_OPTIONS    No options are available.
+TXT_ERROR_README        The readme could not be opened.
 TXT_LOCALISATION_CORE   Select the language for core game texts and voiceovers.

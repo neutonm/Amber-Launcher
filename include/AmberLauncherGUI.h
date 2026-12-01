@@ -184,6 +184,7 @@ typedef struct _GUIModElement
     String             *sVersion;
     String             *sWebsite;
     String             *sScreenshot;
+    String             *sReadme;
     GUIOptions         *pOptions;
 
     bool_t              bActive;

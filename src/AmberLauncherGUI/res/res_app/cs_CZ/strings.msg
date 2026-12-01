@@ -36,6 +36,8 @@ TXT_BTN_DEFAULTS                   Obnovit výchozí
 TXT_MOD_ORDER_UP                   Posunout vybraný mod nahoru
 TXT_MOD_ORDER_DOWN                 Posunout vybraný mod dolů
 TXT_MOD_ORDER_DEFAULT              Obnovit výchozí pořadí modů
+TXT_BTN_README                     Čtěte mě
+TXT_BTN_CLOSE                      Zavřít
 TXT_BTN_CANCEL                     Zrušit
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Pokračovat
@@ -88,4 +90,5 @@ TXT_KEY_MOUSE_RIGHT                Pravé tlačítko
 TXT_KEY_MOUSE_MIDDLE               Prostřední tlačítko
 
 TXT_ERROR_NO_OPTIONS               Nejsou dostupné žádné možnosti.
+TXT_ERROR_README                   Soubor Čtěte mě se nepodařilo otevřít.
 TXT_LOCALISATION_CORE              Vyberte jazyk textů a dabingu základní hry.

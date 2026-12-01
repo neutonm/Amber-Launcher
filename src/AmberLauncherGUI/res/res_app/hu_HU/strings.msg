@@ -36,6 +36,8 @@ TXT_BTN_DEFAULTS                   Alapértékek visszaállítása
 TXT_MOD_ORDER_UP                   Kijelölt mod mozgatása felfelé
 TXT_MOD_ORDER_DOWN                 Kijelölt mod mozgatása lefelé
 TXT_MOD_ORDER_DEFAULT              Modok alapértelmezett sorrendjének visszaállítása
+TXT_BTN_README                     Olvass el
+TXT_BTN_CLOSE                      Bezárás
 TXT_BTN_CANCEL                     Mégse
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Folytatás
@@ -88,4 +90,5 @@ TXT_KEY_MOUSE_RIGHT                Jobb egérgomb
 TXT_KEY_MOUSE_MIDDLE               Középső egérgomb
 
 TXT_ERROR_NO_OPTIONS               Nincsenek elérhető beállítások.
+TXT_ERROR_README                   Az Olvass el fájl nem nyitható meg.
 TXT_LOCALISATION_CORE              Válassza ki az alapjáték szövegeinek és szinkronjának nyelvét.

@@ -36,6 +36,8 @@ TXT_BTN_DEFAULTS                   Valeurs par défaut
 TXT_MOD_ORDER_UP                   Monter le mod sélectionné
 TXT_MOD_ORDER_DOWN                 Descendre le mod sélectionné
 TXT_MOD_ORDER_DEFAULT              Rétablir l’ordre des mods par défaut
+TXT_BTN_README                     Lisez-moi
+TXT_BTN_CLOSE                      Fermer
 TXT_BTN_CANCEL                     Annuler
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Continuer
@@ -88,4 +90,5 @@ TXT_KEY_MOUSE_RIGHT                Souris droite
 TXT_KEY_MOUSE_MIDDLE               Souris milieu
 
 TXT_ERROR_NO_OPTIONS               Aucune option disponible.
+TXT_ERROR_README                   Le fichier Lisez-moi n’a pas pu être ouvert.
 TXT_LOCALISATION_CORE              Sélectionnez la langue des textes et des voix du jeu de base.

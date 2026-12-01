@@ -336,6 +336,16 @@ function AL_SyncModLanguages()
     return true
 end
 
+local function _ReadmePath(root)
+
+    for _, relative in ipairs({FS.PathJoin("Locales", AL_UILanguage(), "readme.txt"), "readme.txt"}) do
+        local path = FS.PathResolveCaseInsensitive(root, relative)
+        if path and lfs.attributes(path, "mode") == "file" then
+            return path
+        end
+    end
+end
+
 function ModalShowModManager()
     if GAME_CURRENT == GAME_NULL then return false end
     local game   = GAME_CURRENT
@@ -351,6 +361,7 @@ function ModalShowModManager()
                 id = mod.id, name = AL_Text(mod.root, "name", mod.name or mod.id), version = mod.version or "",
                 author = mod.author or "", description = AL_Text(mod.root, "description", mod.description or ""),
                 website = mod.website or "", screenshot = mod.screenshot, settings = form,
+                readme = _ReadmePath(mod.root),
                 defaultOrder = mod.defaultOrder,
                 active = _ActiveIndex(active, mod.id) ~= nil
             }

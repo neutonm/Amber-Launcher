@@ -36,6 +36,8 @@ TXT_BTN_DEFAULTS                   Restablecer valores
 TXT_MOD_ORDER_UP                   Subir el mod seleccionado
 TXT_MOD_ORDER_DOWN                 Bajar el mod seleccionado
 TXT_MOD_ORDER_DEFAULT              Restaurar el orden predeterminado de los mods
+TXT_BTN_README                     Léeme
+TXT_BTN_CLOSE                      Cerrar
 TXT_BTN_CANCEL                     Cancelar
 TXT_BTN_OK                         Aceptar
 TXT_BTN_CONTINUE                   Continuar
@@ -88,4 +90,5 @@ TXT_KEY_MOUSE_RIGHT                Ratón derecho
 TXT_KEY_MOUSE_MIDDLE               Ratón central
 
 TXT_ERROR_NO_OPTIONS               No hay opciones disponibles.
+TXT_ERROR_README                   No se pudo abrir el archivo Léeme.
 TXT_LOCALISATION_CORE              Selecciona el idioma de los textos y las voces del juego base.

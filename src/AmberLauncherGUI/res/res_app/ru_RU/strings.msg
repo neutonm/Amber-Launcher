@@ -36,6 +36,8 @@ TXT_BTN_DEFAULTS                   По умолчанию
 TXT_MOD_ORDER_UP                   Переместить выбранный мод вверх
 TXT_MOD_ORDER_DOWN                 Переместить выбранный мод вниз
 TXT_MOD_ORDER_DEFAULT              Восстановить порядок модов по умолчанию
+TXT_BTN_README                     Описание
+TXT_BTN_CLOSE                      Закрыть
 TXT_BTN_CANCEL                     Отмена
 TXT_BTN_OK                         ОК
 TXT_BTN_CONTINUE                   Продолжить
@@ -88,4 +90,5 @@ TXT_KEY_MOUSE_RIGHT                Правая кнопка
 TXT_KEY_MOUSE_MIDDLE               Средняя кнопка
 
 TXT_ERROR_NO_OPTIONS               Нет доступных параметров.
+TXT_ERROR_README                   Не удалось открыть файл описания.
 TXT_LOCALISATION_CORE              Выберите язык текстов и озвучки основной игры.

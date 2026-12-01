@@ -36,6 +36,8 @@ TXT_BTN_DEFAULTS                   Ripristina predefiniti
 TXT_MOD_ORDER_UP                   Sposta la mod selezionata in alto
 TXT_MOD_ORDER_DOWN                 Sposta la mod selezionata in basso
 TXT_MOD_ORDER_DEFAULT              Ripristina l’ordine predefinito delle mod
+TXT_BTN_README                     Leggimi
+TXT_BTN_CLOSE                      Chiudi
 TXT_BTN_CANCEL                     Annulla
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Continua
@@ -88,4 +90,5 @@ TXT_KEY_MOUSE_RIGHT                Mouse destro
 TXT_KEY_MOUSE_MIDDLE               Mouse centrale
 
 TXT_ERROR_NO_OPTIONS               Nessuna opzione disponibile.
+TXT_ERROR_README                   Impossibile aprire il file Leggimi.
 TXT_LOCALISATION_CORE              Seleziona la lingua dei testi e delle voci del gioco base.
