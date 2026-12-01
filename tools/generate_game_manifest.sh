@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Generates or updates a game manifest from selected repository files
+# Generates or updates a game manifest; release-files.txt optionally filters files
 # Usage: ./generate_game_manifest.sh source_dir manifest.json
 # Include list: relative files, directories or globs; blank lines and # comments are ignored
 # Needs:  jq, sha256sum, GNU findutils, GNU coreutils (stat)
@@ -14,14 +14,14 @@ if [[ $# -ne 2 ]]; then
   exit 1
 fi
 
-root_dir=$(realpath "$1")
-include_file=$(realpath "$root_dir/$INCLUDE_FILE")
-manifest=$(realpath -m "$2")
-
-if [[ ! -d "$root_dir" || ! -f "$include_file" ]]; then
-  echo "Source directory and $INCLUDE_FILE must exist." >&2
+if [[ ! -d "$1" ]]; then
+  echo "Source directory does not exist: $1" >&2
   exit 1
 fi
+
+root_dir=$(realpath "$1")
+include_file="$root_dir/$INCLUDE_FILE"
+manifest=$(realpath -m "$2")
 
 mkdir -p "$(dirname "$manifest")"
 
@@ -50,6 +50,11 @@ shopt -s nullglob
 scan() {
   local pattern path matched
   local IFS=
+
+  if [[ ! -f "$include_file" ]]; then
+    find "$root_dir" -type f -print0
+    return
+  fi
 
   while read -r pattern || [[ -n "$pattern" ]]; do
     pattern=${pattern%$'\r'}
