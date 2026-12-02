@@ -7,7 +7,7 @@ function events.GameActivated(gameID)
     local assets = FS.PathJoin(LAUNCHER_PATH, "Data", "Launcher", "Assets")
     for _, locale in ipairs(GAME_LOCALES) do
         locale.core = FS.PathResolveCaseInsensitive(assets,
-            "local-mm7-"..locale.code:sub(1, 2).."-core.jpg") or locale.core
+            "local-mm7-"..locale.code:sub(1, 2).."-core.jpg") or ""
     end
     AL.CommandAdd("Localisation", AL_ConfigureLocalisation, -40)
 end

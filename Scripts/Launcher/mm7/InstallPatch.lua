@@ -16,7 +16,7 @@ local function _InstallPatch()
 
     local archivesDir = FS.PathJoin("Data", "Launcher", "Archives")
 
-    for _, name in ipairs({"_grayfacePatch257.zip", "_mm7.zip"}) do
+    for _, name in ipairs({"_mm7_grayfacePatch257.zip", "_mm7.zip"}) do
         local path = FS.PathResolveCaseInsensitive(archivesDir, name)
         if not path then
             AL_print("[Game] Failed to find archive: "..FS.PathJoin(archivesDir, name))

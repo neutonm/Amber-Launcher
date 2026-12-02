@@ -21,8 +21,8 @@ end
 local function InstallMod(destinationFolder)
 
     local archivesDir   = FS.PathJoin("Data", "Launcher", "Archives")
-    local patchZipName  = "_grayfacePatch257.zip"
-    local modZipName    = "_mod.zip"
+    local patchZipName  = "_mm7_grayfacePatch257.zip"
+    local modZipName    = "_amber.zip"
     local patchZip      = FS.PathResolveCaseInsensitive(archivesDir, patchZipName)
     local modZip        = FS.PathResolveCaseInsensitive(archivesDir, modZipName)
 
@@ -36,11 +36,11 @@ local function InstallMod(destinationFolder)
     end
 
     if not AL.ArchiveExtract(patchZip, destinationFolder) then
-        AL_print("[Game] Failed to extract _grayfacePatch257")
+        AL_print("[Game] Failed to extract "..patchZipName)
         return false
     end
     if not AL.ArchiveExtract(modZip, destinationFolder) then
-        AL_print("[Game] Failed to extract _mod.zip")
+        AL_print("[Game] Failed to extract "..modZipName)
         return false
     end
     local obsolete = FS.PathResolveCaseInsensitive(destinationFolder, "mod.ini")

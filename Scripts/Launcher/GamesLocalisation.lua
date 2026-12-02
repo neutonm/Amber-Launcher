@@ -30,7 +30,7 @@ end
 
 local function _LocaliseCore(locale, root)
 
-    local archive = AL_LocalisationArchive("core", locale.code)
+    local archive = AL_LocalisationArchive(locale.baseGame:lower().."_core", locale.code)
     if not archive then return false end
     for _, path in ipairs(locale.backupFiles or {}) do
         if not FS.PathResolveCaseInsensitive(_BackupRoot(root), path) and
@@ -63,8 +63,9 @@ function AL_CreateGameLocales(baseGame)
     for _, source in ipairs(profile.locales) do
         local locale = {}
         for key, value in pairs(source) do locale[key] = value end
-        locale.core = FS.PathJoin(LAUNCHER_PATH, "Data", "Launcher", "Assets", "local-"..locale.code:sub(1, 2).."-core.png")
-        locale.coreAvailable = locale.code == "en_en" or not not AL_LocalisationArchive("core", locale.code)
+        locale.baseGame      = baseGame
+        locale.coreAvailable = locale.code == "en_en" or
+            not not AL_LocalisationArchive(baseGame:lower().."_core", locale.code)
         result[#result + 1]   = locale
     end
     return result

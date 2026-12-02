@@ -4,23 +4,23 @@
 local _TweakerWizardEntries = {
     {
         tag = "strafe",
-        { imagePath = "Data/Launcher/Assets/tweak-strafe-a.gif" },
-        { imagePath = "Data/Launcher/Assets/tweak-strafe-b.gif" },
+        { imagePath = "Data/Launcher/Assets/tweak-mm7-strafe-a.gif" },
+        { imagePath = "Data/Launcher/Assets/tweak-mm7-strafe-b.gif" },
     },
     {
         tag = "gui",
-        { imagePath = "Data/Launcher/Assets/tweak-gui-a.jpg" },
-        { imagePath = "Data/Launcher/Assets/tweak-gui-b.jpg" }
+        { imagePath = "Data/Launcher/Assets/tweak-mm7-gui-a.jpg" },
+        { imagePath = "Data/Launcher/Assets/tweak-mm7-gui-b.jpg" }
     },
     {
         tag = "david",
-        { imagePath = "Data/Launcher/Assets/tweak-daveher-a.jpg" },
-        { imagePath = "Data/Launcher/Assets/tweak-daveher-b.jpg" }
+        { imagePath = "Data/Launcher/Assets/tweak-mm7-daveher-a.jpg" },
+        { imagePath = "Data/Launcher/Assets/tweak-mm7-daveher-b.jpg" }
     },
     {
         tag = "mapicons",
-        { imagePath = "Data/Launcher/Assets/tweak-mapicons-a.jpg" },
-        { imagePath = "Data/Launcher/Assets/tweak-mapicons-b.jpg" }
+        { imagePath = "Data/Launcher/Assets/tweak-amber-mapicons-a.jpg" },
+        { imagePath = "Data/Launcher/Assets/tweak-amber-mapicons-b.jpg" }
     },
     {
         tag = "desktoplink",

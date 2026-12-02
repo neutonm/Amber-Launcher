@@ -10,7 +10,7 @@ local function _LocaliseMod(locale, root)
         end
         return true
     end
-    local archive = AL_LocalisationArchive("mod", locale.code)
+    local archive = AL_LocalisationArchive("amber_mod", locale.code)
     return archive and FS.DirectoryEnsure(directory) and AL.ArchiveExtract(archive, directory) or false
 end
 
@@ -19,12 +19,14 @@ function events.GameActivated(gameID)
     if gameID ~= MODID.AMBER and gameID ~= MODID.AMBERBETA then return end
     GAME_LOCALES = AL_CreateGameLocales(GAME_CURRENT.baseGame)
     for _, locale in ipairs(GAME_LOCALES) do
-        if locale.code == "en_en" or AL_LocalisationArchive("mod", locale.code) then
+        locale.core = FS.PathJoin(LAUNCHER_PATH, "Data", "Launcher", "Assets",
+            "local-amber-"..locale.code:sub(1, 2).."-core.png")
+        if locale.code == "en_en" or AL_LocalisationArchive("amber_mod", locale.code) then
             locale.modCb        = _LocaliseMod
             locale.modAvailable = true
             locale.mod          = ""
             if locale.code == "en_en" then
-                locale.mod = FS.PathJoin(LAUNCHER_PATH, "Data", "Launcher", "Assets", "local-en-mod.png")
+                locale.mod = FS.PathJoin(LAUNCHER_PATH, "Data", "Launcher", "Assets", "local-amber-en-mod.png")
             end
         end
     end
