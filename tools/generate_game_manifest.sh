@@ -92,6 +92,7 @@ scan() {
 
 scan | LC_ALL=C sort -zu |
 while IFS= read -r -d '' f; do
+  case "$f" in */.al-download/*|*/.downloaded) continue ;; esac
   [[ "$f" == "$manifest" || "$f" == "${manifest}.tmp" ||
      "$f" == "$tmp_files" || "$f" == "$include_file" ]] && continue
   rel="${f#$root_dir/}"

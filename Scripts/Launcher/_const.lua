@@ -26,7 +26,8 @@ UIEVENT = {
     LANGUAGE            = 17, -- Launcher language and game UI texts
     STATUSBAR           = 18,
     PROGRESS            = 19,
-    MAX                 = 20
+    DOWNLOAD            = 20,
+    MAX                 = 21
 }
 
 UIWIDGET = {

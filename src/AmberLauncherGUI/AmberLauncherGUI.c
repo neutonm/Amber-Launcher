@@ -79,6 +79,7 @@ const char* EUIEventTypeStrings[] = {
     "LANGUAGE",
     "STATUSBAR",
     "PROGRESS",
+    "DOWNLOAD",
     NULL
 };
 
@@ -174,6 +175,7 @@ typedef struct GUIOperation
     EGUIOperation       eType;
     real32_t            fProgress;
     bool_t              bProgressChanged;
+    bool_t              bCancelled;
     bool_t              bUIWaiting;
     bool_t              bUIProcessing;
     bool_t              bUIReady;
@@ -183,6 +185,20 @@ typedef struct GUIOperation
     SVarKeyBundle       tUIResult;
 } GUIOperation;
 
+typedef struct GUIDownload
+{
+    GUIOperation        tOperation;
+    String             *sURL;
+    const char         *sManifest;
+    const char         *sDestination;
+    const char         *sRevision;
+    Cell               *pNext;
+    Cell               *pCancel;
+    bool_t              bCloseOnSuccess;
+    bool_t              bDone;
+    bool_t              bSuccess;
+} GUIDownload;
+
 typedef struct
 {
     Http               *pHttp;
@@ -190,6 +206,7 @@ typedef struct
     AppGUI             *pApp;
     bool_t              bStopped;
     uint64_t            dDeadline;
+    GUIOperation       *pOutput;
 } InetUpdaterSession;
 
 typedef struct
@@ -306,6 +323,22 @@ static void
 _Operation_Progress(AppGUI *pApp, real32_t fProgress);
 
 static void
+_Operation_SetProgress(GUIOperation *pOperation, real32_t fProgress);
+
+static void
+_Operation_Log(GUIOperation *pOperation, const char *sText);
+
+static bool_t
+_Operation_Cancelled(GUIOperation *pOperation);
+
+static void
+_Transfer_Log(AppGUI *pApp, GUIOperation *pOutput, const char *sFormat, ...);
+
+static bool_t
+_Download_Show(AppGUI *pApp, const char *sManifest, const char *sDestination,
+    const char *sRevision, bool_t bCloseOnSuccess);
+
+static void
 _Nappgui_Update(AppGUI *pApp, const real64_t prtime, const real64_t crtime);
 
 static SVarTable*
@@ -400,6 +433,9 @@ _AutoUpdate_EnsureDirectory(const char *sPath);
 
 static String *
 _AutoUpdate_FileURL(const char *sManifestURL, const char *sPath);
+
+static bool_t
+_AutoUpdate_FileMatches(const char *sPath, const InetUpdaterFile *pFile);
 
 static bool_t
 _AutoUpdate_Update_DownloadFiles(
@@ -574,6 +610,27 @@ _Callback_ModSettings(GUIModElement *pMod, Event *e);
 
 static void
 _Callback_ModReadme(AppGUI *pApp, Event *e);
+
+static void
+_Callback_ModDownload(AppGUI *pApp, Event *e);
+
+static void
+_Download_Cancel(GUIDownload *pDownload);
+
+static void
+_Callback_DownloadButton(GUIDownload *pDownload, Event *e);
+
+static void
+_Callback_DownloadStart(GUIDownload *pDownload, Event *e);
+
+static uint32_t
+_Download_Main(GUIDownload *pDownload);
+
+static void
+_Download_Update(GUIDownload *pDownload);
+
+static void
+_Download_End(GUIDownload *pDownload, const uint32_t dResult);
 
 static void
 _Callback_OnModManagerListbox(AppGUI *pApp, Event *e);
@@ -2340,6 +2397,7 @@ _Mods_Clear(AppGUI *pApp)
     {
         GUIModElement *pMod = &pApp->pElementSets->pModElementArray[i];
         str_destopt(&pMod->sID);
+        str_destopt(&pMod->sRoot);
         str_destopt(&pMod->sName);
         str_destopt(&pMod->sAuthor);
         str_destopt(&pMod->sDescription);
@@ -2347,6 +2405,7 @@ _Mods_Clear(AppGUI *pApp)
         str_destopt(&pMod->sWebsite);
         str_destopt(&pMod->sScreenshot);
         str_destopt(&pMod->sReadme);
+        str_destopt(&pMod->sDownload);
         _Options_Free(&pMod->pOptions);
     }
     memset(pApp->pElementSets->pModElementArray, 0, sizeof(GUIModElement) * MAX_MOD_ELEMS);
@@ -2412,6 +2471,40 @@ _Callback_ModReadme(AppGUI *pApp, Event *e)
     str_destopt(&sText);
 }
 
+static void
+_Callback_ModDownload(AppGUI *pApp, Event *e)
+{
+    unsigned int dIndex = button_get_tag(event_sender(e, Button));
+    GUIModElement *pMod = &pApp->pElementSets->pModElementArray[dIndex];
+    const String *sRoot = pMod->sRoot;
+
+    _Mods_Update(pApp);
+    if (_Download_Show(pApp, tc(pMod->sDownload), tc(sRoot), tc(pMod->sVersion), FALSE))
+    {
+        String *sReadme = str_cpath("%s/Locales/%s/readme.txt", tc(sRoot),
+            pApp->sUILanguage ? tc(pApp->sUILanguage) : "en_US");
+        pMod->bDownloaded = TRUE;
+        pMod->bContentChanged = pMod->bActive;
+        if (hfile_exists(tc(sReadme), NULL))
+        {
+            str_upd(&pMod->sReadme, tc(sReadme));
+        }
+        else if (str_empty(pMod->sReadme))
+        {
+            str_destroy(&sReadme);
+            sReadme = str_cpath("%s/readme.txt", tc(sRoot));
+            if (hfile_exists(tc(sReadme), NULL))
+            {
+                str_upd(&pMod->sReadme, tc(sReadme));
+            }
+        }
+        str_destroy(&sReadme);
+        layout_panel_replace(pApp->pWindows->pLayoutExtra,
+            _Panel_GetModalModManagerSubpanel(pApp, dIndex), 1, 0);
+    }
+    _Mods_Update(pApp);
+}
+
 static Panel*
 _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
 {
@@ -2421,7 +2514,7 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
     Layout      *pLayoutScreen      = layout_create(1,1);
     Layout      *pLayoutModPreview  = layout_create(1, 6);
     Layout      *pLayoutDescription = layout_create(1,1);
-    Layout      *pLayoutButtons     = layout_create(3,1);
+    Layout      *pLayoutButtons     = layout_create(4,1);
     Label       *pLabelModTitle     = label_create();
     Label       *pLabelModAuthor    = label_create();
     Label       *pLabelModDesc      = label_create();
@@ -2429,6 +2522,7 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
     Label       *pLabelModWebsite   = label_create();
     Button      *pSettings         = button_push();
     Button      *pReadme           = button_push();
+    Button      *pDownload         = button_push();
     ImageView   *pImageViewScreen   = imageview_create();
     Font        *pFontBold          = font_system(16, ekFBOLD);
     Font        *pFontItalic        = font_system(16, ekFITALIC );
@@ -2502,11 +2596,18 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
     button_text(pReadme, TXT_BTN_README);
     button_tag(pReadme, dModIndex);
     button_OnClick(pReadme, listener(pApp, _Callback_ModReadme, AppGUI));
+    button_text(pDownload, TXT_BTN_DOWNLOAD);
+    button_tag(pDownload, dModIndex);
+    button_OnClick(pDownload, listener(pApp, _Callback_ModDownload, AppGUI));
 
     layout_hexpand(pLayoutButtons, 0);
     layout_hmargin(pLayoutButtons, 1, _fDefMarg);
     layout_button(pLayoutButtons, pReadme, 1, 0);
     layout_button(pLayoutButtons, pSettings, 2, 0);
+    layout_button(pLayoutButtons, pDownload, 3, 0);
+    layout_show_col(pLayoutButtons, 1, pElem->bDownloaded);
+    layout_show_col(pLayoutButtons, 2, pElem->bDownloaded);
+    layout_show_col(pLayoutButtons, 3, !pElem->bDownloaded);
     cell_enabled(layout_cell(pLayoutButtons, 1, 0), !str_empty(pElem->sReadme));
     cell_visible(layout_cell(pLayoutButtons, 2, 0), pElem->pOptions != NULL && pElem->pOptions->dCount > 0);
 
@@ -2548,8 +2649,13 @@ _Mods_Update(AppGUI *pApp)
     for (i = 0; i < dCount; ++i)
     {
         GUIModElement *pMod = &pApp->pElementSets->pModElementArray[i];
+        if (!pMod->bDownloaded && !pMod->bActive)
+        {
+            listbox_check((ListBox*)pListbox, i, FALSE);
+        }
         pMod->bActive = listbox_checked(pListbox, i);
         bChanged |= pMod->bActive != pMod->bInitialActive || pMod->dInitialOrder != i ||
+            (pMod->bActive && pMod->bContentChanged) ||
             (pMod->pOptions != NULL && pMod->pOptions->bChanged);
     }
     cell_enabled(pApp->pWidgets->pModsAccept, bChanged);
@@ -3051,6 +3157,7 @@ _AutoUpdate_IsRelativePath(const char *sPath)
     while (*p != '\0')
     {
         const char *sPart = p;
+        size_t dLength;
         while (*p != '\0' && *p != '/' && *p != '\\')
         {
             if (*p == ':')
@@ -3059,9 +3166,21 @@ _AutoUpdate_IsRelativePath(const char *sPath)
             }
             ++p;
         }
-        if (p == sPart || (p - sPart == 2 && sPart[0] == '.' && sPart[1] == '.'))
+        if (p == sPart || (p - sPart == 1 && sPart[0] == '.') ||
+            (p - sPart == 2 && sPart[0] == '.' && sPart[1] == '.'))
         {
             return FALSE;
+        }
+        dLength = (size_t)(p - sPart);
+        if (sPart == sPath && dLength < 16)
+        {
+            char sFirst[16];
+            memcpy(sFirst, sPart, dLength);
+            sFirst[dLength] = '\0';
+            if (str_equ_nocase(sFirst, ".al-download") || str_equ_nocase(sFirst, ".downloaded"))
+            {
+                return FALSE;
+            }
         }
         if (*p != '\0')
         {
@@ -3213,11 +3332,11 @@ _AutoUpdate_SetCooldown(InetUpdaterSession *pSession, uint32_t dStatus, const ch
         bSaved = stm_state(pFile) == ekSTOK;
         stm_close(&pFile);
     }
-    _al_printf(pSession->pApp, "[Updater] Requests stopped (HTTP %u). Cooldown: %llu seconds.\n",
+    _Transfer_Log(pSession->pApp, pSession->pOutput, "[Updater] Requests stopped (HTTP %u). Cooldown: %llu seconds.\n",
         dStatus, (unsigned long long)(_tUpdater.dCooldownUntil - dNow));
     if (!bSaved)
     {
-        _al_printf(pSession->pApp, "[Updater] Couldn't save cooldown: %s\n", tc(_tUpdater.sCooldownPath));
+        _Transfer_Log(pSession->pApp, pSession->pOutput, "[Updater] Couldn't save cooldown: %s\n", tc(_tUpdater.sCooldownPath));
     }
 }
 
@@ -3236,13 +3355,20 @@ _AutoUpdate_Get(InetUpdaterSession *pSession, const char *sURL,
 
     *pStatus = 0;
     *pError  = ekIOK;
-    if (pSession->bStopped)
+    if (pSession->bStopped || _Operation_Cancelled(pSession->pOutput))
     {
         *pError = ekISERVER;
         url_destroy(&pURL);
         return NULL;
     }
     bmutex_lock(_tUpdater.pMutex);
+    if (_Operation_Cancelled(pSession->pOutput))
+    {
+        *pError = ekIUNDEF;
+        bmutex_unlock(_tUpdater.pMutex);
+        url_destroy(&pURL);
+        return NULL;
+    }
     if (pSession->dDeadline != 0 && btime_now() >= pSession->dDeadline)
     {
         pSession->bStopped = TRUE;
@@ -3257,12 +3383,12 @@ _AutoUpdate_Get(InetUpdaterSession *pSession, const char *sURL,
         *pError = ekISERVER;
         if (_tUpdater.bConfigured)
         {
-            _al_printf(pSession->pApp, "[Updater] Cooldown active: %llu seconds remaining. No request sent.\n",
+            _Transfer_Log(pSession->pApp, pSession->pOutput, "[Updater] Cooldown active: %llu seconds remaining. No request sent.\n",
                 (unsigned long long)(_tUpdater.dCooldownUntil - btime_now() / 1000000));
         }
         else
         {
-            _al_printf(pSession->pApp, "[Updater] Request blocked: invalid settings in _const.lua.\n");
+            _Transfer_Log(pSession->pApp, pSession->pOutput, "[Updater] Request blocked: invalid settings in _const.lua.\n");
         }
         bmutex_unlock(_tUpdater.pMutex);
         url_destroy(&pURL);
@@ -3332,15 +3458,15 @@ _AutoUpdate_LoadManifest(AppGUI *pApp, InetUpdaterSession *pSession, const char 
 
     if (sURL == NULL || sURL[0] == '\0')
     {
-        _al_printf(pApp, "[Updater] No manifest URL is configured.\n");
+        _Transfer_Log(pApp, pSession->pOutput, "[Updater] No manifest URL is configured.\n");
         return NULL;
     }
 
-    _al_printf(pApp, "[Updater] Fetching manifest:\n\t%s\n", sURL);
+    _Transfer_Log(pApp, pSession->pOutput, "[Updater] Fetching manifest:\n\t%s\n", sURL);
     pStream = _AutoUpdate_Get(pSession, sURL, &dResult, &eInetError);
     if (pStream == NULL || eInetError != ekIOK || dResult < 200 || dResult >= 300)
     {
-        _al_printf(pApp,
+        _Transfer_Log(pApp, pSession->pOutput,
             "[Updater] Couldn't fetch manifest: %s\n"
             "\tHTTP status: %u\n\tNetwork error: %s\n",
             sURL, dResult, _AutoUpdate_NetworkError(eInetError));
@@ -3354,10 +3480,10 @@ _AutoUpdate_LoadManifest(AppGUI *pApp, InetUpdaterSession *pSession, const char 
     pJson = json_read(pStream, NULL, InetUpdaterJSONData);
     stm_close(&pStream);
 
-    if (pJson == NULL || pJson->launcher == NULL || pJson->files == NULL ||
-        pJson->launcher->version < 0 || pJson->launcher->build < 0)
+    if (pJson == NULL || pJson->files == NULL || (pSession->pOutput == NULL &&
+        (pJson->launcher == NULL || pJson->launcher->version < 0 || pJson->launcher->build < 0)))
     {
-        _al_printf(pApp, "[Updater] Invalid manifest: %s\n", sURL);
+        _Transfer_Log(pApp, pSession->pOutput, "[Updater] Invalid manifest: %s\n", sURL);
         if (pJson != NULL)
         {
             json_destroy(&pJson, InetUpdaterJSONData);
@@ -3367,9 +3493,10 @@ _AutoUpdate_LoadManifest(AppGUI *pApp, InetUpdaterSession *pSession, const char 
 
     arrst_foreach(elem, pJson->files, InetUpdaterFile)
         if (elem->path == NULL || !_AutoUpdate_IsRelativePath(tc(elem->path)) ||
-            elem->sha256 == NULL || tc(elem->sha256)[0] == '\0')
+            elem->sha256 == NULL || str_len(elem->sha256) != 64 ||
+            strspn(tc(elem->sha256), "0123456789abcdefABCDEF") != 64)
         {
-            _al_printf(pApp, "[Updater] Invalid file entry in manifest: %s\n", sURL);
+            _Transfer_Log(pApp, pSession->pOutput, "[Updater] Invalid file entry in manifest: %s\n", sURL);
             json_destroy(&pJson, InetUpdaterJSONData);
             return NULL;
         }
@@ -3482,7 +3609,11 @@ _AutoUpdate_FileURL(const char *sManifestURL, const char *sPath)
     stm_write(pURL, (const byte_t *)sManifestURL, (uint32_t)(sRootEnd - sManifestURL));
     while (*p != '\0')
     {
-        if ((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') ||
+        if (*p == '\\')
+        {
+            stm_write_u8(pURL, '/');
+        }
+        else if ((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') ||
             (*p >= '0' && *p <= '9') || strchr("-._~/", *p) != NULL)
         {
             stm_write_u8(pURL, *p);
@@ -3499,6 +3630,23 @@ _AutoUpdate_FileURL(const char *sManifestURL, const char *sPath)
 }
 
 static bool_t
+_AutoUpdate_FileMatches(const char *sPath, const InetUpdaterFile *pFile)
+{
+    uint64_t dSize;
+    char *sHash;
+    bool_t bMatches;
+
+    if (!bfile_lstat(sPath, NULL, &dSize, NULL, NULL) || dSize != pFile->size)
+    {
+        return FALSE;
+    }
+    sHash = AmberLauncher_SHA256_HashFile(sPath);
+    bMatches = sHash != NULL && str_equ_nocase(tc(pFile->sha256), sHash);
+    free(sHash);
+    return bMatches;
+}
+
+static bool_t
 _AutoUpdate_Update_DownloadFiles(
     AppGUI *pApp,
     InetUpdaterSession *pSession,
@@ -3510,83 +3658,280 @@ _AutoUpdate_Update_DownloadFiles(
     bool_t bForceDownload)
 {
     arrst_foreach(elem, pJson->files, InetUpdaterFile)
-        String  *sLocalPath    = str_cpath("%s/%s", sDestination, tc(elem->path));
-        String  *sParent       = NULL;
-        bool_t  bFileExists    = hfile_exists(tc(sLocalPath), 0);
-        bool_t  bSuccess       = TRUE;
-        char    *sSHA256Hash   = AmberLauncher_SHA256_HashFile(tc(sLocalPath));
-        String  *sDownloadLink = _AutoUpdate_FileURL(sManifestURL, tc(elem->path));
-        Stream  *pDownloadFile = NULL;
-        Stream  *pOutputFile   = NULL;
-        uint32_t dResult       = 0;
-        ierror_t eInetError    = ekIOK;
+        String *sLocal = str_cpath("%s/%s", sDestination, tc(elem->path));
+        String *sTemporary = str_cpath("%s/.al-download/%s", sDestination, tc(elem->path));
+        String *sLink = _AutoUpdate_FileURL(sManifestURL, tc(elem->path));
+        String *sParent = NULL;
+        bool_t bSuccess = !_Operation_Cancelled(pSession->pOutput);
 
-        if (bForceDownload || !bFileExists || sSHA256Hash == NULL ||
-            str_cmp(elem->sha256, sSHA256Hash) != 0)
+        if (bSuccess && (bForceDownload || !_AutoUpdate_FileMatches(tc(sLocal), elem)))
         {
-            _al_printf(pApp, "[Updater] Downloading %s...\n", tc(sDownloadLink));
-            pDownloadFile = _AutoUpdate_Get(pSession, tc(sDownloadLink), &dResult, &eInetError);
-            if (pDownloadFile == NULL || eInetError != ekIOK || dResult < 200 || dResult >= 300)
+            if (bForceDownload || !_AutoUpdate_FileMatches(tc(sTemporary), elem))
             {
-                _al_printf(pApp,
-                    "[Updater] Couldn't download %s (HTTP %u, network error: %s).\n",
-                    tc(sDownloadLink), dResult, _AutoUpdate_NetworkError(eInetError));
-                bSuccess = FALSE;
-            }
-            else
-            {
-                str_split_pathname(tc(sLocalPath), &sParent, NULL);
-                if (!_AutoUpdate_EnsureDirectory(tc(sParent)))
+                Stream *pBody, *pFile = NULL;
+                uint32_t dStatus = 0;
+                ierror_t eError = ekIOK;
+
+                _Transfer_Log(pApp, pSession->pOutput, "[Updater] Downloading %s...\n", tc(sLink));
+                pBody = _AutoUpdate_Get(pSession, tc(sLink), &dStatus, &eError);
+                bSuccess = pBody != NULL && eError == ekIOK && dStatus >= 200 && dStatus < 300;
+                if (!bSuccess)
                 {
-                    _al_printf(pApp, "[Updater] Couldn't create directory: %s\n", tc(sParent));
-                    bSuccess = FALSE;
-                }
-                /* stm_to_file does not overwrite existing files. */
-                if (bSuccess && bFileExists)
-                {
-                    bfile_delete(tc(sLocalPath), NULL);
-                }
-                if (bSuccess)
-                {
-                    pOutputFile = stm_to_file(tc(sLocalPath), NULL);
-                }
-                if (pOutputFile == NULL)
-                {
-                    _al_printf(pApp, "[Updater] Couldn't open file for writing: %s\n", tc(elem->path));
-                    bSuccess = FALSE;
+                    if (!_Operation_Cancelled(pSession->pOutput))
+                    {
+                        _Transfer_Log(pApp, pSession->pOutput,
+                            "[Updater] Couldn't download %s (HTTP %u, network error: %s).\n",
+                            tc(sLink), dStatus, _AutoUpdate_NetworkError(eError));
+                    }
                 }
                 else
                 {
-                    stm_write(pOutputFile, stm_buffer(pDownloadFile), stm_buffer_size(pDownloadFile));
-                    bSuccess = stm_state(pOutputFile) == ekSTOK;
-                    stm_close(&pOutputFile);
-                    if (!bSuccess)
+                    str_split_pathname(tc(sTemporary), &sParent, NULL);
+                    bSuccess = _AutoUpdate_EnsureDirectory(tc(sParent));
+                    if (bSuccess && hfile_exists(tc(sTemporary), NULL))
                     {
-                        _al_printf(pApp, "[Updater] Couldn't write file: %s\n", tc(elem->path));
+                        bSuccess = bfile_delete(tc(sTemporary), NULL);
+                    }
+                    if (bSuccess)
+                    {
+                        pFile = stm_to_file(tc(sTemporary), NULL);
+                    }
+                    bSuccess = pFile != NULL;
+                    if (pFile != NULL)
+                    {
+                        stm_write(pFile, stm_buffer(pBody), stm_buffer_size(pBody));
+                        bSuccess = stm_state(pFile) == ekSTOK;
+                        stm_close(&pFile);
                     }
                 }
+                if (pBody != NULL)
+                {
+                    stm_close(&pBody);
+                }
+                if (bSuccess)
+                {
+                    bSuccess = _AutoUpdate_FileMatches(tc(sTemporary), elem);
+                }
+            }
+            bSuccess = bSuccess && !_Operation_Cancelled(pSession->pOutput);
+            if (bSuccess)
+            {
+                str_destopt(&sParent);
+                str_split_pathname(tc(sLocal), &sParent, NULL);
+                bSuccess = _AutoUpdate_EnsureDirectory(tc(sParent));
+                if (bSuccess && hfile_exists(tc(sLocal), NULL))
+                {
+                    bSuccess = bfile_delete(tc(sLocal), NULL);
+                }
+                if (bSuccess)
+                {
+                    bSuccess = bfile_rename(tc(sTemporary), tc(sLocal), NULL);
+                }
+            }
+            if (!bSuccess && !_Operation_Cancelled(pSession->pOutput))
+            {
+                _Transfer_Log(pApp, pSession->pOutput, "[Updater] Could not verify or save %s.\n", tc(elem->path));
             }
         }
-
-        if (pDownloadFile != NULL)
-        {
-            stm_close(&pDownloadFile);
-        }
-        str_destroy(&sDownloadLink);
-        str_destroy(&sLocalPath);
+        str_destroy(&sLocal);
+        str_destroy(&sTemporary);
+        str_destroy(&sLink);
         str_destopt(&sParent);
-        free(sSHA256Hash);
-
         if (!bSuccess)
         {
             return FALSE;
         }
-
-        *fProgressIndex += 1.0f;
-        _Operation_Progress(pApp, *fProgressIndex / fProgressMax);
+        *fProgressIndex += 1.f;
+        if (pSession->pOutput != NULL)
+        {
+            _Operation_SetProgress(pSession->pOutput, *fProgressIndex / fProgressMax);
+        }
+        else
+        {
+            _Operation_Progress(pApp, *fProgressIndex / fProgressMax);
+        }
     arrst_end()
+    return !_Operation_Cancelled(pSession->pOutput);
+}
 
-    return TRUE;
+static uint32_t
+_Download_Main(GUIDownload *pDownload)
+{
+    AppGUI *pApp = pDownload->tOperation.pApp;
+    InetUpdaterSession tSession = {0};
+    InetUpdaterJSONData *pManifest;
+    real32_t fProgress = 0.f;
+    bool_t bSuccess;
+
+    tSession.pApp = pApp;
+    tSession.pOutput = &pDownload->tOperation;
+    pManifest = _AutoUpdate_LoadManifest(pApp, &tSession, tc(pDownload->sURL));
+    bSuccess = pManifest != NULL && arrst_size(pManifest->files, InetUpdaterFile) > 0;
+    if (bSuccess)
+    {
+        bSuccess = _AutoUpdate_Update_DownloadFiles(pApp, &tSession, pManifest, tc(pDownload->sURL),
+            pDownload->sDestination, &fProgress, (real32_t)arrst_size(pManifest->files, InetUpdaterFile), FALSE);
+    }
+    if (bSuccess && pDownload->sRevision != NULL)
+    {
+        String *sMarker = str_cpath("%s/.downloaded", pDownload->sDestination);
+        String *sStamp = str_printf("%s\n%s", pDownload->sRevision, pDownload->sManifest);
+        if (hfile_exists(tc(sMarker), NULL))
+        {
+            bSuccess = bfile_delete(tc(sMarker), NULL);
+        }
+        bSuccess = bSuccess && hfile_from_string(tc(sMarker), sStamp, NULL);
+        str_destroy(&sMarker);
+        str_destroy(&sStamp);
+    }
+    if (pManifest != NULL)
+    {
+        json_destroy(&pManifest, InetUpdaterJSONData);
+    }
+    if (tSession.pHttp != NULL)
+    {
+        http_destroy(&tSession.pHttp);
+    }
+    str_destopt(&tSession.sOrigin);
+    return bSuccess ? 1 : 0;
+}
+
+static void
+_Download_Update(GUIDownload *pDownload)
+{
+    _Operation_Update(&pDownload->tOperation);
+}
+
+static void
+_Download_End(GUIDownload *pDownload, const uint32_t dResult)
+{
+    GUIOperation *pOutput = &pDownload->tOperation;
+    bool_t bCancelled = _Operation_Cancelled(pOutput);
+
+    _Download_Update(pDownload);
+    pDownload->bDone = TRUE;
+    pDownload->bSuccess = dResult != 0 && !bCancelled;
+    textview_printf(pOutput->pTextView, "%s\n", bCancelled ? TXT_DOWNLOAD_CANCELLED :
+        pDownload->bSuccess ? TXT_DOWNLOAD_COMPLETE : TXT_DOWNLOAD_FAILED);
+    textview_scroll_caret(pOutput->pTextView);
+    cell_enabled(pDownload->pNext, pDownload->bSuccess);
+    cell_enabled(pDownload->pCancel, TRUE);
+    if (bCancelled || (pDownload->bSuccess && pDownload->bCloseOnSuccess) || pOutput->pApp->bExitRequested)
+    {
+        window_stop_modal(pOutput->pWindow, pDownload->bSuccess ? MODAL_ACCEPT : MODAL_CANCEL);
+    }
+}
+
+static void
+_Callback_DownloadStart(GUIDownload *pDownload, Event *e)
+{
+    pDownload->tOperation.pWindow = pDownload->tOperation.pApp->pWindows->pWindowModal;
+    osapp_task(pDownload, .04f, _Download_Main, _Download_Update, _Download_End, GUIDownload);
+    unref(e);
+}
+
+static void
+_Download_Cancel(GUIDownload *pDownload)
+{
+    bmutex_lock(pDownload->tOperation.pMutex);
+    if (pDownload->tOperation.bCancelled)
+    {
+        bmutex_unlock(pDownload->tOperation.pMutex);
+        return;
+    }
+    pDownload->tOperation.bCancelled = TRUE;
+    bmutex_unlock(pDownload->tOperation.pMutex);
+    cell_enabled(pDownload->pCancel, FALSE);
+    textview_printf(pDownload->tOperation.pTextView, "%s\n", TXT_DOWNLOAD_CANCELLING);
+}
+
+static void
+_Callback_DownloadButton(GUIDownload *pDownload, Event *e)
+{
+    if (pDownload->bDone)
+    {
+        window_stop_modal(pDownload->tOperation.pWindow, button_get_tag(event_sender(e, Button)));
+    }
+    else
+    {
+        _Download_Cancel(pDownload);
+    }
+}
+
+static bool_t
+_Download_Show(AppGUI *pApp, const char *sManifest, const char *sDestination,
+    const char *sRevision, bool_t bCloseOnSuccess)
+{
+    GUIDownload tDownload = {0};
+    GUIUpdateCheck tCheck = {0};
+    Panel *pPanel;
+    Layout *pLayout, *pButtons;
+    Button *pCancel, *pNext;
+    uint32_t dResult;
+
+    if (pApp->pDownload != NULL || pApp->bExitRequested ||
+        !_AutoUpdate_IsRelativePath(sManifest) || str_empty_c(sDestination))
+    {
+        return FALSE;
+    }
+    _UpdateCheck_Init(pApp, &tCheck);
+    tDownload.sURL = _AutoUpdate_FileURL(tc(tCheck.sLauncherURL), sManifest);
+    str_destroy(&tCheck.sLauncherURL);
+    str_destroy(&tCheck.sModURL);
+    tDownload.sManifest = sManifest;
+    tDownload.sDestination = sDestination;
+    tDownload.sRevision = sRevision;
+    tDownload.bCloseOnSuccess = bCloseOnSuccess;
+    tDownload.tOperation.pApp = pApp;
+    tDownload.tOperation.pMutex = bmutex_create();
+    tDownload.tOperation.pTextView = textview_create();
+    tDownload.tOperation.pProgress = progress_create();
+
+    pPanel = panel_create();
+    pLayout = layout_create(1, 3);
+    pButtons = layout_create(3, 1);
+    pCancel = button_push();
+    pNext = button_push();
+    textview_size(tDownload.tOperation.pTextView, s2df(480.f, 160.f));
+    textview_editable(tDownload.tOperation.pTextView, FALSE);
+    textview_wrap(tDownload.tOperation.pTextView, TRUE);
+    textview_scroll_visible(tDownload.tOperation.pTextView, FALSE, TRUE);
+    progress_value(tDownload.tOperation.pProgress, 0.f);
+    button_text(pCancel, TXT_BTN_CANCEL);
+    button_tag(pCancel, MODAL_CANCEL);
+    button_width(pCancel, 96.f);
+    button_OnClick(pCancel, listener(&tDownload, _Callback_DownloadButton, GUIDownload));
+    button_text(pNext, TXT_BTN_NEXT);
+    button_tag(pNext, MODAL_ACCEPT);
+    button_width(pNext, 96.f);
+    button_OnClick(pNext, listener(&tDownload, _Callback_DownloadButton, GUIDownload));
+    layout_button(pButtons, pCancel, 0, 0);
+    layout_button(pButtons, pNext, 2, 0);
+    layout_hexpand(pButtons, 1);
+    tDownload.pCancel = layout_cell(pButtons, 0, 0);
+    tDownload.pNext = layout_cell(pButtons, 2, 0);
+    cell_enabled(tDownload.pNext, FALSE);
+    layout_progress(pLayout, tDownload.tOperation.pProgress, 0, 0);
+    layout_textview(pLayout, tDownload.tOperation.pTextView, 0, 1);
+    layout_layout(pLayout, pButtons, 0, 2);
+    layout_margin(pLayout, 16.f);
+    layout_vmargin(pLayout, 0, 12.f);
+    layout_vmargin(pLayout, 1, 16.f);
+    layout_vexpand(pLayout, 1);
+    panel_layout(pPanel, pLayout);
+
+    pApp->pDownload = &tDownload;
+    gui_OnIdle(listener(&tDownload, _Callback_DownloadStart, GUIDownload));
+    dResult = _Nappgui_ShowModal(pApp, pPanel, TXT_TITLE_DOWNLOAD);
+    pApp->pDownload = NULL;
+    str_destroy(&tDownload.sURL);
+    str_destopt(&tDownload.tOperation.sLog);
+    bmutex_close(&tDownload.tOperation.pMutex);
+    if (pApp->bExitRequested && pApp->pOperation == NULL && !pApp->bStartupCheckRunning)
+    {
+        osapp_finish();
+    }
+    return dResult == MODAL_ACCEPT && tDownload.bSuccess;
 }
 
 static bool_t
@@ -4376,7 +4721,7 @@ _UpdateCheck_End(GUIUpdateCheck *pCheck, const uint32_t dResult)
     str_destroy(&pCheck->sLauncherURL);
     str_destroy(&pCheck->sModURL);
     heap_delete(&pCheck, GUIUpdateCheck);
-    if (pApp->bExitRequested && pApp->pOperation == NULL)
+    if (pApp->bExitRequested && pApp->pOperation == NULL && pApp->pDownload == NULL)
     {
         osapp_finish();
     }
@@ -4564,7 +4909,7 @@ _Operation_End(GUIOperation *pOperation, const uint32_t dResult)
     }
     bmutex_close(&pOperation->pMutex);
     heap_delete(&pOperation, GUIOperation);
-    if (pApp->bExitRequested && !pApp->bStartupCheckRunning)
+    if (pApp->bExitRequested && !pApp->bStartupCheckRunning && pApp->pDownload == NULL)
     {
         osapp_finish();
     }
@@ -4575,7 +4920,7 @@ _Operation_Start(AppGUI *pApp, EGUIOperation eType)
 {
     GUIOperation *pOperation;
 
-    if (pApp->pOperation != NULL || pApp->bExitRequested)
+    if (pApp->pOperation != NULL || pApp->pDownload != NULL || pApp->bExitRequested)
     {
         return FALSE;
     }
@@ -4642,6 +4987,68 @@ _Operation_UIRequest(GUIOperation *pOperation, EUIEventType eEvent,
 }
 
 static void
+_Operation_SetProgress(GUIOperation *pOperation, real32_t fProgress)
+{
+    if (pOperation != NULL)
+    {
+        bmutex_lock(pOperation->pMutex);
+        pOperation->fProgress = fProgress;
+        pOperation->bProgressChanged = TRUE;
+        bmutex_unlock(pOperation->pMutex);
+    }
+}
+
+static bool_t
+_Operation_Cancelled(GUIOperation *pOperation)
+{
+    bool_t bCancelled = FALSE;
+    if (pOperation != NULL)
+    {
+        bmutex_lock(pOperation->pMutex);
+        bCancelled = pOperation->bCancelled;
+        bmutex_unlock(pOperation->pMutex);
+    }
+    return bCancelled;
+}
+
+static void
+_Operation_Log(GUIOperation *pOperation, const char *sText)
+{
+    if (pOperation != NULL)
+    {
+        bmutex_lock(pOperation->pMutex);
+        if (pOperation->sLog == NULL)
+        {
+            pOperation->sLog = str_c(sText);
+        }
+        else
+        {
+            str_cat(&pOperation->sLog, sText);
+        }
+        if (sText[0] != '\0' && sText[strlen(sText) - 1] != '\n')
+        {
+            str_cat(&pOperation->sLog, "\n");
+        }
+        bmutex_unlock(pOperation->pMutex);
+    }
+}
+
+static void
+_Transfer_Log(AppGUI *pApp, GUIOperation *pOutput, const char *sFormat, ...)
+{
+    char sBuffer[AL_PRINTF_BUFFER_SIZE];
+    va_list args;
+    va_start(args, sFormat);
+    bstd_vsprintf(sBuffer, sizeof(sBuffer), sFormat, args);
+    va_end(args);
+    _al_printf(pApp, "%s", sBuffer);
+    if (pOutput != NULL)
+    {
+        _Operation_Log(pOutput, sBuffer);
+    }
+}
+
+static void
 _Operation_Progress(AppGUI *pApp, real32_t fProgress)
 {
     GUIOperation *pOperation = pApp->pOperation;
@@ -4654,14 +5061,7 @@ _Operation_Progress(AppGUI *pApp, real32_t fProgress)
         }
         return;
     }
-    if (pOperation == NULL)
-    {
-        return;
-    }
-    bmutex_lock(pOperation->pMutex);
-    pOperation->fProgress        = fProgress;
-    pOperation->bProgressChanged = TRUE;
-    bmutex_unlock(pOperation->pMutex);
+    _Operation_SetProgress(pOperation, fProgress);
 }
 
 bool_t
@@ -4774,24 +5174,7 @@ _al_printf(AppGUI *pApp, const char* fmt, ...)
 
     if (bthread_current_id() != pApp->dGUIThreadID)
     {
-        GUIOperation *pOperation = pApp->pOperation;
-        if (pOperation != NULL)
-        {
-            bmutex_lock(pOperation->pMutex);
-            if (pOperation->sLog == NULL)
-            {
-                pOperation->sLog = str_c(buffer);
-            }
-            else
-            {
-                str_cat(&pOperation->sLog, buffer);
-            }
-            if (buffer[0] != '\0' && buffer[strlen(buffer) - 1] != '\n')
-            {
-                str_cat(&pOperation->sLog, "\n");
-            }
-            bmutex_unlock(pOperation->pMutex);
-        }
+        _Operation_Log(pApp->pOperation, buffer);
         return;
     }
 
@@ -5359,7 +5742,7 @@ _Callback_OnCloseMainWindow(AppGUI *pApp, Event *e)
 {
     const EvWinClose *p = event_params(e, EvWinClose);
 
-    if (pApp->pOperation != NULL)
+    if (pApp->pOperation != NULL || pApp->pDownload != NULL)
     {
         bool_t *pResult = event_result(e, bool_t);
         *pResult = FALSE;
@@ -5396,6 +5779,17 @@ _Callback_OnCloseModalWindow(AppGUI *pApp, Event *e)
 
     if (event_sender(e, Window) != pApp->pWindows->pWindowModal)
     {
+        *pResult = FALSE;
+        return;
+    }
+    if (pApp->pDownload != NULL && !pApp->pDownload->bDone &&
+        (pApp->pDownload->tOperation.pWindow == NULL ||
+         event_sender(e, Window) == pApp->pDownload->tOperation.pWindow))
+    {
+        if (p->origin == ekGUI_CLOSE_ESC || p->origin == ekGUI_CLOSE_BUTTON)
+        {
+            _Download_Cancel(pApp->pDownload);
+        }
         *pResult = FALSE;
         return;
     }
@@ -5705,7 +6099,7 @@ _ProcessUIEvent(
         case UIEVENT_EXITAPP:
             {
                 pApp->bExitRequested = TRUE;
-                if (pApp->pOperation == NULL && !pApp->bStartupCheckRunning)
+                if (pApp->pOperation == NULL && pApp->pDownload == NULL && !pApp->bStartupCheckRunning)
                 {
                     osapp_finish();
                 }
@@ -6141,6 +6535,29 @@ _ProcessUIEvent(
             }
             break;
 
+        case UIEVENT_DOWNLOAD:
+            {
+                const SVarTable *pRequest;
+                const SVar *pManifest, *pDestination, *pClose;
+                bool_t bSuccess = FALSE;
+                if (dNumArgs == 1 && pUserData[0].eType == CTYPE_LUATABLE)
+                {
+                    pRequest = (SVarTable*)SVAR_GET_LUATABLE(pUserData[0]);
+                    pManifest = _SVar_Field(pRequest, "manifest");
+                    pDestination = _SVar_Field(pRequest, "destination");
+                    pClose = _SVar_Field(pRequest, "closeOnSuccess");
+                    if (pManifest != NULL && SVAR_IS_CONSTCHAR(*pManifest) &&
+                        pDestination != NULL && SVAR_IS_CONSTCHAR(*pDestination))
+                    {
+                        bSuccess = _Download_Show(pApp, SVAR_GET_CONSTCHAR(*pManifest),
+                            SVAR_GET_CONSTCHAR(*pDestination), NULL,
+                            pClose != NULL && SVAR_IS_BOOL(*pClose) && SVAR_GET_BOOL(*pClose));
+                    }
+                }
+                SVARKEYB_BOOL(tRetVal, sStatusKey, bSuccess);
+            }
+            break;
+
         case UIEVENT_MODAL_OPTIONS:
             {
                 GUIOptions *pOptions = NULL;
@@ -6175,7 +6592,7 @@ _ProcessUIEvent(
                 {
                     const SVar *pEntry = _SVar_Index(pMods, i);
                     const SVarTable *pMod;
-                    const SVar *pSettings, *pActive, *pDefaultOrder;
+                    const SVar *pSettings, *pActive, *pDefaultOrder, *pDownloaded, *pContentChanged;
                     GUIModElement *pDst;
                     if (pEntry == NULL || pEntry->eType != CTYPE_LUATABLE)
                     {
@@ -6184,6 +6601,7 @@ _ProcessUIEvent(
                     pMod               = (SVarTable*)SVAR_GET_LUATABLE(*pEntry);
                     pDst               = &pApp->pElementSets->pModElementArray[dCount++];
                     pDst->sID          = _Mod_Text(pMod, "id");
+                    pDst->sRoot        = _Mod_Text(pMod, "root");
                     pDst->sName        = _Mod_Text(pMod, "name");
                     pDst->sAuthor      = _Mod_Text(pMod, "author");
                     pDst->sDescription = _Mod_Text(pMod, "description");
@@ -6191,6 +6609,13 @@ _ProcessUIEvent(
                     pDst->sWebsite     = _Mod_Text(pMod, "website");
                     pDst->sScreenshot  = _Mod_Text(pMod, "screenshot");
                     pDst->sReadme      = _Mod_Text(pMod, "readme");
+                    pDst->sDownload    = _Mod_Text(pMod, "download");
+                    pDownloaded       = _SVar_Field(pMod, "downloaded");
+                    pDst->bDownloaded  = str_empty(pDst->sDownload) ||
+                        (pDownloaded != NULL && SVAR_IS_BOOL(*pDownloaded) && SVAR_GET_BOOL(*pDownloaded));
+                    pContentChanged = _SVar_Field(pMod, "contentChanged");
+                    pDst->bContentChanged = pContentChanged != NULL && SVAR_IS_BOOL(*pContentChanged) &&
+                        SVAR_GET_BOOL(*pContentChanged);
                     pSettings          = _SVar_Field(pMod, "settings");
                     if (pSettings != NULL && pSettings->eType == CTYPE_LUATABLE)
                     {

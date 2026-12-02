@@ -11,6 +11,7 @@ TXT_TITLE_OPTIONS                  Možnosti
 TXT_TITLE_MODS                     Správce modů
 TXT_TITLE_TOOLS                    Nástroje
 TXT_TITLE_UPDATER                  Aktualizace
+TXT_TITLE_DOWNLOAD                 Stahování
 
 TXT_STATUS_READY                   Připraveno
 TXT_STATUS_CHECKING_UPDATES        Kontrola aktualizací...
@@ -38,6 +39,7 @@ TXT_MOD_ORDER_DOWN                 Posunout vybraný mod dolů
 TXT_MOD_ORDER_DEFAULT              Obnovit výchozí pořadí modů
 TXT_BTN_README                     Čtěte mě
 TXT_BTN_CLOSE                      Zavřít
+TXT_BTN_DOWNLOAD                   Stáhnout
 TXT_BTN_CANCEL                     Zrušit
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Pokračovat
@@ -92,3 +94,8 @@ TXT_KEY_MOUSE_MIDDLE               Prostřední tlačítko
 TXT_ERROR_NO_OPTIONS               Nejsou dostupné žádné možnosti.
 TXT_ERROR_README                   Soubor Čtěte mě se nepodařilo otevřít.
 TXT_LOCALISATION_CORE              Vyberte jazyk textů a dabingu základní hry.
+
+TXT_DOWNLOAD_COMPLETE              Stahování dokončeno.
+TXT_DOWNLOAD_FAILED                Stahování selhalo. Ověřené soubory byly zachovány. Pro další pokus znovu otevřete toto okno.
+TXT_DOWNLOAD_CANCELLED             Stahování zrušeno. Dokončené soubory byly zachovány.
+TXT_DOWNLOAD_CANCELLING            Čekání na dokončení aktuálního požadavku…

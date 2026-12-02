@@ -68,6 +68,8 @@ end
 
 function AL_DetectAndCopyGameFiles(options)
 
+    if GAME_CURRENT.download then return AL_DownloadGame(true) end
+
     local detection = {
         destination = options.destination,
         exeName     = options.exeName,

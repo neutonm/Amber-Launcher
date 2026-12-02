@@ -11,6 +11,7 @@ TXT_TITLE_OPTIONS                  Beállítások
 TXT_TITLE_MODS                     Modkezelő
 TXT_TITLE_TOOLS                    Eszközök
 TXT_TITLE_UPDATER                  Frissítés
+TXT_TITLE_DOWNLOAD                 Letöltés
 
 TXT_STATUS_READY                   Kész
 TXT_STATUS_CHECKING_UPDATES        Frissítések keresése...
@@ -38,6 +39,7 @@ TXT_MOD_ORDER_DOWN                 Kijelölt mod mozgatása lefelé
 TXT_MOD_ORDER_DEFAULT              Modok alapértelmezett sorrendjének visszaállítása
 TXT_BTN_README                     Olvass el
 TXT_BTN_CLOSE                      Bezárás
+TXT_BTN_DOWNLOAD                   Letöltés
 TXT_BTN_CANCEL                     Mégse
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Folytatás
@@ -92,3 +94,8 @@ TXT_KEY_MOUSE_MIDDLE               Középső egérgomb
 TXT_ERROR_NO_OPTIONS               Nincsenek elérhető beállítások.
 TXT_ERROR_README                   Az Olvass el fájl nem nyitható meg.
 TXT_LOCALISATION_CORE              Válassza ki az alapjáték szövegeinek és szinkronjának nyelvét.
+
+TXT_DOWNLOAD_COMPLETE              Letöltés befejezve.
+TXT_DOWNLOAD_FAILED                A letöltés sikertelen. Az ellenőrzött fájlok megmaradtak. Újrapróbálkozáshoz nyisd meg újra ezt az ablakot.
+TXT_DOWNLOAD_CANCELLED             Letöltés megszakítva. A befejezett fájlok megmaradtak.
+TXT_DOWNLOAD_CANCELLING            Várakozás az aktuális kérés befejezésére…

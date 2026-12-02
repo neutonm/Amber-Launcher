@@ -111,6 +111,7 @@ return {
     ["updater.restart"]             = "Spouštěč se nyní restartuje…",
     ["mods.settings.read"]          = "Nelze načíst nastavení modu.",
     ["mods.settings.apply"]         = "Nepodařilo se použít nastavení modu.",
+    ["mods.download.required"]      = "Před zapnutím tento mod stáhněte.",
     ["mods.exclusive.path"]         = "Neplatná cesta k souboru relativní ke složce hry: %s",
     ["mods.exclusive.conflict"]     = "Výhradní cesta %s patří modu %s a mod %s ji nemůže změnit.",
     ["mods.backup.read"]            = "Nelze přečíst záznamy o zálohách modu: %s",

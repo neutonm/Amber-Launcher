@@ -11,6 +11,7 @@ TXT_TITLE_OPTIONS                  Opciones
 TXT_TITLE_MODS                     Gestor de mods
 TXT_TITLE_TOOLS                    Herramientas
 TXT_TITLE_UPDATER                  Actualización
+TXT_TITLE_DOWNLOAD                 Descarga
 
 TXT_STATUS_READY                   Listo
 TXT_STATUS_CHECKING_UPDATES        Buscando actualizaciones...
@@ -38,6 +39,7 @@ TXT_MOD_ORDER_DOWN                 Bajar el mod seleccionado
 TXT_MOD_ORDER_DEFAULT              Restaurar el orden predeterminado de los mods
 TXT_BTN_README                     Léeme
 TXT_BTN_CLOSE                      Cerrar
+TXT_BTN_DOWNLOAD                   Descargar
 TXT_BTN_CANCEL                     Cancelar
 TXT_BTN_OK                         Aceptar
 TXT_BTN_CONTINUE                   Continuar
@@ -92,3 +94,8 @@ TXT_KEY_MOUSE_MIDDLE               Ratón central
 TXT_ERROR_NO_OPTIONS               No hay opciones disponibles.
 TXT_ERROR_README                   No se pudo abrir el archivo Léeme.
 TXT_LOCALISATION_CORE              Selecciona el idioma de los textos y las voces del juego base.
+
+TXT_DOWNLOAD_COMPLETE              Descarga completada.
+TXT_DOWNLOAD_FAILED                Error de descarga. Se han conservado los archivos verificados. Vuelve a abrir esta ventana para reintentar.
+TXT_DOWNLOAD_CANCELLED             Descarga cancelada. Se han conservado los archivos completados.
+TXT_DOWNLOAD_CANCELLING            Esperando a que termine la solicitud actual…

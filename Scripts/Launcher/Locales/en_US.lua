@@ -111,6 +111,7 @@ return {
     ["updater.restart"]             = "The launcher will restart now…",
     ["mods.settings.read"]          = "Cannot read mod settings.",
     ["mods.settings.apply"]         = "Failed to apply mod settings.",
+    ["mods.download.required"]      = "Download this mod before enabling it.",
     ["mods.exclusive.path"]         = "Invalid game-relative file path: %s",
     ["mods.exclusive.conflict"]     = "Exclusive path %s belongs to %s and cannot be changed by %s.",
     ["mods.backup.read"]            = "Cannot read mod backup records: %s",

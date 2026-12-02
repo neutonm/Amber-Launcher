@@ -111,6 +111,7 @@ return {
     ["updater.restart"]             = "El lanzador se reiniciará ahora…",
     ["mods.settings.read"]          = "No se puede leer la configuración del mod.",
     ["mods.settings.apply"]         = "No se pudo aplicar la configuración del mod.",
+    ["mods.download.required"]      = "Descarga este mod antes de activarlo.",
     ["mods.exclusive.path"]         = "Ruta de archivo relativa a la carpeta del juego no válida: %s",
     ["mods.exclusive.conflict"]     = "La ruta exclusiva %s pertenece a %s y no puede ser modificada por %s.",
     ["mods.backup.read"]            = "No se pueden leer los registros de copia de seguridad del mod: %s",

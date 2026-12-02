@@ -111,6 +111,7 @@ return {
     ["updater.restart"]             = "Launcher zostanie teraz uruchomiony ponownie…",
     ["mods.settings.read"]          = "Nie można odczytać ustawień moda.",
     ["mods.settings.apply"]         = "Nie udało się zastosować ustawień moda.",
+    ["mods.download.required"]      = "Pobierz ten mod przed jego włączeniem.",
     ["mods.exclusive.path"]         = "Nieprawidłowa ścieżka pliku względem folderu gry: %s",
     ["mods.exclusive.conflict"]     = "Wyłączna ścieżka %s należy do %s i nie może być zmieniona przez %s.",
     ["mods.backup.read"]            = "Nie można odczytać danych kopii zapasowej moda: %s",

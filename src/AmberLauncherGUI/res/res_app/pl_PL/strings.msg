@@ -11,6 +11,7 @@ TXT_TITLE_OPTIONS                  Opcje
 TXT_TITLE_MODS                     Menedżer modów
 TXT_TITLE_TOOLS                    Narzędzia
 TXT_TITLE_UPDATER                  Aktualizacja
+TXT_TITLE_DOWNLOAD                 Pobieranie
 
 TXT_STATUS_READY                   Gotowe
 TXT_STATUS_CHECKING_UPDATES        Sprawdzanie aktualizacji...
@@ -38,6 +39,7 @@ TXT_MOD_ORDER_DOWN                 Przenieś wybrany mod w dół
 TXT_MOD_ORDER_DEFAULT              Przywróć domyślną kolejność modów
 TXT_BTN_README                     Czytaj mnie
 TXT_BTN_CLOSE                      Zamknij
+TXT_BTN_DOWNLOAD                   Pobierz
 TXT_BTN_CANCEL                     Anuluj
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Kontynuuj
@@ -92,3 +94,8 @@ TXT_KEY_MOUSE_MIDDLE               Środkowy myszy
 TXT_ERROR_NO_OPTIONS               Brak dostępnych opcji.
 TXT_ERROR_README                   Nie udało się otworzyć pliku Czytaj mnie.
 TXT_LOCALISATION_CORE              Wybierz język tekstów i dialogów mówionych podstawowej gry.
+
+TXT_DOWNLOAD_COMPLETE              Pobieranie zakończone.
+TXT_DOWNLOAD_FAILED                Pobieranie nie powiodło się. Zweryfikowane pliki zostały zachowane. Otwórz to okno ponownie, aby spróbować jeszcze raz.
+TXT_DOWNLOAD_CANCELLED             Pobieranie anulowane. Ukończone pliki zostały zachowane.
+TXT_DOWNLOAD_CANCELLING            Oczekiwanie na zakończenie bieżącego żądania…

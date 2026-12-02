@@ -111,6 +111,7 @@ return {
     ["updater.restart"]             = "Le lanceur va maintenant redémarrer…",
     ["mods.settings.read"]          = "Impossible de lire les paramètres du mod.",
     ["mods.settings.apply"]         = "Impossible d’appliquer les paramètres du mod.",
+    ["mods.download.required"]      = "Téléchargez ce mod avant de l’activer.",
     ["mods.exclusive.path"]         = "Chemin de fichier relatif au dossier du jeu invalide : %s",
     ["mods.exclusive.conflict"]     = "Le chemin exclusif %s appartient à %s et ne peut pas être modifié par %s.",
     ["mods.backup.read"]            = "Impossible de lire les données de sauvegarde du mod : %s",

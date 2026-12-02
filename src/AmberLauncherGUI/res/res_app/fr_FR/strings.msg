@@ -11,6 +11,7 @@ TXT_TITLE_OPTIONS                  Options
 TXT_TITLE_MODS                     Gestionnaire de mods
 TXT_TITLE_TOOLS                    Outils
 TXT_TITLE_UPDATER                  Mise à jour
+TXT_TITLE_DOWNLOAD                 Téléchargement
 
 TXT_STATUS_READY                   Prêt
 TXT_STATUS_CHECKING_UPDATES        Recherche de mises à jour...
@@ -38,6 +39,7 @@ TXT_MOD_ORDER_DOWN                 Descendre le mod sélectionné
 TXT_MOD_ORDER_DEFAULT              Rétablir l’ordre des mods par défaut
 TXT_BTN_README                     Lisez-moi
 TXT_BTN_CLOSE                      Fermer
+TXT_BTN_DOWNLOAD                   Télécharger
 TXT_BTN_CANCEL                     Annuler
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Continuer
@@ -92,3 +94,8 @@ TXT_KEY_MOUSE_MIDDLE               Souris milieu
 TXT_ERROR_NO_OPTIONS               Aucune option disponible.
 TXT_ERROR_README                   Le fichier Lisez-moi n’a pas pu être ouvert.
 TXT_LOCALISATION_CORE              Sélectionnez la langue des textes et des voix du jeu de base.
+
+TXT_DOWNLOAD_COMPLETE              Téléchargement terminé.
+TXT_DOWNLOAD_FAILED                Échec du téléchargement. Les fichiers vérifiés ont été conservés. Rouvrez cette fenêtre pour réessayer.
+TXT_DOWNLOAD_CANCELLED             Téléchargement annulé. Les fichiers terminés ont été conservés.
+TXT_DOWNLOAD_CANCELLING            En attente de la fin de la requête en cours…

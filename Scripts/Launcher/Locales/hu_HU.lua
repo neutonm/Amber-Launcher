@@ -111,6 +111,7 @@ return {
     ["updater.restart"]             = "Az indító most újraindul…",
     ["mods.settings.read"]          = "Nem sikerült beolvasni a mod beállításait.",
     ["mods.settings.apply"]         = "Nem sikerült alkalmazni a mod beállításait.",
+    ["mods.download.required"]      = "Bekapcsolás előtt töltsd le ezt a modot.",
     ["mods.exclusive.path"]         = "Érvénytelen, a játék mappájához viszonyított fájlútvonal: %s",
     ["mods.exclusive.conflict"]     = "A(z) %s kizárólagos útvonal a(z) %s modhoz tartozik, és a(z) %s mod nem módosíthatja.",
     ["mods.backup.read"]            = "A mod biztonsági mentési adatai nem olvashatók: %s",

@@ -108,6 +108,25 @@ local function _FindMod(id, mods)
     return nil, "Unknown or incompatible mod: "..id
 end
 
+local function _DownloadManifest(mod)
+    return type(mod.download) == "string" and mod.download or
+        FS.PathJoin("Mods", mod.id, mod.id.."_manifest.json")
+end
+
+local function _Downloaded(mod)
+    if not mod.download then return true end
+    local file = io.open(FS.PathJoin(mod.root, ".downloaded"), "r")
+    if not file then return false end
+    local stamp = file:read("*a")
+    file:close()
+    local expected = tostring(mod.version or "").."\n".._DownloadManifest(mod)
+    if stamp ~= expected then return false end
+    for _, rule in ipairs(mod.install or {}) do
+        if not FS.PathResolveCaseInsensitive(mod.root, rule.src) then return false end
+    end
+    return true, expected
+end
+
 local function _WidgetValue(option, value)
     if option.type == UIWIDGET.CHECKBOX then
         if type(value) == "boolean" then return value and 1 or 0 end
@@ -446,6 +465,12 @@ local function _ChangeMod(mod, enabled, overrides, force, active, mods)
     local values              = overrides and _Options(mod, overrides, saved) or previous
     local index               = _ActiveIndex(active, mod.id)
     local changed             = enabled ~= nil and enabled ~= (index ~= nil)
+    local ready, stamp        = _Downloaded(mod)
+    local downloadChanged     = stamp ~= nil and _LoadTable(_SettingsPath(mod.id, "download")).stamp ~= stamp
+    if (enabled or index) and enabled ~= false and not ready then
+        return nil, AL_Text("launcher", "mods.download.required")
+    end
+    force = force or downloadChanged
     local languages, revision = AL_ContentLanguages()
     local content             = {core = languages.core, mod = languages.mod, revision = revision}
     local localePath          = _SettingsPath(mod.id, "languages")
@@ -465,7 +490,7 @@ local function _ChangeMod(mod, enabled, overrides, force, active, mods)
         backedUp, err = _BackupFiles(mod, records, index ~= nil)
         if not backedUp then return nil, err end
     end
-    local context             = _MakeCtx(mod, values, previous, enabled and (changed or force), languages, previousLanguages, owners)
+    local context             = _MakeCtx(mod, values, previous, enabled ~= false and (changed or force), languages, previousLanguages, owners)
     local function failed(reason)
         if enabled and not index then
             local restored, restoreError = _RestoreFiles(mod, records, owners)
@@ -476,7 +501,7 @@ local function _ChangeMod(mod, enabled, overrides, force, active, mods)
         return nil, reason
     end
     local ok, err             = true
-    if enabled and (changed or force) then
+    if (enabled or index) and enabled ~= false and (changed or force) then
         ok, err = _InstallManifest(mod, context, owners)
     elseif changed then
         context.options = previous
@@ -491,6 +516,10 @@ local function _ChangeMod(mod, enabled, overrides, force, active, mods)
     end
     if enabled ~= false and (index or enabled) and not _TablesEqual(previousLanguages, content) then
         ok, err = _SaveTable(localePath, content)
+        if not ok then return failed(err) end
+    end
+    if downloadChanged and enabled ~= false and (index or enabled) then
+        ok, err = _SaveTable(_SettingsPath(mod.id, "download"), {stamp = stamp})
         if not ok then return failed(err) end
     end
     if changed then
@@ -571,14 +600,21 @@ function ModalShowModManager()
         for _, mod in ipairs(mods) do
             local values = _Options(mod, nil, _LoadTable(_SettingsPath(mod.id)))
             local form, displayed = AL_BuildOptions(mod.options or {}, values, _WidgetValue, mod.root)
+            local downloaded, stamp = _Downloaded(mod)
+            local activeMod = _ActiveIndex(active, mod.id) ~= nil
             prepared[mod.id] = {mod = mod, values = values, original = _Options(mod, nil, values), displayed = displayed}
             available[#available + 1] = {
-                id = mod.id, name = AL_Text(mod.root, "name", mod.name or mod.id), version = mod.version or "",
+                id = mod.id, root = mod.root, name = AL_Text(mod.root, "name", mod.name or mod.id),
+                version = tostring(mod.version or ""),
                 author = mod.author or "", description = AL_Text(mod.root, "description", mod.description or ""),
                 website = mod.website or "", screenshot = mod.screenshot, settings = form,
                 readme = _ReadmePath(mod.root),
+                download = mod.download and _DownloadManifest(mod) or "",
+                downloaded = downloaded,
+                contentChanged = activeMod and stamp ~= nil and
+                    _LoadTable(_SettingsPath(mod.id, "download")).stamp ~= stamp,
                 defaultOrder = mod.defaultOrder,
-                active = _ActiveIndex(active, mod.id) ~= nil
+                active = activeMod
             }
         end
     end)

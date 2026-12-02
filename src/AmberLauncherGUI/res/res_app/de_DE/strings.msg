@@ -11,6 +11,7 @@ TXT_TITLE_OPTIONS                  Einstellungen
 TXT_TITLE_MODS                     Mod-Verwaltung
 TXT_TITLE_TOOLS                    Werkzeuge
 TXT_TITLE_UPDATER                  Aktualisierung
+TXT_TITLE_DOWNLOAD                 Download
 
 TXT_STATUS_READY                   Bereit
 TXT_STATUS_CHECKING_UPDATES        Suche nach Aktualisierungen...
@@ -38,6 +39,7 @@ TXT_MOD_ORDER_DOWN                 Ausgewählten Mod nach unten verschieben
 TXT_MOD_ORDER_DEFAULT              Standardreihenfolge der Mods wiederherstellen
 TXT_BTN_README                     Liesmich
 TXT_BTN_CLOSE                      Schließen
+TXT_BTN_DOWNLOAD                   Herunterladen
 TXT_BTN_CANCEL                     Abbrechen
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Fortfahren
@@ -92,3 +94,8 @@ TXT_KEY_MOUSE_MIDDLE               Maus Mitte
 TXT_ERROR_NO_OPTIONS               Keine Optionen verfügbar.
 TXT_ERROR_README                   Die Liesmich-Datei konnte nicht geöffnet werden.
 TXT_LOCALISATION_CORE              Wählen Sie die Sprache für Texte und Sprachausgabe des Basisspiels.
+
+TXT_DOWNLOAD_COMPLETE              Download abgeschlossen.
+TXT_DOWNLOAD_FAILED                Download fehlgeschlagen. Geprüfte Dateien wurden behalten. Öffne dieses Fenster erneut, um es noch einmal zu versuchen.
+TXT_DOWNLOAD_CANCELLED             Download abgebrochen. Vollständig heruntergeladene Dateien wurden behalten.
+TXT_DOWNLOAD_CANCELLING            Die aktuelle Anfrage wird noch abgeschlossen…

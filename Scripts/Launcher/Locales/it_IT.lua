@@ -111,6 +111,7 @@ return {
     ["updater.restart"]             = "Il launcher verrà riavviato ora…",
     ["mods.settings.read"]          = "Impossibile leggere le impostazioni del mod.",
     ["mods.settings.apply"]         = "Impossibile applicare le impostazioni del mod.",
+    ["mods.download.required"]      = "Scarica questa mod prima di attivarla.",
     ["mods.exclusive.path"]         = "Percorso del file relativo alla cartella del gioco non valido: %s",
     ["mods.exclusive.conflict"]     = "Il percorso esclusivo %s appartiene a %s e non può essere modificato da %s.",
     ["mods.backup.read"]            = "Impossibile leggere i dati di backup della mod: %s",

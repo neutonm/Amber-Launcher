@@ -14,6 +14,7 @@
 struct AppCore;
 struct SObserver;
 struct GUIOperation;
+struct GUIDownload;
 
 /******************************************************************************
  * MACROS
@@ -94,6 +95,7 @@ typedef enum
     UIEVENT_LANGUAGE,
     UIEVENT_STATUSBAR,
     UIEVENT_PROGRESS,
+    UIEVENT_DOWNLOAD,
     UIEVENT_MAX
 } EUIEventType;
 
@@ -178,6 +180,7 @@ typedef struct _GUIToolElement
 typedef struct _GUIModElement
 {
     String             *sID;
+    String             *sRoot;
     String             *sName;
     String             *sAuthor;
     String             *sDescription;
@@ -185,9 +188,12 @@ typedef struct _GUIModElement
     String             *sWebsite;
     String             *sScreenshot;
     String             *sReadme;
+    String             *sDownload;
     GUIOptions         *pOptions;
 
     bool_t              bActive;
+    bool_t              bDownloaded;
+    bool_t              bContentChanged;
     bool_t              bInitialActive;
     unsigned int        dInitialOrder;
     unsigned int        dDefaultOrder;
@@ -302,6 +308,7 @@ typedef struct _AppGUI
     bool_t              bUpdaterModSkipped;
     bool_t              bUpdaterLauncherUpdated;
     struct GUIOperation *pOperation;
+    struct GUIDownload *pDownload;
     int                 dGUIThreadID;
     EPanelType          ePendingPanel;
     FPanelFlags         dPendingPanelFlags;

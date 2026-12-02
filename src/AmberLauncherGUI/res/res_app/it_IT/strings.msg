@@ -11,6 +11,7 @@ TXT_TITLE_OPTIONS                  Opzioni
 TXT_TITLE_MODS                     Gestione mod
 TXT_TITLE_TOOLS                    Strumenti
 TXT_TITLE_UPDATER                  Aggiornamento
+TXT_TITLE_DOWNLOAD                 Download
 
 TXT_STATUS_READY                   Pronto
 TXT_STATUS_CHECKING_UPDATES        Ricerca di aggiornamenti...
@@ -38,6 +39,7 @@ TXT_MOD_ORDER_DOWN                 Sposta la mod selezionata in basso
 TXT_MOD_ORDER_DEFAULT              Ripristina l’ordine predefinito delle mod
 TXT_BTN_README                     Leggimi
 TXT_BTN_CLOSE                      Chiudi
+TXT_BTN_DOWNLOAD                   Scarica
 TXT_BTN_CANCEL                     Annulla
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Continua
@@ -92,3 +94,8 @@ TXT_KEY_MOUSE_MIDDLE               Mouse centrale
 TXT_ERROR_NO_OPTIONS               Nessuna opzione disponibile.
 TXT_ERROR_README                   Impossibile aprire il file Leggimi.
 TXT_LOCALISATION_CORE              Seleziona la lingua dei testi e delle voci del gioco base.
+
+TXT_DOWNLOAD_COMPLETE              Download completato.
+TXT_DOWNLOAD_FAILED                Download non riuscito. I file verificati sono stati conservati. Riapri questa finestra per riprovare.
+TXT_DOWNLOAD_CANCELLED             Download annullato. I file completati sono stati conservati.
+TXT_DOWNLOAD_CANCELLING            In attesa del completamento della richiesta in corso…

@@ -11,6 +11,7 @@ TXT_TITLE_OPTIONS                  Параметри
 TXT_TITLE_MODS                     Менеджер модів
 TXT_TITLE_TOOLS                    Інструменти
 TXT_TITLE_UPDATER                  Оновлення
+TXT_TITLE_DOWNLOAD                 Завантаження
 
 TXT_STATUS_READY                   Готово
 TXT_STATUS_CHECKING_UPDATES        Перевірка оновлень...
@@ -38,6 +39,7 @@ TXT_MOD_ORDER_DOWN                 Перемістити вибраний мо�
 TXT_MOD_ORDER_DEFAULT              Відновити типовий порядок модів
 TXT_BTN_README                     Опис
 TXT_BTN_CLOSE                      Закрити
+TXT_BTN_DOWNLOAD                   Завантажити
 TXT_BTN_CANCEL                     Скасувати
 TXT_BTN_OK                         ОК
 TXT_BTN_CONTINUE                   Продовжити
@@ -92,3 +94,8 @@ TXT_KEY_MOUSE_MIDDLE               Середня кнопка
 TXT_ERROR_NO_OPTIONS               Немає доступних параметрів.
 TXT_ERROR_README                   Не вдалося відкрити файл опису.
 TXT_LOCALISATION_CORE              Виберіть мову текстів та озвучення основної гри.
+
+TXT_DOWNLOAD_COMPLETE              Завантаження завершено.
+TXT_DOWNLOAD_FAILED                Не вдалося завершити завантаження. Перевірені файли збережено. Відкрийте це вікно знову для повторної спроби.
+TXT_DOWNLOAD_CANCELLED             Завантаження скасовано. Повністю завантажені файли збережено.
+TXT_DOWNLOAD_CANCELLING            Очікування завершення поточного запиту…

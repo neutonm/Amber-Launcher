@@ -11,6 +11,7 @@ TXT_TITLE_OPTIONS       Options
 TXT_TITLE_MODS          Mod Manager
 TXT_TITLE_TOOLS         Tools
 TXT_TITLE_UPDATER       Update
+TXT_TITLE_DOWNLOAD      Download
 
 TXT_STATUS_READY             Ready
 TXT_STATUS_CHECKING_UPDATES  Checking for updates...
@@ -38,6 +39,7 @@ TXT_MOD_ORDER_DOWN      Move selected mod down
 TXT_MOD_ORDER_DEFAULT   Restore the default mod order
 TXT_BTN_README          Readme
 TXT_BTN_CLOSE           Close
+TXT_BTN_DOWNLOAD        Download
 TXT_BTN_CANCEL          Cancel
 TXT_BTN_OK              OK
 TXT_BTN_CONTINUE        Continue
@@ -92,3 +94,8 @@ TXT_KEY_MOUSE_MIDDLE    Middle Mouse
 TXT_ERROR_NO_OPTIONS    No options are available.
 TXT_ERROR_README        The readme could not be opened.
 TXT_LOCALISATION_CORE   Select the language for core game texts and voiceovers.
+
+TXT_DOWNLOAD_COMPLETE   Download complete.
+TXT_DOWNLOAD_FAILED     Download failed. Verified files have been kept. Reopen this window to retry.
+TXT_DOWNLOAD_CANCELLED  Download cancelled. Completed files have been kept.
+TXT_DOWNLOAD_CANCELLING Waiting for the current request to finish…

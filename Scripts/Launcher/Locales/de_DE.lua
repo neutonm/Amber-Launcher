@@ -111,6 +111,7 @@ return {
     ["updater.restart"]             = "Der Launcher wird jetzt neu gestartet…",
     ["mods.settings.read"]          = "Die Mod-Einstellungen konnten nicht gelesen werden.",
     ["mods.settings.apply"]         = "Die Mod-Einstellungen konnten nicht übernommen werden.",
+    ["mods.download.required"]      = "Lade diesen Mod vor dem Aktivieren herunter.",
     ["mods.exclusive.path"]         = "Ungültiger Dateipfad relativ zum Spielordner: %s",
     ["mods.exclusive.conflict"]     = "Der exklusive Pfad %s gehört zu %s und kann nicht von %s geändert werden.",
     ["mods.backup.read"]            = "Die Sicherungsdaten des Mods konnten nicht gelesen werden: %s",
