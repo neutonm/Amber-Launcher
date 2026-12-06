@@ -1,17 +1,29 @@
 -- FILE:        amber/Localisation.lua
 
+local _ModLocalisationFiles = {
+    "Scripts/Localization/Quests.lua",
+    "Scripts/Localization/Common.lua",
+    "Scripts/Localization/Scripts.lua",
+    "Data/koc3.ICONS.LOD"
+}
+
+local function _FreeMod(locale, root)
+
+    for _, relative in ipairs(_ModLocalisationFiles) do
+        local path = FS.PathResolveCaseInsensitive(root, relative)
+        if path and not os.remove(path) then
+            AL_print("[Game] Failed to remove localisation file: "..path)
+            return false
+        end
+    end
+    return true
+end
+
 local function _LocaliseMod(locale, root)
 
-    local directory = FS.PathJoin(root, "Scripts", "Localization")
-    if locale.code == "en_en" then
-        for _, name in ipairs({"Quests.lua", "Common.lua", "Scripts.lua"}) do
-            local path = FS.PathResolveCaseInsensitive(directory, name)
-            if path and not os.remove(path) then return false end
-        end
-        return true
-    end
+    if locale.code == "en_en" then return true end
     local archive = AL_LocalisationArchive("amber_mod", locale.code)
-    return archive and FS.DirectoryEnsure(directory) and AL.ArchiveExtract(archive, directory) or false
+    return archive and FS.DirectoryEnsure(root) and AL.ArchiveExtract(archive, root) or false
 end
 
 function events.GameActivated(gameID)
@@ -26,7 +38,8 @@ function events.GameActivated(gameID)
             locale.modAvailable = true
             locale.mod          = ""
             if locale.code == "en_en" then
-                locale.mod = FS.PathJoin(LAUNCHER_PATH, "Data", "Launcher", "Assets", "local-amber-en-mod.png")
+                locale.modFreeCb = _FreeMod
+                locale.mod       = FS.PathJoin(LAUNCHER_PATH, "Data", "Launcher", "Assets", "local-amber-en-mod.png")
             end
         end
     end

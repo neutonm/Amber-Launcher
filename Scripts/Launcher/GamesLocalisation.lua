@@ -43,7 +43,12 @@ end
 
 local profiles = {
     MM7 = {
-        files   = {"Data/loc.ICONS.LOD", "Data/loc.Events.lod", "SOUNDS/loc.Audio.snd"},
+        files   = {
+            "Data/loc.ICONS.LOD",
+            "Data/loc.Events.lod",
+            "SOUNDS/loc.Audio.snd",
+            "Data/koc.ICONS.LOD"
+        },
         locales = {
             {name = "English", code = "en_en", coreCb = function() return true end, coreFreeCb = _FreeText},
             {name = "Polish",  code = "pl_pl", coreCb = _LocaliseCore},
