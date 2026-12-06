@@ -54,6 +54,7 @@ local profiles = {
             {name = "Polish",  code = "pl_pl", coreCb = _LocaliseCore},
             {name = "Russian", code = "ru_ru", coreCb = _LocaliseCore, coreFreeCb = _FreeText},
             {name = "German",  code = "de_de", coreCb = _LocaliseCore},
+            {name = "Czech",   code = "cs_cz", coreCb = _LocaliseCore},
             -- This archive replaces the base audio file.
             {name = "French",  code = "fr_fr", coreCb = _LocaliseCore, backupFiles = {"SOUNDS/Audio.snd"}}
         }
