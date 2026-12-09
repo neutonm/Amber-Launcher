@@ -32,6 +32,11 @@
 #include <string.h>
 #include <stdarg.h>
 
+#ifdef __linux__
+#include <gio/gio.h>
+#include <gdk/gdk.h>
+#endif
+
 /* Keep NAppGUI's member type check unevaluated under UBSan. */
 #undef CHECK_STRUCT_MEMBER_TYPE
 #define CHECK_STRUCT_MEMBER_TYPE(type, member, mtype) \
@@ -5429,6 +5434,12 @@ _Nappgui_Start(void)
 
 #ifdef _WIN32
     _Win32_SetupConsole();
+#endif
+
+#ifdef __linux__
+    const char *sAppID = g_application_get_application_id(g_application_get_default());
+    g_set_prgname(sAppID);
+    gdk_set_program_class(sAppID);
 #endif
 
     /* Core initialization */

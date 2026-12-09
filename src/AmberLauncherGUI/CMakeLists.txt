@@ -9,3 +9,18 @@ add_custom_command(TARGET AmberLauncherGUI
                    COMMAND ${CMAKE_COMMAND} -E copy
                            $<TARGET_FILE:AmberLauncherGUI>
                            ${CMAKE_SOURCE_DIR})
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_include_directories(AmberLauncherGUI SYSTEM PRIVATE ${GTK3_INCLUDE_DIRS})
+    add_custom_command(TARGET AmberLauncherGUI POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${PROJECT_SOURCE_DIR}/icon.ico"
+                "$<TARGET_FILE:AmberLauncherGUI>.ico"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${PROJECT_SOURCE_DIR}/icon.ico"
+                "${PROJECT_SOURCE_DIR}/$<TARGET_FILE_NAME:AmberLauncherGUI>.ico"
+        VERBATIM
+    )
+    install(FILES "${PROJECT_SOURCE_DIR}/icon.ico"
+        DESTINATION . RENAME "${PROJECT_EXE_NAME}.ico")
+endif()
