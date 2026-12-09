@@ -1031,13 +1031,16 @@ AmberLauncher_PollGameLaunches(AppCore *pAppCore, double fTime)
 }
 
 CAPI void
-AmberLauncher_Update(struct AppCore* pAppCore, CBOOL bIsPostUpdate)
+AmberLauncher_Update(struct AppCore* pAppCore, CBOOL bIsPostUpdate, CBOOL bGameUpdate)
 {
+    SVar tGameUpdate;
+    SVAR_BOOL(tGameUpdate, bGameUpdate);
+
     if (!bIsPostUpdate)
     {
-        SLuaState_CallEvent(
+        SLuaState_CallEventArgs(
             pAppCore->pLuaState, 
-            ELuaFunctionEventTypeStrings[SLUA_EVENT_UPDATE_BEFORE]
+            ELuaFunctionEventTypeStrings[SLUA_EVENT_UPDATE_BEFORE], &tGameUpdate, 1
         );
     
         SLuaState_CallReferencedFunction(
@@ -1053,9 +1056,9 @@ AmberLauncher_Update(struct AppCore* pAppCore, CBOOL bIsPostUpdate)
         SLUA_FUNC_UPDATE_END,
         NULL);
     
-    SLuaState_CallEvent(
+    SLuaState_CallEventArgs(
         pAppCore->pLuaState, 
-        ELuaFunctionEventTypeStrings[SLUA_EVENT_UPDATE_AFTER]
+        ELuaFunctionEventTypeStrings[SLUA_EVENT_UPDATE_AFTER], &tGameUpdate, 1
     );
 }
 

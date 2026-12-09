@@ -107,6 +107,7 @@ return {
     ["monsterturnspeed.title"]      = "Vitesse des tours des monstres:",
     ["monsterturnspeed.tooltip"]    = "Multiplicateur de vitesse des tours des monstres en mode tour par tour.",
     ["updater.success"]             = "Mise à jour réussie !",
+    ["updater.localeFailed"]        = "Impossible de terminer l’application de la traduction du mod sélectionnée.",
     ["updater.modSkipped"]          = "Attention : le manifeste du mod était indisponible. La mise à jour du mod a été ignorée.",
     ["updater.restart"]             = "Le lanceur va maintenant redémarrer…",
     ["mods.settings.read"]          = "Impossible de lire les paramètres du mod.",

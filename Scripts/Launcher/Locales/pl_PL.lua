@@ -107,6 +107,7 @@ return {
     ["monsterturnspeed.title"]      = "Prędkość tur potworów:",
     ["monsterturnspeed.tooltip"]    = "Mnożnik prędkości tur potworów w trybie turowym.",
     ["updater.success"]             = "Aktualizacja zakończona pomyślnie!",
+    ["updater.localeFailed"]        = "Nie udało się w pełni zastosować wybranego tłumaczenia moda.",
     ["updater.modSkipped"]          = "Uwaga: manifest moda był niedostępny, więc pominięto jego aktualizację.",
     ["updater.restart"]             = "Launcher zostanie teraz uruchomiony ponownie…",
     ["mods.settings.read"]          = "Nie można odczytać ustawień moda.",

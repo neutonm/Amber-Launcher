@@ -45,7 +45,7 @@ extern CAPI CBOOL
 AmberLauncher_PollGameLaunches(struct AppCore *pApp, double fTime);
 
 extern CAPI void
-AmberLauncher_Update(struct AppCore* pApp, CBOOL bIsPostUpdate);
+AmberLauncher_Update(struct AppCore* pApp, CBOOL bIsPostUpdate, CBOOL bGameUpdate);
 
 extern CAPI void
 AmberLauncher_ExecuteLua(struct AppCore *pApp, const char *sCommand);

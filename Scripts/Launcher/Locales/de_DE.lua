@@ -107,6 +107,7 @@ return {
     ["monsterturnspeed.title"]      = "Tempo der Monsterzüge:",
     ["monsterturnspeed.tooltip"]    = "Geschwindigkeitsfaktor für Monsterzüge im Rundenmodus.",
     ["updater.success"]             = "Update erfolgreich!",
+    ["updater.localeFailed"]        = "Die gewählte Mod-Übersetzung konnte nicht vollständig angewendet werden.",
     ["updater.modSkipped"]          = "Warnung: Das Mod-Manifest war nicht verfügbar. Das Mod-Update wurde übersprungen.",
     ["updater.restart"]             = "Der Launcher wird jetzt neu gestartet…",
     ["mods.settings.read"]          = "Die Mod-Einstellungen konnten nicht gelesen werden.",

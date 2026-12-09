@@ -3994,7 +3994,7 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
         return TRUE;
     }
 
-    AmberLauncher_Update(pApp->pAppCore, CFALSE);
+    AmberLauncher_Update(pApp->pAppCore, CFALSE, bModUpdate);
 
     if (bLauncherUpdate)
     {
@@ -4033,7 +4033,7 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
         "[Updater] Launcher update done. Mod update was skipped.\n" :
         "[Updater] Update done!\n");
     pApp->bUpdaterLauncherUpdated = bLauncherUpdate;
-    AmberLauncher_Update(pApp->pAppCore, CTRUE);
+    AmberLauncher_Update(pApp->pAppCore, CTRUE, bModUpdate);
 
     return TRUE;
 }

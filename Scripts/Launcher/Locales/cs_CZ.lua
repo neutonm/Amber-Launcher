@@ -107,6 +107,7 @@ return {
     ["monsterturnspeed.title"]      = "Rychlost tahů nestvůr:",
     ["monsterturnspeed.tooltip"]    = "Násobitel rychlosti tahů nestvůr v tahovém režimu.",
     ["updater.success"]             = "Aktualizace byla úspěšná!",
+    ["updater.localeFailed"]        = "Vybraný překlad modu se nepodařilo plně použít.",
     ["updater.modSkipped"]          = "Upozornění: manifest modu nebyl dostupný, proto byla aktualizace modu přeskočena.",
     ["updater.restart"]             = "Spouštěč se nyní restartuje…",
     ["mods.settings.read"]          = "Nelze načíst nastavení modu.",

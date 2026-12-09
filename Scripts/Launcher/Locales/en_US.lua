@@ -107,6 +107,7 @@ return {
     ["monsterturnspeed.title"]      = "Monster Turn Speed Multiplier:",
     ["monsterturnspeed.tooltip"]    = "Speed multiplier for monsters' turns in turn-based mode.",
     ["updater.success"]             = "Update successful!",
+    ["updater.localeFailed"]        = "Could not finish applying the selected mod translation.",
     ["updater.modSkipped"]          = "Warning: the mod manifest was unavailable, so the mod update was skipped.",
     ["updater.restart"]             = "The launcher will restart now…",
     ["mods.settings.read"]          = "Cannot read mod settings.",

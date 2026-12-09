@@ -107,6 +107,7 @@ return {
     ["monsterturnspeed.title"]      = "Velocità dei turni dei mostri:",
     ["monsterturnspeed.tooltip"]    = "Moltiplicatore della velocità dei turni dei mostri in modalità a turni.",
     ["updater.success"]             = "Aggiornamento completato!",
+    ["updater.localeFailed"]        = "Impossibile completare l’applicazione della traduzione selezionata per la mod.",
     ["updater.modSkipped"]          = "Attenzione: il manifesto del mod non era disponibile, quindi l’aggiornamento del mod è stato saltato.",
     ["updater.restart"]             = "Il launcher verrà riavviato ora…",
     ["mods.settings.read"]          = "Impossibile leggere le impostazioni del mod.",
