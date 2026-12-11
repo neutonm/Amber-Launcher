@@ -116,7 +116,7 @@ install_manifest.txt
 .ninja_log
 
 # Build directories
-build/
+build*/
 bin/
 
 # Temp directories
@@ -215,3 +215,5 @@ Data/Launcher/Mods/_active.lua
 .vscode/launch.json
 AmberLauncher
 release-files.txt
+
+/.updater-cooldown
