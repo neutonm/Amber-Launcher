@@ -3260,13 +3260,14 @@ _AutoUpdate_InitLimiter(AppGUI *pApp)
 static uint64_t
 _AutoUpdate_RetryAfter(const char *sValue)
 {
+    static const unsigned int dMonthStart[] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365};
     unsigned long long dSeconds;
     unsigned int dDay, dYear, dHour, dMinute, dSecond, dMonth;
+    unsigned int dLeap, dLastYear;
     char sMonth[4], sZone[4];
     const char *sMonths = "JanFebMarAprMayJunJulAugSepOctNovDec";
     uint64_t dNow = btime_now() / 1000000;
-    Date tDate, tEpoch;
-    int64_t dUntil;
+    uint64_t dDays;
 
     if (sValue == NULL || *sValue == '\0')
     {
@@ -3299,20 +3300,17 @@ _AutoUpdate_RetryAfter(const char *sValue)
     {
         return 0;
     }
-    if (dDay > date_month_days((int16_t)dYear, (month_t)(dMonth + 1)))
+    dLeap = dYear % 4 == 0 && (dYear % 100 != 0 || dYear % 400 == 0);
+    if (dDay > dMonthStart[dMonth + 1] - dMonthStart[dMonth] + (dMonth == 1 ? dLeap : 0))
     {
         return 0;
     }
-    tDate = date_pack((int16_t)dYear, (uint8_t)(dMonth + 1), (uint8_t)dDay,
-        (uint8_t)dHour, (uint8_t)dMinute, (uint8_t)dSecond);
-    tEpoch = date_pack(1970, 1, 1, 0, 0, 0);
-    if (!date_is_valid(&tDate))
-    {
-        return 0;
-    }
-    dUntil = (int64_t)(date_to_days(&tDate) - date_to_days(&tEpoch)) * 86400 +
-        dHour * 3600 + dMinute * 60 + dSecond;
-    return (uint64_t)dUntil;
+    /* Count leap days in completed years since the Unix epoch. */
+    dLastYear = dYear - 1;
+    dDays = (dYear - 1970) * 365 + (dLastYear / 4 - 1969 / 4)
+        - (dLastYear / 100 - 1969 / 100) + (dLastYear / 400 - 1969 / 400);
+    dDays += dMonthStart[dMonth] + (dMonth > 1 ? dLeap : 0) + dDay - 1;
+    return dDays * 86400 + dHour * 3600 + dMinute * 60 + dSecond;
 }
 
 static void
