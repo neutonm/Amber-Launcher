@@ -54,16 +54,60 @@ if(AL_USE_BUNDLED_NAPPGUI)
     endif()
 
     message("Fetching NappGUI...")
+    if(MSVC)
+        set(nappgui_patch PATCH_COMMAND ${CMAKE_COMMAND}
+            -P "${CMAKE_CURRENT_LIST_DIR}/NAppGUIRuntime.cmake")
+    endif()
     FetchContent_Declare(
         nappgui_src
         GIT_REPOSITORY https://github.com/frang75/nappgui_src.git
         GIT_TAG v1.6.3
+        ${nappgui_patch}
     )
     FetchContent_Populate(nappgui_src)
 
     # Where to build & install NAppGUI
     set(NAPPGUI_BUILD_DIR ${CMAKE_BINARY_DIR}/_nappgui_build)
     set(NAPPGUI_INSTALL_DIR ${CMAKE_BINARY_DIR}/_nappgui_install)
+
+    get_property(isMulti GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+    set(nappgui_args)
+    if(ANDROID AND AL_STATIC_LINKING)
+        list(APPEND nappgui_args -DANDROID_STL=c++_static -DCMAKE_ANDROID_STL_TYPE=c++_static)
+    endif()
+    if(CMAKE_TOOLCHAIN_FILE)
+        list(APPEND nappgui_args "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}")
+    endif()
+    if(CMAKE_GENERATOR_PLATFORM)
+        list(APPEND nappgui_args -A "${CMAKE_GENERATOR_PLATFORM}")
+    endif()
+    if(CMAKE_GENERATOR_TOOLSET)
+        list(APPEND nappgui_args -T "${CMAKE_GENERATOR_TOOLSET}")
+    endif()
+    if(CMAKE_GENERATOR_INSTANCE)
+        list(APPEND nappgui_args "-DCMAKE_GENERATOR_INSTANCE=${CMAKE_GENERATOR_INSTANCE}")
+    endif()
+    if(MSVC)
+        list(APPEND nappgui_args -DCMAKE_POLICY_DEFAULT_CMP0091=NEW
+            "-DCMAKE_MSVC_RUNTIME_LIBRARY=${CMAKE_MSVC_RUNTIME_LIBRARY}")
+        if(NOT CMAKE_GENERATOR MATCHES "Visual Studio")
+            list(APPEND nappgui_args "-DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}"
+                "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}")
+        endif()
+    endif()
+    if(NOT isMulti)
+        list(APPEND nappgui_args "-DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}")
+    elseif(MSVC)
+        # The SDK installs every configuration into the same lib directory.
+        string(REPLACE ";" "\\;" config_types "${CMAKE_CONFIGURATION_TYPES}")
+        list(APPEND nappgui_args "-DCMAKE_CONFIGURATION_TYPES=${config_types}")
+        foreach(config IN LISTS CMAKE_CONFIGURATION_TYPES)
+            if(NOT config STREQUAL "Release")
+                string(TOUPPER "${config}" config_upper)
+                list(APPEND nappgui_args "-DCMAKE_${config_upper}_POSTFIX=_${config}")
+            endif()
+        endforeach()
+    endif()
 
     # Configure + build + install NAppGUI
     execute_process(
@@ -72,32 +116,30 @@ if(AL_USE_BUNDLED_NAPPGUI)
             -B ${NAPPGUI_BUILD_DIR}
             -DCMAKE_INSTALL_PREFIX=${NAPPGUI_INSTALL_DIR}
             -DNAPPGUI_DEMO=OFF
-            -G "${CMAKE_GENERATOR}"
+            -G "${CMAKE_GENERATOR}" ${nappgui_args}
         RESULT_VARIABLE result
     )
     if(NOT result EQUAL 0)
         message(FATAL_ERROR "Failed to configure NAppGUI")
     endif()
 
-    # Multi-config (MSVC, Xcode) vs single-config
-    get_property(isMulti GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
-    if(isMulti)
-        set(NAPPGUI_BUILD_CONFIG "Release")
-        execute_process(
-            COMMAND ${CMAKE_COMMAND} --build ${NAPPGUI_BUILD_DIR} --target install --config ${NAPPGUI_BUILD_CONFIG}
-            RESULT_VARIABLE result
-        )
+    if(isMulti AND MSVC)
+        set(nappgui_configs ${CMAKE_CONFIGURATION_TYPES})
     else()
+        set(nappgui_configs Release)
+    endif()
+    foreach(config IN LISTS nappgui_configs)
         execute_process(
-            COMMAND ${CMAKE_COMMAND} --build ${NAPPGUI_BUILD_DIR} --target install --target install
+            COMMAND ${CMAKE_COMMAND} --build ${NAPPGUI_BUILD_DIR} --target install --config ${config}
             RESULT_VARIABLE result
         )
-    endif()
-    if(NOT result EQUAL 0)
-        message(FATAL_ERROR "Failed to build NAppGUI")
-    endif()
+        if(NOT result EQUAL 0)
+            message(FATAL_ERROR "Failed to build NAppGUI")
+        endif()
+    endforeach()
 
-    list(PREPEND CMAKE_PREFIX_PATH "${NAPPGUI_INSTALL_DIR}/cmake")
+    set(nappgui_DIR "${NAPPGUI_INSTALL_DIR}/cmake")
+    set(nappgui_DIR "${nappgui_DIR}" PARENT_SCOPE)
 endif()
 
 find_package(nappgui REQUIRED)

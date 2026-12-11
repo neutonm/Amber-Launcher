@@ -1,0 +1,12 @@
+# NAppGUI 1.6.3 appends /MT even when CMake already manages the CRT.
+set(path "prj/NAppMSVC.cmake")
+file(READ "${path}" original)
+set(loop [=[foreach(config ${CMAKE_CONFIGURATION_TYPES})]=])
+set(guard [=[if(DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)]=])
+if(NOT original MATCHES "DEFINED CMAKE_MSVC_RUNTIME_LIBRARY")
+    string(REPLACE "${loop}" "${loop}\n        ${guard}\n            break()\n        endif()" patched "${original}")
+    if(patched STREQUAL original)
+        message(FATAL_ERROR "Could not configure NAppGUI's MSVC runtime flags")
+    endif()
+    file(WRITE "${path}" "${patched}")
+endif()

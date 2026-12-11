@@ -1,5 +1,12 @@
 cmake_minimum_required(VERSION 3.17)
 
+option(AL_STATIC_LINKING "Link compiler runtimes statically" OFF)
+if(AL_STATIC_LINKING)
+    # Android toolchains select libc++ while project() enables the compilers.
+    set(ANDROID_STL c++_static)
+    set(CMAKE_ANDROID_STL_TYPE c++_static)
+endif()
+
 # ------------------------------------------------------------------------------
 # Project Definition
 # ------------------------------------------------------------------------------
@@ -26,7 +33,6 @@ endif()
 # ------------------------------------------------------------------------------
 # Options
 # ------------------------------------------------------------------------------
-option(AL_STATIC_LINKING    "Link libraries statically"                 OFF)
 option(AL_BUILD_DOCS        "Build documentation with Doxygen"          OFF)
 option(AL_BUILD_TESTS       "Build tests with CTest"                    OFF)
 option(AL_AUTOVERSION       "Enable Automated Build Version updates"    ON)
@@ -77,12 +83,25 @@ if(CMAKE_BUILD_TYPE MATCHES Debug)
 endif()
 
 # ------------------------------------------------------------------------------
-# MSVC
+# Compiler runtimes
 # ------------------------------------------------------------------------------
-# Static Linking Configuration for MSVC
 if(AL_STATIC_LINKING AND MSVC)
-    # Set the runtime library to static
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+elseif(MSVC AND NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+elseif(AL_STATIC_LINKING AND NOT MSVC AND NOT ANDROID)
+    include(CheckCXXSourceCompiles)
+    include(CMakePushCheckState)
+    cmake_push_check_state(RESET)
+    set(CMAKE_REQUIRED_FLAGS "-Werror")
+    set(CMAKE_REQUIRED_LINK_OPTIONS -static-libgcc -static-libstdc++)
+    check_cxx_source_compiles("#include <iostream>
+        int main() { std::cout << 1; }" AL_HAS_STATIC_RUNTIME)
+    cmake_pop_check_state()
+    if(NOT AL_HAS_STATIC_RUNTIME)
+        message(FATAL_ERROR "AL_STATIC_LINKING requires static compiler runtimes supported by the target toolchain. Install them or disable AL_STATIC_LINKING.")
+    endif()
+    add_link_options(-static-libgcc)
 endif()
 
 # ------------------------------------------------------------------------------
@@ -127,6 +146,10 @@ nap_project_desktop_app(AmberLauncherGUI src/AmberLauncherGUI)
 nap_target_c_standard(AmberLauncherGUI 90)
 #nap_target_cxx_standard(AmberLauncherGUI 11)
 nap_link_inet(AmberLauncherGUI)
+if(AL_STATIC_LINKING AND NOT MSVC AND NOT ANDROID)
+    set_target_properties(AmberLauncherGUI PROPERTIES LINKER_LANGUAGE CXX)
+    target_link_options(AmberLauncherGUI PRIVATE -static-libstdc++)
+endif()
 
 # ------------------------------------------------------------------------------
 # Include Directories
@@ -166,7 +189,7 @@ endif()
 # ------------------------------------------------------------------------------
 # Set default compiler flags based on compiler type
 if(MSVC)
-    set(CMAKE_C_FLAGS "/W3 /WX /permissive- /std:c99")
+    set(CMAKE_C_FLAGS "/W3 /WX /permissive-")
 	add_definitions(-D_CRT_SECURE_NO_WARNINGS)
 	target_compile_options(AmberLauncherGUI PRIVATE
         /wd4061

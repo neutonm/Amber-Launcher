@@ -78,17 +78,6 @@ if(LUA_VERSION_NUM EQUAL 502 OR LUA_VERSION_NUM EQUAL 503)
     )
 endif()
 
-if(MSVC)
-    foreach(flag_var
-        CMAKE_C_FLAGS_RELEASE
-        CMAKE_C_FLAGS_DEBUG
-        CMAKE_C_FLAGS_RELWITHDEBINFO
-        CMAKE_C_FLAGS_MINSIZEREL
-    )
-        string(REPLACE "/MD" "/MT" ${flag_var} "${${flag_var}}")
-    endforeach()
-endif()
-
 add_library(lua_static STATIC ${LUA_SOURCES})
 
 # Compiler flags
