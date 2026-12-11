@@ -56,7 +56,10 @@ if(AL_USE_BUNDLED_NAPPGUI)
     message("Fetching NappGUI...")
     if(MSVC)
         set(nappgui_patch PATCH_COMMAND ${CMAKE_COMMAND}
-            -P "${CMAKE_CURRENT_LIST_DIR}/NAppGUIRuntime.cmake")
+            -P "${CMAKE_CURRENT_LIST_DIR}/../cmake/NAppGUIRuntime.cmake")
+    elseif(MINGW AND CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+        set(nappgui_patch PATCH_COMMAND ${CMAKE_COMMAND}
+            -P "${CMAKE_CURRENT_LIST_DIR}/../cmake/NAppGUIMinGW.cmake")
     endif()
     FetchContent_Declare(
         nappgui_src

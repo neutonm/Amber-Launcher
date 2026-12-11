@@ -72,7 +72,7 @@ end
 
 function fs.PathNormalize(path)
     if fs.OS_NAME == "Windows" then
-        return path:gsub("/", "\\")
+        return (path:gsub("/", "\\"))
     else
         return path
     end

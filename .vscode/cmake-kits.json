@@ -1,0 +1,11 @@
+[
+    {
+        "name": "AmberLauncher MinGW x64",
+        "toolchainFile": "${workspaceFolder}/cmake/toolchain_mingw-w64.cmake",
+        "preferredGenerator": { "name": "Ninja" },
+        "cmakeSettings": {
+            "AL_USE_BUNDLED_LUA": true,
+            "AL_USE_BUNDLED_NAPPGUI": true
+        }
+    }
+]

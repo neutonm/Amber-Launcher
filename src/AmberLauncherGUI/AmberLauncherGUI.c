@@ -1963,6 +1963,10 @@ _Option_Choice(const GUIOptElement *pElem)
             return dValue;
         case UI_WIDGET_KEY:
             return pElem->dPendingChoice;
+        case UI_WIDGET_NULL:
+        case UI_WIDGET_EDIT:
+        case UI_WIDGET_LINE:
+        case UI_WIDGET_MAX:
         default:
             return pElem->dChoice;
     }
@@ -4317,6 +4321,9 @@ _Callback_OptionDefaults(GUIOptions *pOptions, Event *e)
                 pElem->dPendingChoice = pElem->dReset;
                 _OptionKey_Label(pElem);
                 break;
+            case UI_WIDGET_NULL:
+            case UI_WIDGET_LINE:
+            case UI_WIDGET_MAX:
             default:
                 break;
         }
@@ -5955,6 +5962,7 @@ _ProcessUIEvent(
     switch(eEventType)
     {
         case UIEVENT_NULL:
+        case UIEVENT_PROGRESS:
             break;
         case UIEVENT_MODAL_CLOSE:
             window_stop_modal(pApp->pWindows->pWindowModal, ekGUI_CLOSE_ESC);

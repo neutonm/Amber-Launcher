@@ -149,6 +149,9 @@ nap_link_inet(AmberLauncherGUI)
 if(AL_STATIC_LINKING AND NOT MSVC AND NOT ANDROID)
     set_target_properties(AmberLauncherGUI PROPERTIES LINKER_LANGUAGE CXX)
     target_link_options(AmberLauncherGUI PRIVATE -static-libstdc++)
+    if(MINGW)
+        target_link_options(AmberLauncherGUI PRIVATE -static)
+    endif()
 endif()
 
 # ------------------------------------------------------------------------------

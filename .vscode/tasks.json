@@ -1,0 +1,29 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "MinGW x64: Configure Release",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "-S", "${workspaceFolder}",
+                "-B", "${workspaceFolder}/build-mingw64",
+                "-G", "Ninja",
+                "-DCMAKE_TOOLCHAIN_FILE=${workspaceFolder}/cmake/toolchain_mingw-w64.cmake",
+                "-DCMAKE_BUILD_TYPE=Release",
+                "-DAL_USE_BUNDLED_LUA=ON",
+                "-DAL_USE_BUNDLED_NAPPGUI=ON"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "MinGW x64: Build Release",
+            "type": "process",
+            "command": "cmake",
+            "args": ["--build", "${workspaceFolder}/build-mingw64", "--parallel"],
+            "dependsOn": "MinGW x64: Configure Release",
+            "group": "build",
+            "problemMatcher": "$gcc"
+        }
+    ]
+}

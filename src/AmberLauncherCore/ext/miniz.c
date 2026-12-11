@@ -1,3 +1,4 @@
+#include <limits.h>
 #include <ext/miniz.h>
 
 /**************************************************************************
@@ -321,9 +322,12 @@ int mz_compress2(unsigned char *pDest, mz_ulong *pDest_len, const unsigned char 
     mz_stream stream;
     memset(&stream, 0, sizeof(stream));
 
-    /* In case mz_ulong is 64-bits (argh I hate longs). */
-    if ((mz_uint64)(source_len | *pDest_len) > 0xFFFFFFFFU)
+#if ULONG_MAX > 0xFFFFFFFFUL
+    if ((source_len | *pDest_len) > 0xFFFFFFFFUL)
+    {
         return MZ_PARAM_ERROR;
+    }
+#endif
 
     stream.next_in = pSource;
     stream.avail_in = (mz_uint32)source_len;
@@ -564,9 +568,12 @@ int mz_uncompress2(unsigned char *pDest, mz_ulong *pDest_len, const unsigned cha
     int status;
     memset(&stream, 0, sizeof(stream));
 
-    /* In case mz_ulong is 64-bits (argh I hate longs). */
-    if ((mz_uint64)(*pSource_len | *pDest_len) > 0xFFFFFFFFU)
+#if ULONG_MAX > 0xFFFFFFFFUL
+    if ((*pSource_len | *pDest_len) > 0xFFFFFFFFUL)
+    {
         return MZ_PARAM_ERROR;
+    }
+#endif
 
     stream.next_in = pSource;
     stream.avail_in = (mz_uint32)*pSource_len;
