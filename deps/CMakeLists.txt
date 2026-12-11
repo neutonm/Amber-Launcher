@@ -116,6 +116,7 @@ if(AL_USE_BUNDLED_NAPPGUI)
             -B ${NAPPGUI_BUILD_DIR}
             -DCMAKE_INSTALL_PREFIX=${NAPPGUI_INSTALL_DIR}
             -DNAPPGUI_DEMO=OFF
+            -DNAPPGUI_WEB=OFF
             -G "${CMAKE_GENERATOR}" ${nappgui_args}
         RESULT_VARIABLE result
     )
