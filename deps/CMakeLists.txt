@@ -44,6 +44,15 @@ endif()
 # ------------------------------------------------------------------------------
 
 if(AL_USE_BUNDLED_NAPPGUI)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        find_package(CURL QUIET)
+        if(NOT CURL_FOUND OR NOT CURL_INCLUDE_DIRS)
+            message(FATAL_ERROR
+                "Bundled NAppGUI requires libcurl development files. "
+                "On Debian or Raspberry Pi OS, install them with: sudo apt install libcurl4-openssl-dev")
+        endif()
+    endif()
+
     message("Fetching NappGUI...")
     FetchContent_Declare(
         nappgui_src

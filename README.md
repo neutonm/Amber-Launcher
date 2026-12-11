@@ -57,12 +57,25 @@ Install build essentials, GCC, and CMake first:
 sudo apt update
 sudo apt install build-essential gcc cmake ninja-build
 ```
+
+When building with `-DAL_USE_BUNDLED_NAPPGUI=ON`, install the libcurl development package:
+
+```bash
+sudo apt install libcurl4-openssl-dev
+```
+
 Then configure and build using Ninja:
 
 ```bash
 cmake -B build -G Ninja
 cmake --build build --config Release
 ```
+
+### Game selection
+
+Run `AmberLauncher.exe -game amber-beta` to select a game at startup (`amber`, `amber-beta`, or `mm7`).
+This overrides the saved selection; invalid or missing game IDs use the normal selection.
+Desktop shortcuts created during autoconfiguration include the selected game ID.
 
 ### License
 
