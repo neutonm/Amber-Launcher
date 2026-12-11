@@ -21,6 +21,7 @@
 #include <osbs/bmutex.h>
 #include <osbs/bthread.h>
 #include <osbs/btime.h>
+#include <sewer/sewer.h>
 
 #include <nappgui.h>
 #include <res_app.h>
@@ -5441,6 +5442,8 @@ _Nappgui_Start(void)
 #endif
 
     /* Core initialization */
+    AmberLauncher_PrintDefaultSystemInformation();
+    fprintf(stderr, "[Launcher] NAppGUI version: \t%s\n", sewer_nappgui_version(TRUE));
     pApp = heap_new0(AppGUI);
     cassert_no_null(pApp);
     pApp->dGUIThreadID  = bthread_current_id();
