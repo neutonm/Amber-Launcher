@@ -113,7 +113,6 @@ else()
         C_EXTENSIONS ON
     )
 endif()
-target_compile_definitions(lua_static PRIVATE LUA_USE_C89)
 
 # Adjust compiler flags as specified in the Lua makefile
 if(MSVC)
@@ -130,9 +129,10 @@ endif()
 
 # Platform-specific definitions and libraries
 if(WIN32)
-    target_compile_definitions(lua_static PRIVATE LUA_BUILD_AS_DLL LUA_USE_WINDOWS)
+    target_compile_definitions(lua_static PRIVATE LUA_BUILD_AS_DLL)
 else()
     target_compile_definitions(lua_static PRIVATE
+        LUA_USE_C89
         LUA_USE_LINUX
         _FILE_OFFSET_BITS=64
         _LARGEFILE_SOURCE

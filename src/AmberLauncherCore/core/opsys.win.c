@@ -103,20 +103,10 @@ AmberLauncher_GetThreadID(void)
 CAPI void
 AmberLauncher_PrintDefaultSystemInformation(void)
 {
-    LPOSVERSIONINFO osvi;
     SYSTEM_INFO si;
     DWORD size;
     char computerName[MAX_COMPUTERNAME_LENGTH + 1];
-    char versionStr[128];
     char architecture[32];
-
-    ZeroMemory(&osvi, sizeof(LPOSVERSIONINFO));
-    osvi->dwOSVersionInfoSize = sizeof(LPOSVERSIONINFO);
-    if (!GetVersionEx(osvi)) 
-    {
-        fprintf(stderr, "[Launcher] Failed to retrieve OS version information\n");
-        return;
-    }
 
     ZeroMemory(&si, sizeof(SYSTEM_INFO));
     GetSystemInfo(&si);
@@ -135,10 +125,6 @@ AmberLauncher_PrintDefaultSystemInformation(void)
     fprintf(stderr, "[Launcher] Version: \t\t%s\n",   "-");
     fprintf(stderr, "[Launcher] Machine: \t\t%s\n",   "-");
 
-    /** Construct version string */
-    sprintf(versionStr, "Version %ld.%ld (Build %ld)", osvi->dwMajorVersion, osvi->dwMinorVersion, osvi->dwBuildNumber);
-    fprintf(stderr, "[Launcher] OS Version: \t%s\n", versionStr);
-
     /** Determine architecture */
     switch (si.wProcessorArchitecture) 
     {
@@ -148,6 +134,11 @@ AmberLauncher_PrintDefaultSystemInformation(void)
         case PROCESSOR_ARCHITECTURE_ARM:
             strcpy(architecture, "ARM");
             break;
+#ifdef PROCESSOR_ARCHITECTURE_ARM64
+        case PROCESSOR_ARCHITECTURE_ARM64:
+            strcpy(architecture, "ARM64");
+            break;
+#endif
         case PROCESSOR_ARCHITECTURE_IA64:
             strcpy(architecture, "Intel Itanium-based");
             break;
@@ -331,7 +322,7 @@ AmberLauncher_GetRegistryKey(const char* sValueName, uint32* pValueData)
 
     *pValueData = valueData;
 
-    fprintf(stderr, "[Launcher] Registry value '%s' retrieved successfully: %u.\n", sValueName, valueData);
+    fprintf(stderr, "[Launcher] Registry value '%s' retrieved successfully: %lu.\n", sValueName, valueData);
 
     RegCloseKey(hKey);
     return 0;
