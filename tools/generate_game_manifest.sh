@@ -52,7 +52,7 @@ scan() {
   local IFS=
 
   if [[ ! -f "$include_file" ]]; then
-    find "$root_dir" -type f -print0
+    find "$root_dir" -mindepth 1 \( -name '.*' -prune \) -o -type f -print0
     return
   fi
 
