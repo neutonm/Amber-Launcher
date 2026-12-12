@@ -3679,6 +3679,7 @@ _AutoUpdate_Update_DownloadFiles(
         String *sTemporary = str_cpath("%s/.al-download/%s", sDestination, tc(elem->path));
         String *sLink = _AutoUpdate_FileURL(sManifestURL, tc(elem->path));
         String *sParent = NULL;
+        const char *sFailure = NULL;
         bool_t bSuccess = !_Operation_Cancelled(pSession->pOutput);
 
         if (bSuccess && (bForceDownload || !_AutoUpdate_FileMatches(tc(sLocal), elem)))
@@ -3701,8 +3702,17 @@ _AutoUpdate_Update_DownloadFiles(
                             tc(sLink), dStatus, _AutoUpdate_NetworkError(eError));
                     }
                 }
+                else if ((uint64_t)stm_buffer_size(pBody) != elem->size)
+                {
+                    sFailure = "Download size mismatch";
+                    bSuccess = FALSE;
+                    _Transfer_Log(pApp, pSession->pOutput,
+                        "[Updater] Expected %llu bytes, received %u bytes.\n",
+                        (unsigned long long)elem->size, (unsigned int)stm_buffer_size(pBody));
+                }
                 else
                 {
+                    sFailure = "Could not write temporary file for";
                     str_split_pathname(tc(sTemporary), &sParent, NULL);
                     bSuccess = _AutoUpdate_EnsureDirectory(tc(sParent));
                     if (bSuccess && hfile_exists(tc(sTemporary), NULL))
@@ -3727,12 +3737,14 @@ _AutoUpdate_Update_DownloadFiles(
                 }
                 if (bSuccess)
                 {
+                    sFailure = "Could not verify downloaded file";
                     bSuccess = _AutoUpdate_FileMatches(tc(sTemporary), elem);
                 }
             }
             bSuccess = bSuccess && !_Operation_Cancelled(pSession->pOutput);
             if (bSuccess)
             {
+                sFailure = "Could not install verified file";
                 str_destopt(&sParent);
                 str_split_pathname(tc(sLocal), &sParent, NULL);
                 bSuccess = _AutoUpdate_EnsureDirectory(tc(sParent));
@@ -3745,9 +3757,9 @@ _AutoUpdate_Update_DownloadFiles(
                     bSuccess = bfile_rename(tc(sTemporary), tc(sLocal), NULL);
                 }
             }
-            if (!bSuccess && !_Operation_Cancelled(pSession->pOutput))
+            if (!bSuccess && sFailure != NULL && !_Operation_Cancelled(pSession->pOutput))
             {
-                _Transfer_Log(pApp, pSession->pOutput, "[Updater] Could not verify or save %s.\n", tc(elem->path));
+                _Transfer_Log(pApp, pSession->pOutput, "[Updater] %s: %s.\n", sFailure, tc(elem->path));
             }
         }
         str_destroy(&sLocal);
