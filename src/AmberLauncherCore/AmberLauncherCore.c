@@ -631,6 +631,15 @@ _LUA_Sleep(lua_State* L)
     return 0;
 }
 
+static int
+_LUA_CreateDesktopLink(lua_State *L)
+{
+    lua_pushboolean(L, AmberLauncher_CreateDesktopLink(
+        luaL_checkstring(L, 1), luaL_checkstring(L, 2), luaL_checkstring(L, 3),
+        luaL_checkstring(L, 4), luaL_checkstring(L, 5)));
+    return 1;
+}
+
 static const 
 luaL_Reg AL[] = 
 {
@@ -650,6 +659,7 @@ luaL_Reg AL[] =
     {"ConvertMP3ToWAV",             LUA_ConvertMP3ToWAV         },
     {"SHA256HashFile",              _LUA_SHA256HashFile         },
     {"Sleep",                       _LUA_Sleep                  },
+    {"CreateDesktopLink",           _LUA_CreateDesktopLink      },
     {"ArchiveExtract",              LUA_ArchiveExtract          },
     {"INILoad",                     LUA_INILoad                 },
     {"INISave",                     LUA_INISave                 },

@@ -169,6 +169,9 @@ target_include_directories(AmberLauncher PRIVATE
 target_link_libraries(AmberLauncher PRIVATE 
     ${LUA_LIBRARIES}
 )
+if(WIN32)
+    target_link_libraries(AmberLauncher PRIVATE ole32 shell32 uuid)
+endif()
 
 # ------------------------------------------------------------------------------
 # Compiler Properties

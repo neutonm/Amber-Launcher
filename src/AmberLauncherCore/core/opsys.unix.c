@@ -12,6 +12,9 @@
 
 #include <pthread.h>
 #include <sys/wait.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <limits.h>
 #include <unistd.h>
 
 #include <stdio.h> 
@@ -61,6 +64,50 @@ _AmberLauncher_IsWinePrefix64bit(const char* winePrefix);
 /******************************************************************************
  * HEADER FUNCTION DEFINITIONS
  ******************************************************************************/
+
+CAPI CBOOL
+AmberLauncher_CreateDesktopLink(
+    const char *sName,
+    const char *sTarget,
+    const char *sIcon,
+    const char *sArguments,
+    const char *sWorkingDirectory)
+{
+    const char *sHome = getenv("HOME");
+    char sPath[PATH_MAX], *sSeparator;
+    int dLength, dFile;
+    CBOOL bSaved;
+
+    if (!sHome || !*sHome || !*sName || strchr(sName, '/'))
+    {
+        return CFALSE;
+    }
+
+    dLength = snprintf(sPath, sizeof(sPath), "%s/Desktop/%s.desktop", sHome, sName);
+    if (dLength < 0 || (size_t)dLength >= sizeof(sPath))
+    {
+        return CFALSE;
+    }
+
+    sSeparator = strrchr(sPath, '/');
+    *sSeparator = '\0';
+    if (mkdir(sPath, 0755) != 0 && errno != EEXIST)
+    {
+        return CFALSE;
+    }
+    *sSeparator = '/';
+
+    dFile = open(sPath, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0755);
+    if (dFile < 0)
+    {
+        return CFALSE;
+    }
+
+    bSaved = dprintf(dFile, "[Desktop Entry]\nType=Application\nName=%s\nExec=\"%s\" %s\n"
+        "Path=%s\nIcon=%s\nTerminal=false\nCategories=Game;\n",
+        sName, sTarget, sArguments, sWorkingDirectory, sIcon) >= 0 && fchmod(dFile, 0755) == 0;
+    return close(dFile) == 0 && bSaved;
+}
 
 CAPI void 
 AmberLauncher_GetApplicationPath(char *pOutPath, size_t dSize)

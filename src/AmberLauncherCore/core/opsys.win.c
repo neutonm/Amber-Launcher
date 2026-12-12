@@ -2,11 +2,71 @@
 
 #if defined(_WIN32) || defined(_WIN64)
 
+#define COBJMACROS
 #include <stdio.h>
 #include <stdlib.h>
+#include <wchar.h>
 
 #include <windows.h>
 #include <direct.h>
+#include <shlobj.h>
+
+CAPI CBOOL
+AmberLauncher_CreateDesktopLink(
+    const char *sName,
+    const char *sTarget,
+    const char *sIcon,
+    const char *sArguments,
+    const char *sWorkingDirectory)
+{
+    WCHAR pLinkPath[MAX_PATH], pName[MAX_PATH], pTarget[MAX_PATH];
+    WCHAR pIcon[MAX_PATH], pArguments[1024], pWorkingDirectory[MAX_PATH];
+    IShellLinkW *pLink = NULL;
+    IPersistFile *pFile = NULL;
+    HRESULT eInit, eResult;
+
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, sName, -1, pName, MAX_PATH) ||
+        !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, sTarget, -1, pTarget, MAX_PATH) ||
+        !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, sIcon, -1, pIcon, MAX_PATH) ||
+        !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, sArguments, -1, pArguments, 1024) ||
+        !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, sWorkingDirectory, -1, pWorkingDirectory, MAX_PATH) ||
+        FAILED(SHGetFolderPathW(NULL, CSIDL_DESKTOPDIRECTORY, NULL, SHGFP_TYPE_CURRENT, pLinkPath)) ||
+        wcslen(pLinkPath) + wcslen(pName) + 6 > MAX_PATH)
+    {
+        return CFALSE;
+    }
+
+    wcscat(pLinkPath, L"\\");
+    wcscat(pLinkPath, pName);
+    wcscat(pLinkPath, L".lnk");
+
+    eInit = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+    if (FAILED(eInit) && eInit != RPC_E_CHANGED_MODE)
+    {
+        return CFALSE;
+    }
+
+    eResult = CoCreateInstance(&CLSID_ShellLink, NULL, CLSCTX_INPROC_SERVER,
+        &IID_IShellLinkW, (void **)&pLink);
+    if (SUCCEEDED(eResult))
+    {
+        if (SUCCEEDED(eResult = IShellLinkW_SetPath(pLink, pTarget)) &&
+            SUCCEEDED(eResult = IShellLinkW_SetArguments(pLink, pArguments)) &&
+            SUCCEEDED(eResult = IShellLinkW_SetWorkingDirectory(pLink, pWorkingDirectory)) &&
+            SUCCEEDED(eResult = IShellLinkW_SetIconLocation(pLink, pIcon, 0)) &&
+            SUCCEEDED(eResult = IShellLinkW_QueryInterface(pLink, &IID_IPersistFile, (void **)&pFile)))
+        {
+            eResult = IPersistFile_Save(pFile, pLinkPath, TRUE);
+            IPersistFile_Release(pFile);
+        }
+        IShellLinkW_Release(pLink);
+    }
+    if (SUCCEEDED(eInit))
+    {
+        CoUninitialize();
+    }
+    return SUCCEEDED(eResult) ? CTRUE : CFALSE;
+}
 
 CAPI void
 AmberLauncher_Sleep(unsigned int dMilliseconds)

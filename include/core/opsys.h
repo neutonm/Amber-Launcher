@@ -140,6 +140,14 @@ AmberLauncher_RunSystemCommand(const char *sCmd);
 extern CAPI void
 AmberLauncher_Sleep(unsigned int dMilliseconds);
 
+extern CAPI CBOOL
+AmberLauncher_CreateDesktopLink(
+    const char *sName,
+    const char *sTarget,
+    const char *sIcon,
+    const char *sArguments,
+    const char *sWorkingDirectory);
+
 __END_C
 
 #endif

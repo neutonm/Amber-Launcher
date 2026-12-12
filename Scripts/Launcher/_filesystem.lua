@@ -289,48 +289,7 @@ function fs.CreateDesktopLink(name, target, icon, arguments)
     assert(type(name)   == "string" and name  ~= "",  "name required")
     assert(type(target) == "string" and target ~= "", "target required")
 
-    icon      = icon or target
-    arguments = arguments or ""
-    if fs.OS_NAME == "Windows" then
-        local temporary = os.tmpname()
-        local script    = fs.PathJoin(os.getenv("TEMP") or os.getenv("TMP") or fs.PathGetDirectory(target),
-            temporary:match("[^/\\]+$")..".ps1")
-        os.remove(temporary)
-        local f = io.open(script, "w")
-        if not f then return false end
-        f:write("\239\187\191$ErrorActionPreference = 'Stop'\n")
-        f:write("$shell = New-Object -ComObject WScript.Shell\n")
-        f:write("$link = $shell.CreateShortcut([IO.Path]::Combine($shell.SpecialFolders.Item('Desktop'), '",
-            name:gsub("'", "''"), ".lnk'))\n")
-        f:write("$link.TargetPath = '", target:gsub("'", "''"), "'\n")
-        f:write("$link.Arguments = '", arguments:gsub("'", "''"), "'\n")
-        f:write("$link.WorkingDirectory = '", fs.PathGetDirectory(target):gsub("'", "''"), "'\n")
-        f:write("$link.IconLocation = '", icon:gsub("'", "''"), "'\n$link.Save()\n")
-        f:close()
-        local result = os.execute('powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'..script..'"')
-        os.remove(script)
-        return result == true or result == 0
-    elseif fs.OS_NAME == "Linux" then
-        local desktop = os.getenv("HOME") .. "/Desktop"
-        fs.DirectoryEnsure(desktop)
-        local file = fs.PathJoin(desktop, name .. ".desktop")
-        local f = io.open(file, "w")
-        if not f then return false end
-        f:write("[Desktop Entry]\n")
-        f:write("Type=Application\n")
-        f:write("Name=", name, "\n")
-        f:write("Exec=\"", target, "\" ", arguments, "\n")
-        f:write("Path=", fs.PathGetDirectory(target), "\n")
-        f:write("Icon=", icon, "\n")
-        f:write("Terminal=false\n")
-        f:write("Categories=Game;\n")
-        f:close()
-        local result = os.execute("chmod +x '"..file:gsub("'", "'\\''").."'")
-        return result == true or result == 0
-    end
-
-    io.stderr:write("CreateDesktopLink: Unsupported OS: "..tostring(fs.OS_NAME).."\n")
-    return false
+    return AL.CreateDesktopLink(name, target, icon or target, arguments or "", fs.PathGetDirectory(target))
 end
 
 return fs
