@@ -74,11 +74,14 @@ MM7_GAME_FILES = {
         "MM7patch.dll",
         "MM7-Rel.exe",
     },
-    detectFiles = {}
+    detectFiles = {},
+    convertedTracks = {}
 }
 
 -- Configured installations use converted music; source installations use MP3.
 for i, path in ipairs(MM7_GAME_FILES.copyFiles) do
-    MM7_GAME_FILES.detectFiles[i] = path:match("^Music/.*%.mp3$") and
-        path:gsub("%.mp3$", ".wav") or path
+    if path:match("^Music/.*%.mp3$") then
+        MM7_GAME_FILES.convertedTracks[i] = path:gsub("%.mp3$", ".wav")
+    end
+    MM7_GAME_FILES.detectFiles[i] = MM7_GAME_FILES.convertedTracks[i] or path
 end

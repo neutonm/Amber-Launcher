@@ -20,7 +20,7 @@ function AL_DetectGameFiles(options)
     AL_print("[Game] Search path: "..dump(searchPaths))
 
     if FS.PathResolveCaseInsensitive(destination, options.exeName) then
-        if FS.FilesCheck(destination, files) then
+        if FS.FilesCheck(destination, files, options.localAlternatives) then
             return destination, "local"
         end
         AL_print("[Game] Game in destination is incomplete; continuing search.")
@@ -74,7 +74,8 @@ function AL_DetectAndCopyGameFiles(options)
         destination = options.destination,
         exeName     = options.exeName,
         searchPaths = options.searchPaths,
-        files       = options.files
+        files       = options.files,
+        localAlternatives = options.localAlternatives
     }
 
     while true do
@@ -108,9 +109,9 @@ function AL_DetectAndCopyGameFiles(options)
     end
 end
 
-function AL_VerifyGameFiles(destination, files)
+function AL_VerifyGameFiles(destination, files, alternatives)
 
-    if not FS.FilesCheck(destination, _NormalizePaths(files)) then
+    if not FS.FilesCheck(destination, _NormalizePaths(files), alternatives) then
         AL_print("[Game] Game file verification failed!")
         return false
     end

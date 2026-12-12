@@ -172,10 +172,12 @@ function fs.FilesList(dir)
     return files
 end
 
-function fs.FilesCheck(dst, fileList)
+function fs.FilesCheck(dst, fileList, alternatives)
     local missing = {}
-    for _, rel in ipairs(fileList) do
-        if not fs.PathResolveCaseInsensitive(dst, rel) then
+    for i, rel in ipairs(fileList) do
+        local alternative = alternatives and alternatives[i]
+        if not (alternative and fs.PathResolveCaseInsensitive(dst, alternative)) and
+            not fs.PathResolveCaseInsensitive(dst, rel) then
             missing[#missing+1] = rel
         end
     end

@@ -10,7 +10,7 @@ local function _MergeAndRename()
         return false
     end
 
-    return AL_VerifyGameFiles(GAME_DESTINATION_PATH, MM7_GAME_FILES.copyFiles)
+    return AL_VerifyGameFiles(GAME_DESTINATION_PATH, MM7_GAME_FILES.copyFiles, MM7_GAME_FILES.convertedTracks)
 end
 
 function events.GameActivated(gameID)

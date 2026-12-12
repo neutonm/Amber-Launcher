@@ -16,7 +16,8 @@ local function _DetectAndCopyGame()
         destination = GAME_DESTINATION_PATH,
         exeName     = MM7_GAME_FILES.exeName,
         searchPaths = GAME_EXECUTABLE_FOLDERS,
-        files       = MM7_GAME_FILES.copyFiles
+        files       = MM7_GAME_FILES.copyFiles,
+        localAlternatives = MM7_GAME_FILES.convertedTracks
     })
 end
 
