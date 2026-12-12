@@ -3431,6 +3431,8 @@ _AutoUpdate_Get(InetUpdaterSession *pSession, const char *sURL,
         }
         str_upd(&pSession->sOrigin, tc(sOrigin));
         pSession->pHttp = bSecure ? http_secure(sHost, dPort) : http_create(sHost, dPort);
+        http_cookies_policy(pSession->pHttp, ekCOOKIES_OFF);
+        http_add_header(pSession->pHttp, "Cache-Control", "no-cache");
     }
     sResource = url_resource(pURL);
     if (http_get(pSession->pHttp, tc(sResource), NULL, 0, pError))
