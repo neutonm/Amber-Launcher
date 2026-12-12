@@ -17,7 +17,8 @@ return {
                 os.getenv("PROGRAMFILES(X86)") .. '\\GOG Galaxy\\Games\\',
                 os.getenv("PROGRAMFILES(X86)") .. '\\',
                 os.getenv("PROGRAMFILES") .. '\\',
-                "C:\\GOG Galaxy\\Games\\",
+                "C:\\GOG Galaxy\\Games\\",GOG Games
+                "C:\\GOG Games\\",
                 "C:\\Program Files (x86)\\",
                 "C:\\Program Files\\",
                 "C:\\",
@@ -27,6 +28,7 @@ return {
                 "D:\\Program Files\\",
                 "D:\\Games\\",
                 "D:\\GOG Galaxy\\Games\\",
+                "D:\\GOG Games\\",
             }
         elseif OS_NAME == "Linux" then
             local homePath  = os.getenv("HOME")
@@ -35,6 +37,7 @@ return {
                 homePath.."/.wine/drive_c/Program Files (x86)/GOG Galaxy/Games/",
                 homePath.."/.wine/drive_c/Program Files (x86)/",
                 homePath.."/.wine/drive_c/Program Files/",
+                homePath.."/.wine/drive_c/GOG Games/",
                 homePath.."/.wine/drive_c/Games/",
                 homePath.."/Games/Heroic/",
                 homePath.."/Games/",
