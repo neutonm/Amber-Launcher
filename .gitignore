@@ -215,5 +215,6 @@ Data/Launcher/Mods/_active.lua
 .vscode/launch.json
 AmberLauncher
 release-files.txt
+/release/
 
 /.updater-cooldown
