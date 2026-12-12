@@ -1,70 +1,69 @@
 -- FILE:        MusicConversion.lua
 -- DESCRIPTION: Converts numbered MP3 tracks to looping WAV files.
 
-function AL_ConvertGameMusic(directory, tracks)
+local function _SaveHash(path, track, hash)
+    local file, err = io.open(path, "a")
+    if not file then return nil, err end
+    local written, writeError = file:write("\n", track, " ", hash, "\n")
+    local closed, closeError = file:close()
+    return written and closed, writeError or closeError
+end
 
-    AL_print("[Game] Converting music files in directory: "..directory)
+function AL_ConvertGameMusic(directory)
 
     if lfs.attributes(directory, "mode") ~= "directory" then
         AL_print("[Game] Music directory not found: "..directory)
         return false
     end
 
-    local files = {}
-    for _, fileName in ipairs(FS.FilesList(directory)) do
-        if fileName:match("^%d+%.mp3$") and (not tracks or tracks[fileName]) then
-            files[#files + 1] = fileName
-        end
-    end
-    for i, fileName in ipairs(files) do
-        local fullPath = FS.PathJoin(directory, fileName)
-        print("[Game] Track: "..fullPath)
-        if not AL.ConvertMP3ToWAV(fullPath) then
-            AL_print("[Game] Failed to convert "..fileName)
-            return false
-        end
-        AL_ConfigProgress(i / #files)
-    end
-
-    AL_print("[Game] Converting done!")
-    return true
-end
-
-function AL_SnapshotGameMusic(directory)
-
+    local hashPath = FS.PathJoin(directory, "tracks.sha256")
     local hashes = {}
-    if lfs.attributes(directory, "mode") ~= "directory" then return hashes end
+    local file = io.open(hashPath, "r")
+    if file then
+        for line in file:lines() do
+            local track, hash = line:match("^(%d+) (%x+)$")
+            if hash and #hash == 64 then hashes[track] = hash end
+        end
+        file:close()
+    end
 
-    -- Backups contain the source used for the current WAV.
-    for _, fileName in ipairs(FS.FilesList(directory)) do
-        local track = fileName:match("^(%d+)%.bak%.mp3$")
-        if track then
-            hashes[track..".mp3"] = AL.SHA256HashFile(FS.PathJoin(directory, fileName))
+    local files = {}
+    for _, name in ipairs(FS.FilesList(directory)) do
+        if name:match("^%d+%.mp3$") or name:match("^%d+%.bak%.mp3$") then
+            files[#files + 1] = name
         end
     end
-    return hashes
-end
-
-function AL_ConvertUpdatedGameMusic(directory, hashes)
-
-    if lfs.attributes(directory, "mode") ~= "directory" then return true end
-
-    local tracks = {}
-    for _, fileName in ipairs(FS.FilesList(directory)) do
-        local track = fileName:match("^(%d+)%.mp3$")
-        if track then
-            local hash = AL.SHA256HashFile(FS.PathJoin(directory, fileName))
+    -- Process 17.mp3 before 17.bak.mp3 when both exist.
+    table.sort(files, function(a, b) return a > b end)
+    for i, name in ipairs(files) do
+        local track = name:match("^%d+")
+        local path = FS.PathJoin(directory, name)
+        local wav = FS.PathJoin(directory, track..".wav")
+        local backup = name ~= track..".mp3"
+        local hasWav = (lfs.attributes(wav, "size") or 0) > 44
+        -- A newer MP3 takes precedence over its legacy backup.
+        if not backup or (hasWav and not FS.IsFilePresent(FS.PathJoin(directory, track..".mp3"))) then
+            local hash = backup and hashes[track] or AL.SHA256HashFile(path)
             if not hash then
-                AL_print("[Game] Failed to hash music file: "..fileName)
+                AL_print("[Game] Failed to hash "..path)
                 return false
             end
-            if hash ~= hashes[fileName] or not FS.IsFilePresent(FS.PathJoin(directory, track..".wav")) then
-                tracks[fileName] = true
+            if not backup and (hash ~= hashes[track] or not hasWav) and not AL.ConvertMP3ToWAV(path) then
+                AL_print("[Game] Failed to convert "..path)
+                return false
             end
+            if hash ~= hashes[track] then
+                local saved, err = _SaveHash(hashPath, track, hash)
+                if not saved then
+                    AL_print("[Game] Failed to save music hash: "..tostring(err))
+                    return false
+                end
+                hashes[track] = hash
+            end
+            local removed, err = os.remove(path)
+            if not removed then AL_print("[Game] Kept music source: "..tostring(err)) end
         end
-    end
-    if next(tracks) then
-        return AL_ConvertGameMusic(directory, tracks)
+        AL_ConfigProgress(i / #files)
     end
     return true
 end

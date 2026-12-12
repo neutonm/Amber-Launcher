@@ -95,7 +95,7 @@ _ConvertMP3ToWAV(struct AppCore *pApp, const char *file_name)
     mp3dec_frame_info_t info;
     short pcm[MINIMP3_MAX_SAMPLES_PER_FRAME];
     unsigned int total_samples;
-    char bak_name[MAX_PATH_LENGTH];
+    int write_failed;
 
     /* Extract directory path and base name from file_name */
     const char *base = file_name;
@@ -176,7 +176,7 @@ _ConvertMP3ToWAV(struct AppCore *pApp, const char *file_name)
         mp3dec_init(&mp3d);
 
         /* Construct WAV file name with directory path */
-        if (snprintf(wav_name, MAX_PATH_LENGTH, "%s%s.wav", dir_name, base_name) > (int)sizeof(wav_name))
+        if (snprintf(wav_name, MAX_PATH_LENGTH, "%s%s.wav", dir_name, base_name) >= (int)sizeof(wav_name))
         {
             AmberLauncher_Log(pApp, "[Game] wav_name sprintf path buffer overflow %s\n", wav_name);
             free(mp3_data);
@@ -245,31 +245,19 @@ _ConvertMP3ToWAV(struct AppCore *pApp, const char *file_name)
         header.size = 4 + (8 + header.fmt_size) + (8 + header.data_size);
 
         /* Write updated header */
-        rewind(wav_file);
-        fwrite(&header, sizeof(WAVHeader), 1, wav_file);
+        write_failed = total_samples == 0 || ferror(wav_file) ||
+            fseek(wav_file, 0, SEEK_SET) != 0 || fwrite(&header, sizeof(header), 1, wav_file) != 1;
 
         /* Clean up */
-        fclose(wav_file);
         free(mp3_data);
+        if (fclose(wav_file) != 0 || write_failed)
+        {
+            remove(wav_name);
+            AmberLauncher_Log(pApp, "[Game] Failed to write %s\n", wav_name);
+            return CFALSE;
+        }
 
-        /* Rename MP3 file to .bak.mp3 in the same directory */
-        if (snprintf(bak_name, MAX_PATH_LENGTH, "%s%s.bak.mp3", dir_name, base_name) > (int)sizeof(bak_name))
-        {
-            AmberLauncher_Log(pApp, "[Game] bak_name sprintf path buffer overflow %s\n", bak_name);
-            return CFALSE;
-        }
-#ifdef _WIN32
-        remove(bak_name);
-#endif
-        if (rename(file_name, bak_name) != 0)
-        {
-            AmberLauncher_Log(pApp, "[Game] Failed to rename %s to %s\n", file_name, bak_name);
-            return CFALSE;
-        }
-        else
-        {
-            AmberLauncher_Log(pApp, "[Game] Processed %s\n", file_name);
-        }
+        AmberLauncher_Log(pApp, "[Game] Processed %s\n", file_name);
     }
 
     return CTRUE;
