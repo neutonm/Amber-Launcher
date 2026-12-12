@@ -25,6 +25,9 @@
  ******************************************************************************/
 
 static bool_t
+_ValidPath(const char *sPath, bool_t bInternal);
+
+static bool_t
 _EnsureParent(const char *sPath);
 
 static bool_t
@@ -54,9 +57,8 @@ static HANDLE _tUpdateLock = INVALID_HANDLE_VALUE;
 static int _tUpdateLock = -1;
 #endif
 
-/* Manifest paths are relative to their launcher/game destination. */
-bool_t
-UpdateFiles_ValidPath(const char *sPath)
+static bool_t
+_ValidPath(const char *sPath, bool_t bInternal)
 {
     const char *sCursor = sPath;
 
@@ -93,7 +95,8 @@ UpdateFiles_ValidPath(const char *sPath)
             char sFirst[16];
             memcpy(sFirst, sPart, dLength);
             sFirst[dLength] = '\0';
-            if (str_equ_nocase(sFirst, ".al-download") || str_equ_nocase(sFirst, ".downloaded") ||
+            if (str_equ_nocase(sFirst, ".al-download") || (str_equ_nocase(sFirst, ".downloaded") &&
+                (!bInternal || *sCursor != '\0')) ||
                 str_equ_nocase(sFirst, ".al-update") || str_equ_nocase(sFirst, ".al-update-done") ||
                 str_equ_nocase(sFirst, ".al-update-lock"))
             {
@@ -106,6 +109,12 @@ UpdateFiles_ValidPath(const char *sPath)
         }
     }
     return TRUE;
+}
+
+bool_t
+UpdateFiles_ValidPath(const char *sPath)
+{
+    return _ValidPath(sPath, FALSE);
 }
 
 bool_t
@@ -268,7 +277,7 @@ UpdateFiles_Prepare(ArrPt(String) *pPaths, const char **sFailedPath)
         String *sStaged = str_cpath(UPDATE_STAGE "/%s", tc(sPath));
         bool_t  bExists = FALSE;
 
-        bSuccess = bSuccess && _FlushFile(tc(sStaged)) && UpdateFiles_ValidPath(tc(sPath)) &&
+        bSuccess = bSuccess && _FlushFile(tc(sStaged)) && _ValidPath(tc(sPath), TRUE) &&
             (sPath_i == 0 || _ComparePaths(sPath, arrpt_get(pPaths, sPath_i - 1, String)) != 0) &&
             _Exists(tc(sPath), &bExists);
         if (bSuccess && bExists)
@@ -360,7 +369,7 @@ UpdateFiles_Recover(void)
         String     *sStaged;
         String     *sBackup;
 
-        if ((*sEntry != 'O' && *sEntry != 'N') || !UpdateFiles_ValidPath(sPath))
+        if ((*sEntry != 'O' && *sEntry != 'N') || !_ValidPath(sPath, TRUE))
         {
             bSuccess = FALSE;
             break;

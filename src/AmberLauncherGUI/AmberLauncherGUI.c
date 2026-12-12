@@ -182,6 +182,9 @@ typedef struct GUIOperation
     Window             *pWindow;
     EGUIOperation       eType;
     real32_t            fProgress;
+    Label              *pByteLabel;
+    uint64_t            dVerifiedBytes;
+    uint64_t            dTotalBytes;
     bool_t              bProgressChanged;
     bool_t              bCancelled;
     bool_t              bUIWaiting;
@@ -200,6 +203,7 @@ typedef struct GUIDownload
     const char         *sManifest;
     const char         *sDestination;
     const char         *sRevision;
+    bool_t              bInstalling;
     Cell               *pNext;
     Cell               *pCancel;
     bool_t              bCloseOnSuccess;
@@ -345,7 +349,7 @@ _Transfer_Log(AppGUI *pApp, GUIOperation *pOutput, const char *sFormat, ...);
 
 static bool_t
 _Download_Show(AppGUI *pApp, const char *sManifest, const char *sDestination,
-    const char *sRevision, bool_t bCloseOnSuccess);
+    const char *sRevision, bool_t bCloseOnSuccess, const char *sTitle);
 
 static void
 _Nappgui_Update(AppGUI *pApp, const real64_t prtime, const real64_t crtime);
@@ -616,6 +620,9 @@ _Callback_ModSettings(GUIModElement *pMod, Event *e);
 
 static void
 _Callback_ModReadme(AppGUI *pApp, Event *e);
+
+static void
+_Mods_SetRow(ListBox *pList, uint32_t dIndex, const GUIModElement *pMod);
 
 static void
 _Callback_ModDownload(AppGUI *pApp, Event *e);
@@ -2482,6 +2489,16 @@ _Callback_ModReadme(AppGUI *pApp, Event *e)
 }
 
 static void
+_Mods_SetRow(ListBox *pList, uint32_t dIndex, const GUIModElement *pMod)
+{
+    String *sName = pMod->bDownloaded ? str_copy(pMod->sName) : str_printf("↓  %s", tc(pMod->sName));
+    listbox_set_elem(pList, dIndex, tc(sName), NULL);
+    listbox_color(pList, dIndex, pMod->bDownloaded ? kCOLOR_DEFAULT :
+        color_gray(gui_dark_mode() ? 175 : 105));
+    str_destroy(&sName);
+}
+
+static void
 _Callback_ModDownload(AppGUI *pApp, Event *e)
 {
     unsigned int dIndex = button_get_tag(event_sender(e, Button));
@@ -2489,11 +2506,12 @@ _Callback_ModDownload(AppGUI *pApp, Event *e)
     const String *sRoot = pMod->sRoot;
 
     _Mods_Update(pApp);
-    if (_Download_Show(pApp, tc(pMod->sDownload), tc(sRoot), tc(pMod->sVersion), FALSE))
+    if (_Download_Show(pApp, tc(pMod->sDownload), tc(sRoot), tc(pMod->sVersion), TRUE, tc(pMod->sName)))
     {
         String *sReadme = str_cpath("%s/Locales/%s/readme.txt", tc(sRoot),
             pApp->sUILanguage ? tc(pApp->sUILanguage) : "en_US");
         pMod->bDownloaded = TRUE;
+        _Mods_SetRow(pApp->pWidgets->pListBox, dIndex, pMod);
         pMod->bContentChanged = pMod->bActive;
         if (hfile_exists(tc(sReadme), NULL))
         {
@@ -2524,15 +2542,12 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
     Layout      *pLayoutScreen      = layout_create(1,1);
     Layout      *pLayoutModPreview  = layout_create(1, 6);
     Layout      *pLayoutDescription = layout_create(1,1);
-    Layout      *pLayoutButtons     = layout_create(4,1);
+    Layout      *pLayoutButtons;
     Label       *pLabelModTitle     = label_create();
     Label       *pLabelModAuthor    = label_create();
     Label       *pLabelModDesc      = label_create();
     Label       *pLabelModVersion   = label_create();
     Label       *pLabelModWebsite   = label_create();
-    Button      *pSettings         = button_push();
-    Button      *pReadme           = button_push();
-    Button      *pDownload         = button_push();
     ImageView   *pImageViewScreen   = imageview_create();
     Font        *pFontBold          = font_system(16, ekFBOLD);
     Font        *pFontItalic        = font_system(16, ekFITALIC );
@@ -2601,25 +2616,37 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
     layout_label(pLayoutModPreview, pLabelModWebsite, 0, 4);
     layout_layout(pLayoutModPreview, pLayoutDescription, 0, 5);
 
-    button_text(pSettings, TXT_TOOLTIP_SETTINGS);
-    button_OnClick(pSettings, listener(pElem, _Callback_ModSettings, GUIModElement));
-    button_text(pReadme, TXT_BTN_README);
-    button_tag(pReadme, dModIndex);
-    button_OnClick(pReadme, listener(pApp, _Callback_ModReadme, AppGUI));
-    button_text(pDownload, TXT_BTN_DOWNLOAD);
-    button_tag(pDownload, dModIndex);
-    button_OnClick(pDownload, listener(pApp, _Callback_ModDownload, AppGUI));
+    if (pElem->bDownloaded)
+    {
+        Button *pReadme   = button_push();
+        Button *pSettings = button_push();
 
-    layout_hexpand(pLayoutButtons, 0);
-    layout_hmargin(pLayoutButtons, 1, _fDefMarg);
-    layout_button(pLayoutButtons, pReadme, 1, 0);
-    layout_button(pLayoutButtons, pSettings, 2, 0);
-    layout_button(pLayoutButtons, pDownload, 3, 0);
-    layout_show_col(pLayoutButtons, 1, pElem->bDownloaded);
-    layout_show_col(pLayoutButtons, 2, pElem->bDownloaded);
-    layout_show_col(pLayoutButtons, 3, !pElem->bDownloaded);
-    cell_enabled(layout_cell(pLayoutButtons, 1, 0), !str_empty(pElem->sReadme));
-    cell_visible(layout_cell(pLayoutButtons, 2, 0), pElem->pOptions != NULL && pElem->pOptions->dCount > 0);
+        pLayoutButtons = layout_create(3, 1);
+        button_text(pReadme, TXT_BTN_README);
+        button_tag(pReadme, dModIndex);
+        button_OnClick(pReadme, listener(pApp, _Callback_ModReadme, AppGUI));
+        button_text(pSettings, TXT_TOOLTIP_SETTINGS);
+        button_OnClick(pSettings, listener(pElem, _Callback_ModSettings, GUIModElement));
+        layout_hexpand(pLayoutButtons, 0);
+        layout_hmargin(pLayoutButtons, 1, _fDefMarg);
+        layout_button(pLayoutButtons, pReadme, 1, 0);
+        layout_button(pLayoutButtons, pSettings, 2, 0);
+        cell_enabled(layout_cell(pLayoutButtons, 1, 0), !str_empty(pElem->sReadme));
+        cell_visible(layout_cell(pLayoutButtons, 2, 0), pElem->pOptions != NULL && pElem->pOptions->dCount > 0);
+    }
+    else
+    {
+        Button *pDownload = button_push();
+        String *sMarker   = str_cpath("%s/.downloaded", tc(pElem->sRoot));
+
+        pLayoutButtons = layout_create(1, 1);
+        button_text(pDownload, pElem->bInitialActive || hfile_exists(tc(sMarker), NULL) ? TXT_BTN_DOWNLOAD_UPDATE : TXT_BTN_DOWNLOAD);
+        button_tag(pDownload, dModIndex);
+        button_OnClick(pDownload, listener(pApp, _Callback_ModDownload, AppGUI));
+        layout_button(pLayoutButtons, pDownload, 0, 0);
+        layout_halign(pLayoutButtons, 0, 0, ekJUSTIFY);
+        str_destroy(&sMarker);
+    }
 
     panel_size(pPanelPreview, s2df(0.f, PANEL_DEFAULT_H - 32.f - _fDefMarg * 4.f));
     panel_layout(pPanelPreview, pLayoutModPreview);
@@ -2708,7 +2735,7 @@ _Callback_ModOrder(AppGUI *pApp, Event *e)
     }
     for (i = 0; i < dCount; ++i)
     {
-        listbox_set_elem(pListbox, i, tc(pMods[i].sName), NULL);
+        _Mods_SetRow(pListbox, i, &pMods[i]);
         listbox_check(pListbox, i, pMods[i].bActive);
         if (pMods[i].sID == sSelected)
         {
@@ -2791,7 +2818,8 @@ Panel_GetModalModManager(AppGUI* pApp)
             continue;
         }
 
-        listbox_add_elem(pListboxMods, tc(pElem->sName), NULL);
+        listbox_add_elem(pListboxMods, "", NULL);
+        _Mods_SetRow(pListboxMods, i, pElem);
         listbox_check(pListboxMods, i, pElem->bActive);
     }
 
@@ -3623,6 +3651,19 @@ _AutoUpdate_Update_DownloadFiles(
     real32_t fProgressMax,
     bool_t bForceDownload)
 {
+    GUIOperation *pBytes = pSession->pUpdatePaths != NULL ? pSession->pOutput : NULL;
+    uint64_t dTotal = 0, dVerified = 0;
+
+    if (pBytes != NULL)
+    {
+        arrst_foreach(elem, pJson->files, InetUpdaterFile)
+            dTotal += elem->size;
+        arrst_end()
+        bmutex_lock(pBytes->pMutex);
+        pBytes->dTotalBytes      = dTotal;
+        pBytes->bProgressChanged = TRUE;
+        bmutex_unlock(pBytes->pMutex);
+    }
     arrst_foreach(elem, pJson->files, InetUpdaterFile)
         String *sLocal = *sDestination ? str_cpath("%s/%s", sDestination, tc(elem->path)) : str_cpath("%s", tc(elem->path));
         String *sTemporary = pSession->pUpdatePaths != NULL ? str_cpath(UPDATE_STAGE "/%s", tc(sLocal)) :
@@ -3725,7 +3766,16 @@ _AutoUpdate_Update_DownloadFiles(
             return FALSE;
         }
         *fProgressIndex += 1.f;
-        if (pSession->pOutput != NULL)
+        if (pBytes != NULL)
+        {
+            dVerified += elem->size;
+            bmutex_lock(pBytes->pMutex);
+            pBytes->dVerifiedBytes   = dVerified;
+            pBytes->fProgress        = dTotal ? (real32_t)((double)dVerified / (double)dTotal) : 1.f;
+            pBytes->bProgressChanged = TRUE;
+            bmutex_unlock(pBytes->pMutex);
+        }
+        else if (pSession->pOutput != NULL)
         {
             _Operation_SetProgress(pSession->pOutput, *fProgressIndex / fProgressMax);
         }
@@ -3745,7 +3795,22 @@ _Download_Main(GUIDownload *pDownload)
     InetUpdaterJSONData *pManifest;
     real32_t fProgress = 0.f;
     bool_t bSuccess;
+    bool_t bLocked = FALSE;
+    const char *sFailedPath = UPDATE_STAGE;
 
+    if (pDownload->sRevision != NULL)
+    {
+        bLocked = UpdateFiles_ValidPath(pDownload->sDestination) && UpdateFiles_Lock();
+        if (!bLocked || !UpdateFiles_Recover())
+        {
+            if (bLocked)
+            {
+                UpdateFiles_Unlock();
+            }
+            return FALSE;
+        }
+        tSession.pUpdatePaths = arrpt_create(String);
+    }
     tSession.pApp = pApp;
     tSession.pOutput = &pDownload->tOperation;
     pManifest = _AutoUpdate_LoadManifest(pApp, &tSession, tc(pDownload->sURL));
@@ -3759,13 +3824,39 @@ _Download_Main(GUIDownload *pDownload)
     {
         String *sMarker = str_cpath("%s/.downloaded", pDownload->sDestination);
         String *sStamp = str_printf("%s\n%s", pDownload->sRevision, pDownload->sManifest);
-        if (hfile_exists(tc(sMarker), NULL))
-        {
-            bSuccess = bfile_delete(tc(sMarker), NULL);
-        }
-        bSuccess = bSuccess && hfile_from_string(tc(sMarker), sStamp, NULL);
-        str_destroy(&sMarker);
+        String *sParent = str_cpath(UPDATE_STAGE "/%s", pDownload->sDestination);
+        String *sStaged = str_cpath("%s/.downloaded", tc(sParent));
+
+        uint64_t dSize;
+        bSuccess = UpdateFiles_EnsureDirectory(tc(sParent)) && hfile_from_string(tc(sStaged), sStamp, NULL) &&
+            bfile_lstat(tc(sStaged), NULL, &dSize, NULL, NULL) && dSize == str_len(sStamp);
+        arrpt_append(tSession.pUpdatePaths, sMarker, String);
+        str_destroy(&sStaged);
+        str_destroy(&sParent);
         str_destroy(&sStamp);
+    }
+    if (bLocked)
+    {
+        bmutex_lock(pDownload->tOperation.pMutex);
+        bSuccess = bSuccess && !pDownload->tOperation.bCancelled;
+        pDownload->bInstalling = bSuccess;
+        bmutex_unlock(pDownload->tOperation.pMutex);
+
+        if (bSuccess)
+        {
+            bSuccess = UpdateFiles_Prepare(tSession.pUpdatePaths, &sFailedPath) &&
+                UpdateFiles_Apply(tSession.pUpdatePaths, &sFailedPath);
+            if (!bSuccess)
+            {
+                _Transfer_Log(pApp, tSession.pOutput, "[Mods] Could not install %s.\n", sFailedPath);
+                if (!UpdateFiles_Recover())
+                {
+                    _Transfer_Log(pApp, tSession.pOutput, "[Mods] Rollback incomplete. Restart the launcher.\n");
+                }
+            }
+        }
+        arrpt_destroy(&tSession.pUpdatePaths, str_destroy, String);
+        UpdateFiles_Unlock();
     }
     if (pManifest != NULL)
     {
@@ -3782,7 +3873,16 @@ _Download_Main(GUIDownload *pDownload)
 static void
 _Download_Update(GUIDownload *pDownload)
 {
-    _Operation_Update(&pDownload->tOperation);
+    GUIOperation *pOutput = &pDownload->tOperation;
+    bool_t bInstalling;
+    _Operation_Update(pOutput);
+    bmutex_lock(pOutput->pMutex);
+    bInstalling = pDownload->bInstalling;
+    bmutex_unlock(pOutput->pMutex);
+    if (bInstalling)
+    {
+        cell_enabled(pDownload->pCancel, FALSE);
+    }
 }
 
 static void
@@ -3817,7 +3917,7 @@ static void
 _Download_Cancel(GUIDownload *pDownload)
 {
     bmutex_lock(pDownload->tOperation.pMutex);
-    if (pDownload->tOperation.bCancelled)
+    if (pDownload->tOperation.bCancelled || pDownload->bInstalling)
     {
         bmutex_unlock(pDownload->tOperation.pMutex);
         return;
@@ -3843,7 +3943,7 @@ _Callback_DownloadButton(GUIDownload *pDownload, Event *e)
 
 static bool_t
 _Download_Show(AppGUI *pApp, const char *sManifest, const char *sDestination,
-    const char *sRevision, bool_t bCloseOnSuccess)
+    const char *sRevision, bool_t bCloseOnSuccess, const char *sTitle)
 {
     GUIDownload tDownload = {0};
     GUIUpdateCheck tCheck = {0};
@@ -3875,7 +3975,7 @@ _Download_Show(AppGUI *pApp, const char *sManifest, const char *sDestination,
     pButtons = layout_create(3, 1);
     pCancel = button_push();
     pNext = button_push();
-    textview_size(tDownload.tOperation.pTextView, s2df(480.f, 160.f));
+    textview_size(tDownload.tOperation.pTextView, s2df(480.f, sRevision != NULL ? 48.f : 160.f));
     textview_editable(tDownload.tOperation.pTextView, FALSE);
     textview_wrap(tDownload.tOperation.pTextView, TRUE);
     textview_scroll_visible(tDownload.tOperation.pTextView, FALSE, TRUE);
@@ -3890,6 +3990,13 @@ _Download_Show(AppGUI *pApp, const char *sManifest, const char *sDestination,
     button_OnClick(pNext, listener(&tDownload, _Callback_DownloadButton, GUIDownload));
     layout_button(pButtons, pCancel, 0, 0);
     layout_button(pButtons, pNext, 2, 0);
+    if (sRevision != NULL)
+    {
+        tDownload.tOperation.pByteLabel = label_create();
+        layout_label(pButtons, tDownload.tOperation.pByteLabel, 1, 0);
+        layout_halign(pButtons, 1, 0, ekRIGHT);
+        layout_show_col(pButtons, 2, FALSE);
+    }
     layout_hexpand(pButtons, 1);
     tDownload.pCancel = layout_cell(pButtons, 0, 0);
     tDownload.pNext = layout_cell(pButtons, 2, 0);
@@ -3905,7 +4012,7 @@ _Download_Show(AppGUI *pApp, const char *sManifest, const char *sDestination,
 
     pApp->pDownload = &tDownload;
     gui_OnIdle(listener(&tDownload, _Callback_DownloadStart, GUIDownload));
-    dResult = _Nappgui_ShowModal(pApp, pPanel, TXT_TITLE_DOWNLOAD);
+    dResult = _Nappgui_ShowModal(pApp, pPanel, sTitle);
     pApp->pDownload = NULL;
     str_destroy(&tDownload.sURL);
     str_destopt(&tDownload.tOperation.sLog);
@@ -4823,12 +4930,15 @@ _Operation_Update(GUIOperation *pOperation)
     bool_t bProgressChanged;
     real32_t fProgress;
     bool_t bRequest;
+    uint64_t dVerified, dTotal;
 
     bmutex_lock(pOperation->pMutex);
     sLog                        = pOperation->sLog;
     pOperation->sLog             = NULL;
     bProgressChanged            = pOperation->bProgressChanged;
     fProgress                   = pOperation->fProgress;
+    dVerified                   = pOperation->dVerifiedBytes;
+    dTotal                      = pOperation->dTotalBytes;
     pOperation->bProgressChanged = FALSE;
     bRequest = pOperation->bUIWaiting && !pOperation->bUIProcessing && !pOperation->bUIReady;
     if (bRequest)
@@ -4849,6 +4959,12 @@ _Operation_Update(GUIOperation *pOperation)
     if (bProgressChanged && pOperation->pProgress != NULL)
     {
         progress_value(pOperation->pProgress, fProgress);
+        if (pOperation->pByteLabel != NULL)
+        {
+            String *sBytes = str_printf("%.1f / %.1f MiB", (double)dVerified / 1048576., (double)dTotal / 1048576.);
+            label_text(pOperation->pByteLabel, tc(sBytes));
+            str_destroy(&sBytes);
+        }
     }
     if (bRequest)
     {
@@ -6587,7 +6703,7 @@ _ProcessUIEvent(
                     {
                         bSuccess = _Download_Show(pApp, SVAR_GET_CONSTCHAR(*pManifest),
                             SVAR_GET_CONSTCHAR(*pDestination), NULL,
-                            pClose != NULL && SVAR_IS_BOOL(*pClose) && SVAR_GET_BOOL(*pClose));
+                            pClose != NULL && SVAR_IS_BOOL(*pClose) && SVAR_GET_BOOL(*pClose), TXT_TITLE_DOWNLOAD);
                     }
                 }
                 SVARKEYB_BOOL(tRetVal, sStatusKey, bSuccess);

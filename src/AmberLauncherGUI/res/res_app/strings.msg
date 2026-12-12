@@ -40,6 +40,7 @@ TXT_MOD_ORDER_DEFAULT   Restore the default mod order
 TXT_BTN_README          Readme
 TXT_BTN_CLOSE           Close
 TXT_BTN_DOWNLOAD        Download
+TXT_BTN_DOWNLOAD_UPDATE Download update
 TXT_BTN_CANCEL          Cancel
 TXT_BTN_OK              OK
 TXT_BTN_CONTINUE        Continue

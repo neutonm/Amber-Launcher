@@ -40,6 +40,7 @@ TXT_MOD_ORDER_DEFAULT              Obnovit výchozí pořadí modů
 TXT_BTN_README                     Čtěte mě
 TXT_BTN_CLOSE                      Zavřít
 TXT_BTN_DOWNLOAD                   Stáhnout
+TXT_BTN_DOWNLOAD_UPDATE            Stáhnout aktualizaci
 TXT_BTN_CANCEL                     Zrušit
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Pokračovat

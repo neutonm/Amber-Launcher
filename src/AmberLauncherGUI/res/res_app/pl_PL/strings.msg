@@ -40,6 +40,7 @@ TXT_MOD_ORDER_DEFAULT              Przywróć domyślną kolejność modów
 TXT_BTN_README                     Czytaj mnie
 TXT_BTN_CLOSE                      Zamknij
 TXT_BTN_DOWNLOAD                   Pobierz
+TXT_BTN_DOWNLOAD_UPDATE            Pobierz aktualizację
 TXT_BTN_CANCEL                     Anuluj
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Kontynuuj

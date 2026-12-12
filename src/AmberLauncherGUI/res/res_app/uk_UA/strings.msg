@@ -40,6 +40,7 @@ TXT_MOD_ORDER_DEFAULT              Відновити типовий поряд�
 TXT_BTN_README                     Опис
 TXT_BTN_CLOSE                      Закрити
 TXT_BTN_DOWNLOAD                   Завантажити
+TXT_BTN_DOWNLOAD_UPDATE            Завантажити оновлення
 TXT_BTN_CANCEL                     Скасувати
 TXT_BTN_OK                         ОК
 TXT_BTN_CONTINUE                   Продовжити

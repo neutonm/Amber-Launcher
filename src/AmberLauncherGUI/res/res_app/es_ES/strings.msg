@@ -40,6 +40,7 @@ TXT_MOD_ORDER_DEFAULT              Restaurar el orden predeterminado de los mods
 TXT_BTN_README                     Léeme
 TXT_BTN_CLOSE                      Cerrar
 TXT_BTN_DOWNLOAD                   Descargar
+TXT_BTN_DOWNLOAD_UPDATE            Descargar actualización
 TXT_BTN_CANCEL                     Cancelar
 TXT_BTN_OK                         Aceptar
 TXT_BTN_CONTINUE                   Continuar
