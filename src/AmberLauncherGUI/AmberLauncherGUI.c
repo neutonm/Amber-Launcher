@@ -21,6 +21,7 @@
 #include <osbs/bmutex.h>
 #include <osbs/bthread.h>
 #include <osbs/btime.h>
+#include <sewer/bstd.h>
 #include <sewer/sewer.h>
 
 #include <nappgui.h>
@@ -3266,7 +3267,6 @@ static uint64_t
 _AutoUpdate_RetryAfter(const char *sValue)
 {
     static const unsigned int dMonthStart[] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365};
-    unsigned long long dSeconds;
     unsigned int dDay, dYear, dHour, dMinute, dSecond, dMonth;
     unsigned int dLeap, dLastYear;
     char sMonth[4], sZone[4];
@@ -3280,8 +3280,17 @@ _AutoUpdate_RetryAfter(const char *sValue)
     }
     if (strspn(sValue, "0123456789") == strlen(sValue))
     {
-        dSeconds = strtoull(sValue, NULL, 10);
-        return dSeconds > UINT64_MAX - dNow ? UINT64_MAX : dNow + (uint64_t)dSeconds;
+        uint64_t dSeconds = 0;
+        while (*sValue != '\0')
+        {
+            unsigned int dDigit = (unsigned int)(*sValue++ - '0');
+            if (dSeconds > (UINT64_MAX - dDigit) / 10)
+            {
+                return UINT64_MAX;
+            }
+            dSeconds = dSeconds * 10 + dDigit;
+        }
+        return dSeconds > UINT64_MAX - dNow ? UINT64_MAX : dNow + dSeconds;
     }
     if (sscanf(sValue, "%*[^,], %u %3s %u %u:%u:%u %3s", &dDay, sMonth, &dYear,
         &dHour, &dMinute, &dSecond, sZone) != 7 || strcmp(sZone, "GMT") != 0)
@@ -4353,7 +4362,7 @@ _OptionKey_Label(GUIOptElement *pElem)
             return;
         }
     }
-    snprintf(sCode, sizeof(sCode), "0x%02X", pElem->dPendingChoice);
+    bstd_sprintf(sCode, sizeof(sCode), "0x%02X", pElem->dPendingChoice);
     button_text((Button*)pElem->pElement, sCode);
 }
 
