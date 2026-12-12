@@ -1,3 +1,4 @@
+#include "UpdateFiles.h"
 #include "core/core.hxx"
 #include <core/stdint.h>
 #include "core/hfile.h"
@@ -214,6 +215,7 @@ typedef struct
     bool_t              bStopped;
     uint64_t            dDeadline;
     GUIOperation       *pOutput;
+    ArrPt(String)      *pUpdatePaths;
 } InetUpdaterSession;
 
 typedef struct
@@ -401,9 +403,6 @@ _Panel_GetModalToolsSubpanel(AppGUI *pApp);
 static Panel*
 _Panel_GetModalUpdaterSubpanel(AppGUI *pApp);
 
-static bool_t
-_AutoUpdate_IsRelativePath(const char *sPath);
-
 static const char *
 _AutoUpdate_NetworkError(ierror_t eError);
 
@@ -437,9 +436,6 @@ _AutoUpdate_LogModVersion(AppGUI *pApp, const char *sLabel, int32_t dVersion);
 
 static uint32_t
 _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GUIUpdateCheck *pCheck);
-
-static bool_t
-_AutoUpdate_EnsureDirectory(const char *sPath);
 
 static String *
 _AutoUpdate_FileURL(const char *sManifestURL, const char *sPath);
@@ -3159,51 +3155,6 @@ AutoUpdate_Init(void)
     dbind(InetUpdaterJSONData, ArrSt(InetUpdaterFile)*, files);
 }
 
-/* Manifest paths are relative to their launcher/game destination. */
-static bool_t
-_AutoUpdate_IsRelativePath(const char *sPath)
-{
-    const char *p = sPath;
-    if (p == NULL || *p == '\0' || *p == '/' || *p == '\\')
-    {
-        return FALSE;
-    }
-    while (*p != '\0')
-    {
-        const char *sPart = p;
-        size_t dLength;
-        while (*p != '\0' && *p != '/' && *p != '\\')
-        {
-            if (*p == ':')
-            {
-                return FALSE;
-            }
-            ++p;
-        }
-        if (p == sPart || (p - sPart == 1 && sPart[0] == '.') ||
-            (p - sPart == 2 && sPart[0] == '.' && sPart[1] == '.'))
-        {
-            return FALSE;
-        }
-        dLength = (size_t)(p - sPart);
-        if (sPart == sPath && dLength < 16)
-        {
-            char sFirst[16];
-            memcpy(sFirst, sPart, dLength);
-            sFirst[dLength] = '\0';
-            if (str_equ_nocase(sFirst, ".al-download") || str_equ_nocase(sFirst, ".downloaded"))
-            {
-                return FALSE;
-            }
-        }
-        if (*p != '\0')
-        {
-            ++p;
-        }
-    }
-    return TRUE;
-}
-
 static const char *
 _AutoUpdate_NetworkError(ierror_t eError)
 {
@@ -3514,7 +3465,7 @@ _AutoUpdate_LoadManifest(AppGUI *pApp, InetUpdaterSession *pSession, const char 
     }
 
     arrst_foreach(elem, pJson->files, InetUpdaterFile)
-        if (elem->path == NULL || !_AutoUpdate_IsRelativePath(tc(elem->path)) ||
+        if (elem->path == NULL || !UpdateFiles_ValidPath(tc(elem->path)) ||
             elem->sha256 == NULL || str_len(elem->sha256) != 64 ||
             strspn(tc(elem->sha256), "0123456789abcdefABCDEF") != 64)
         {
@@ -3609,22 +3560,6 @@ _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GU
     return dResult;
 }
 
-static bool_t
-_AutoUpdate_EnsureDirectory(const char *sPath)
-{
-    String *sParent = NULL;
-    bool_t bSuccess;
-
-    if (sPath[0] == '\0' || hfile_dir(sPath))
-    {
-        return TRUE;
-    }
-    str_split_pathname(sPath, &sParent, NULL);
-    bSuccess = strcmp(tc(sParent), sPath) != 0 && _AutoUpdate_EnsureDirectory(tc(sParent));
-    str_destroy(&sParent);
-    return bSuccess && bfile_dir_create(sPath, NULL);
-}
-
 static String *
 _AutoUpdate_FileURL(const char *sManifestURL, const char *sPath)
 {
@@ -3689,8 +3624,9 @@ _AutoUpdate_Update_DownloadFiles(
     bool_t bForceDownload)
 {
     arrst_foreach(elem, pJson->files, InetUpdaterFile)
-        String *sLocal = str_cpath("%s/%s", sDestination, tc(elem->path));
-        String *sTemporary = str_cpath("%s/.al-download/%s", sDestination, tc(elem->path));
+        String *sLocal = *sDestination ? str_cpath("%s/%s", sDestination, tc(elem->path)) : str_cpath("%s", tc(elem->path));
+        String *sTemporary = pSession->pUpdatePaths != NULL ? str_cpath(UPDATE_STAGE "/%s", tc(sLocal)) :
+            str_cpath("%s/.al-download/%s", sDestination, tc(elem->path));
         String *sLink = _AutoUpdate_FileURL(sManifestURL, tc(elem->path));
         String *sParent = NULL;
         const char *sFailure = NULL;
@@ -3728,7 +3664,7 @@ _AutoUpdate_Update_DownloadFiles(
                 {
                     sFailure = "Could not write temporary file for";
                     str_split_pathname(tc(sTemporary), &sParent, NULL);
-                    bSuccess = _AutoUpdate_EnsureDirectory(tc(sParent));
+                    bSuccess = UpdateFiles_EnsureDirectory(tc(sParent));
                     if (bSuccess && hfile_exists(tc(sTemporary), NULL))
                     {
                         bSuccess = bfile_delete(tc(sTemporary), NULL);
@@ -3756,12 +3692,16 @@ _AutoUpdate_Update_DownloadFiles(
                 }
             }
             bSuccess = bSuccess && !_Operation_Cancelled(pSession->pOutput);
-            if (bSuccess)
+            if (bSuccess && pSession->pUpdatePaths != NULL)
+            {
+                arrpt_append(pSession->pUpdatePaths, str_copy(sLocal), String);
+            }
+            else if (bSuccess)
             {
                 sFailure = "Could not install verified file";
                 str_destopt(&sParent);
                 str_split_pathname(tc(sLocal), &sParent, NULL);
-                bSuccess = _AutoUpdate_EnsureDirectory(tc(sParent));
+                bSuccess = UpdateFiles_EnsureDirectory(tc(sParent));
                 if (bSuccess && hfile_exists(tc(sLocal), NULL))
                 {
                     bSuccess = bfile_delete(tc(sLocal), NULL);
@@ -3913,7 +3853,7 @@ _Download_Show(AppGUI *pApp, const char *sManifest, const char *sDestination,
     uint32_t dResult;
 
     if (pApp->pDownload != NULL || pApp->bExitRequested ||
-        !_AutoUpdate_IsRelativePath(sManifest) || str_empty_c(sDestination))
+        !UpdateFiles_ValidPath(sManifest) || str_empty_c(sDestination))
     {
         return FALSE;
     }
@@ -3991,11 +3931,9 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     const char *sLauncherManifestURL = tc(pCheck->sLauncherURL);
     const char *sModManifestURL      = tc(pCheck->sModURL);
 
-    const SVar tLauncherPath = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_PATH");
-    const SVar tGamePath     = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "GAME_DESTINATION_PATH");
-
-    const char *sLauncherPath = SVAR_IS_CONSTCHAR(tLauncherPath) ? SVAR_GET_CONSTCHAR(tLauncherPath) : ".";
-    const char *sGamePath     = SVAR_IS_CONSTCHAR(tGamePath) ? SVAR_GET_CONSTCHAR(tGamePath) : sLauncherPath;
+    const char *sFailedPath = ".al-update";
+    const SVar  tGameFolder = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "GAME_DESTINATION_FOLDER");
+    const char *sGameFolder = SVAR_IS_CONSTCHAR(tGameFolder) ? SVAR_GET_CONSTCHAR(tGameFolder) : NULL;
 
     pApp->bUpdaterModSkipped      = FALSE;
     pApp->bUpdaterLauncherUpdated = FALSE;
@@ -4032,7 +3970,7 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
         return TRUE;
     }
 
-    AmberLauncher_Update(pApp->pAppCore, CFALSE, bModUpdate);
+    pSession->pUpdatePaths = arrpt_create(String);
 
     if (bLauncherUpdate)
     {
@@ -4047,14 +3985,37 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     if (bLauncherUpdate)
     {
         bSuccess = _AutoUpdate_Update_DownloadFiles(
-            pApp, pSession, pJsonLauncher, sLauncherManifestURL, sLauncherPath, &fProgressIndex, fProgressMax, bForceDownload);
+            pApp, pSession, pJsonLauncher, sLauncherManifestURL, "", &fProgressIndex, fProgressMax, bForceDownload);
     }
     if (bSuccess && bModUpdate)
     {
-        bSuccess = _AutoUpdate_Update_DownloadFiles(
-            pApp, pSession, pJsonMod, sModManifestURL, sGamePath, &fProgressIndex, fProgressMax, bForceDownload);
+        bSuccess = sGameFolder != NULL && (*sGameFolder == '\0' || UpdateFiles_ValidPath(sGameFolder)) &&
+            _AutoUpdate_Update_DownloadFiles(
+                pApp, pSession, pJsonMod, sModManifestURL, sGameFolder, &fProgressIndex, fProgressMax, bForceDownload);
     }
 
+    if (bSuccess)
+    {
+        bSuccess = UpdateFiles_Prepare(pSession->pUpdatePaths, &sFailedPath);
+        if (!bSuccess)
+        {
+            _al_printf(pApp, "[Updater] Could not prepare update: %s.\n", sFailedPath);
+        }
+        else
+        {
+            AmberLauncher_Update(pApp->pAppCore, CFALSE, bModUpdate);
+            bSuccess = UpdateFiles_Apply(pSession->pUpdatePaths, &sFailedPath);
+            if (!bSuccess)
+            {
+                _al_printf(pApp, "[Updater] Could not install update: %s. Rolling back.\n", sFailedPath);
+                if (!UpdateFiles_Recover())
+                {
+                    _al_printf(pApp, "[Updater] Rollback incomplete. Close the game and restart the launcher.\n");
+                }
+            }
+        }
+    }
+    arrpt_destroy(&pSession->pUpdatePaths, str_destroy, String);
     json_destroy(&pJsonLauncher, InetUpdaterJSONData);
     if (pJsonMod != NULL)
     {
@@ -4098,7 +4059,17 @@ _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUI
     }
     if (bDownload)
     {
-        dResult = !tSession.bStopped && (dResult & UPDATE_CHECK_AVAILABLE) && _AutoUpdate_Update(pApp, &tSession, bForceDownload, pCheck) ? 1 : 0;
+        if (UpdateFiles_Lock())
+        {
+            dResult = UpdateFiles_Recover() && !tSession.bStopped && (dResult & UPDATE_CHECK_AVAILABLE) &&
+                _AutoUpdate_Update(pApp, &tSession, bForceDownload, pCheck) ? 1 : 0;
+            UpdateFiles_Unlock();
+        }
+        else
+        {
+            _al_printf(pApp, "[Updater] Could not lock the installation for update.\n");
+            dResult = 0;
+        }
     }
     if (pCheck == &tCheck)
     {
@@ -5482,6 +5453,16 @@ _Nappgui_Start(void)
     g_set_prgname(sAppID);
     gdk_set_program_class(sAppID);
 #endif
+
+    if (hfile_dir(".al-update") || hfile_dir(".al-update-done"))
+    {
+        if (!UpdateFiles_Lock() || !UpdateFiles_Recover())
+        {
+            fprintf(stderr, "[Updater] Cannot recover the update. Close other launcher or game instances and retry.\n");
+            exit(EXIT_FAILURE);
+        }
+        UpdateFiles_Unlock();
+    }
 
     /* Core initialization */
     AmberLauncher_PrintDefaultSystemInformation();
