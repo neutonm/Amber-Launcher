@@ -425,6 +425,7 @@ set(CPACK_PACKAGE_NAME               	"${PROJECT_NAME}")
 set(CPACK_PACKAGE_VERSION            	"${PROJECT_VERSION}")
 set(CPACK_PACKAGE_VENDOR             	"Henrik Chukhran")
 set(CPACK_PACKAGE_CONTACT            	"dev@mightandmagicmod.com")
+set(CPACK_INSTALL_CMAKE_PROJECTS "${CMAKE_BINARY_DIR};${PROJECT_NAME};${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME};/")
 
 #set(CPACK_NSIS_MUI_HEADERIMAGE 			"${PROJECT_SOURCE_DIR}/Data/Launcher/Assets/nsis_header.bmp")
 #set(CPACK_NSIS_MUI_WELCOMEFINISHPAGE_BITMAP "${PROJECT_SOURCE_DIR}/Data/Launcher/Assets/nsis_welcome.bmp")

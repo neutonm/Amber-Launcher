@@ -1,5 +1,10 @@
 
+# Package the launcher's own install rules alongside its game data.
+set(saved_install_component "${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}")
+set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME NAppGUIDesktop)
 nap_desktop_app(AmberLauncherGUI "AmberLauncher" NRC_EMBEDDED)
+set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "${saved_install_component}")
+unset(saved_install_component)
 target_include_directories(AmberLauncherGUI PRIVATE
     ${PROJECT_SOURCE_DIR}/include
 )
