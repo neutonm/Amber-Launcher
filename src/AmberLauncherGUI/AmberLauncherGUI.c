@@ -432,6 +432,9 @@ _AutoUpdate_CheckVersions(
     bool_t *bLauncherUpdate,
     bool_t *bModUpdate);
 
+static void
+_AutoUpdate_LogModVersion(AppGUI *pApp, const char *sLabel, int32_t dVersion);
+
 static uint32_t
 _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GUIUpdateCheck *pCheck);
 
@@ -3540,6 +3543,15 @@ _AutoUpdate_CheckVersions(
     *bModUpdate      = pMod != NULL && dModVersion < pMod->launcher->version;
 }
 
+static void
+_AutoUpdate_LogModVersion(AppGUI *pApp, const char *sLabel, int32_t dVersion)
+{
+    const uint32_t dPacked = (uint32_t)dVersion;
+
+    _al_printf(pApp, "[Updater] • %-18sv%u.%u.%u (%d)\n", sLabel,
+        dPacked >> 24, (dPacked >> 12) & 0xFFFu, dPacked & 0xFFFu, dVersion);
+}
+
 static uint32_t
 _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GUIUpdateCheck *pCheck)
 {
@@ -3579,10 +3591,10 @@ _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GU
     _al_printf(pApp, "[Updater] • %-18s%d\n", "Net version:", pJsonLauncher->launcher->version);
     _al_printf(pApp, "[Updater] • %-18s%d\n", "App build:", dLauncherBuild);
     _al_printf(pApp, "[Updater] • %-18s%d\n", "Net build:", pJsonLauncher->launcher->build);
-    _al_printf(pApp, "[Updater] • %-18s%d\n", "Mod version:", dModVersion);
+    _AutoUpdate_LogModVersion(pApp, "Mod version:", dModVersion);
     if (pJsonMod != NULL)
     {
-        _al_printf(pApp, "[Updater] • %-18s%d\n", "Mod Net version:", pJsonMod->launcher->version);
+        _AutoUpdate_LogModVersion(pApp, "Mod Net version:", pJsonMod->launcher->version);
     }
     _al_printf(pApp, "[Updater] Update required: %s\n", bUpdateRequired ? "true" : "false");
 
