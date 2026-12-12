@@ -26,6 +26,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
                 "${PROJECT_SOURCE_DIR}/$<TARGET_FILE_NAME:AmberLauncherGUI>.ico"
         VERBATIM
     )
+endif()
+
+if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
     install(FILES "${PROJECT_SOURCE_DIR}/icon.ico"
         DESTINATION . RENAME "${PROJECT_EXE_NAME}.ico")
 endif()
