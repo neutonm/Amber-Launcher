@@ -3921,6 +3921,11 @@ _Download_End(GUIDownload *pDownload, const uint32_t dResult)
     _Download_Update(pDownload);
     pDownload->bDone = TRUE;
     pDownload->bSuccess = dResult != 0 && !bCancelled;
+    if (pDownload->sRevision != NULL)
+    {
+        _al_printf(pOutput->pApp, "[Mods] Download %s: %s\n", pDownload->sManifest,
+            bCancelled ? "cancelled" : pDownload->bSuccess ? "succeeded" : "failed");
+    }
     textview_printf(pOutput->pTextView, "%s\n", bCancelled ? TXT_DOWNLOAD_CANCELLED :
         pDownload->bSuccess ? TXT_DOWNLOAD_COMPLETE : TXT_DOWNLOAD_FAILED);
     textview_scroll_caret(pOutput->pTextView);
