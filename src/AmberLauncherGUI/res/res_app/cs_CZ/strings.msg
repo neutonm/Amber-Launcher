@@ -14,6 +14,7 @@ TXT_TITLE_UPDATER                  Aktualizace
 TXT_TITLE_DOWNLOAD                 Stahování
 
 TXT_STATUS_READY                   Připraveno
+TXT_STATUS_APPLYING_MODS           Používají se mody...
 TXT_STATUS_CHECKING_UPDATES        Kontrola aktualizací...
 TXT_STATUS_UP_TO_DATE              Vše je aktuální.
 TXT_STATUS_UPDATES_AVAILABLE       Jsou dostupné aktualizace.

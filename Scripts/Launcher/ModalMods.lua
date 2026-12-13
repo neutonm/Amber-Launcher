@@ -79,6 +79,7 @@ function AL_ScanMods()
             if ok and type(manifest) == "table" and AL_IsGameCompatible(_GetCompatibleGames(manifest)) then
                 manifest.games = _GetCompatibleGames(manifest)
                 manifest.id    = manifest.id or dir
+                if manifest.download == nil then manifest.download = true end
                 if type(manifest.id) == "string" and manifest.id:match("^[%w_-]+$") then
                     manifest.root       = FS.PathJoin(modsRoot, dir)
                     manifest.screenshot = FS.PathJoin(manifest.root, "screenshot.jpg")
@@ -116,15 +117,19 @@ end
 local function _Downloaded(mod)
     if not mod.download then return true end
     local file = io.open(FS.PathJoin(mod.root, ".downloaded"), "r")
-    if not file then return false end
-    local stamp = file:read("*a")
-    file:close()
-    local expected = tostring(mod.version or "").."\n".._DownloadManifest(mod)
-    if stamp ~= expected then return false end
-    for _, rule in ipairs(mod.install or {}) do
-        if not FS.PathResolveCaseInsensitive(mod.root, rule.src) then return false end
+    local stamp
+    if file then
+        stamp = file:read("*a")
+        file:close()
+        if stamp ~= tostring(mod.version or "").."\n".._DownloadManifest(mod) then return false end
+    elseif not (mod.install and mod.install[1]) then
+        return false
     end
-    return true, expected
+    for _, rule in ipairs(mod.install or {}) do
+        local path = FS.PathResolveCaseInsensitive(mod.root, rule.src)
+        if not path or lfs.attributes(path, "mode") ~= "file" then return false end
+    end
+    return true, stamp
 end
 
 local function _WidgetValue(option, value)
@@ -431,8 +436,10 @@ end
 
 local function _InstallManifest(mod, context, owners)
     for _, rule in ipairs(mod.install or {}) do
-        local ok, err = _CopyRule(mod, rule, owners)
-        if not ok then return nil, err end
+        if not rule.option or context.options[rule.option] then
+            local ok, err = _CopyRule(mod, rule, owners)
+            if not ok then return nil, err end
+        end
     end
     local ok, err = _CallHook(mod, "onInstall", context)
     if not ok then return nil, err end
@@ -458,7 +465,7 @@ function AL_LoadActiveMods()
     return _LoadTable(MOD_ACTIVE_PATH)
 end
 
-local function _ChangeMod(mod, enabled, overrides, force, active, mods)
+local function _ChangeMod(mod, enabled, overrides, force, active, mods, languageOnly)
     local path                = _SettingsPath(mod.id)
     local saved               = _LoadTable(path)
     local previous            = _Options(mod, nil, saved)
@@ -467,6 +474,7 @@ local function _ChangeMod(mod, enabled, overrides, force, active, mods)
     local changed             = enabled ~= nil and enabled ~= (index ~= nil)
     local ready, stamp        = _Downloaded(mod)
     local downloadChanged     = stamp ~= nil and _LoadTable(_SettingsPath(mod.id, "download")).stamp ~= stamp
+    if languageOnly and (not ready or downloadChanged) then return true end
     if (enabled or index) and enabled ~= false and not ready then
         return nil, AL_Text("launcher", "mods.download.required")
     end
@@ -573,7 +581,7 @@ function AL_SyncModLanguages()
     local mods = AL_ScanMods()
     for _, mod in ipairs(mods) do
         if _ActiveIndex(active, mod.id) then
-            local ok, err = _ChangeMod(mod, nil, nil, false, active, mods)
+            local ok, err = _ChangeMod(mod, nil, nil, false, active, mods, true)
             if not ok then AL_print("[Mods] "..mod.id..": "..tostring(err)); return false end
         end
     end
@@ -642,19 +650,47 @@ function ModalShowModManager()
             seen[id] = true
             ordered[#ordered + 1] = prepared[id].mod
         end
-        local enabled, reapply = {}, false
+        local enabled = {}
         for _, mod in ipairs(ordered) do
             if response.active[mod.id] then
                 enabled[#enabled + 1] = mod.id
-                reapply = reapply or not _TablesEqual(prepared[mod.id].original, prepared[mod.id].values)
             end
         end
         for _, id in ipairs(active) do
             if not prepared[id] then enabled[#enabled + 1] = id end
         end
-        reapply = reapply or not _TablesEqual(active, enabled)
+        local orderChanged = not _TablesEqual(active, enabled)
         local owners, conflict = _ExclusiveOwners(ordered, enabled)
         assert(owners, conflict)
+        local byPath, reapply, pending = {}, {}, {}
+        for _, mod in ipairs(ordered) do
+            if response.active[mod.id] then
+                local entry = prepared[mod.id]
+                local _, stamp = _Downloaded(mod)
+                if orderChanged or not _TablesEqual(entry.original, entry.values) or
+                    (stamp and stamp ~= _LoadTable(_SettingsPath(mod.id, "download")).stamp) then
+                    reapply[mod.id] = true
+                    pending[#pending + 1] = mod
+                end
+                for _, rule in ipairs(mod.install or {}) do
+                    local key = _RelativePath(rule.dst or rule.src):lower()
+                    byPath[key] = byPath[key] or {}
+                    table.insert(byPath[key], mod)
+                end
+            end
+        end
+        -- Reapply overlapping install rules in the player's load order.
+        for _, mod in ipairs(pending) do
+            for _, rule in ipairs(mod.install or {}) do
+                local key = _RelativePath(rule.dst or rule.src):lower()
+                for _, other in ipairs(byPath[key]) do
+                    if not reapply[other.id] then
+                        reapply[other.id] = true
+                        pending[#pending + 1] = other
+                    end
+                end
+            end
+        end
         for _, mod in ipairs(ordered) do
             if response.active[mod.id] == false then
                 local applied, applyError = _ChangeMod(mod, false, prepared[mod.id].values, false, active, mods)
@@ -663,7 +699,7 @@ function ModalShowModManager()
         end
         for _, mod in ipairs(ordered) do
             if response.active[mod.id] then
-                local applied, applyError = _ChangeMod(mod, true, prepared[mod.id].values, reapply, active, mods)
+                local applied, applyError = _ChangeMod(mod, true, prepared[mod.id].values, reapply[mod.id], active, mods)
                 if not applied then error(mod.id..": "..tostring(applyError)) end
             end
         end

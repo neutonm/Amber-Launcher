@@ -1,0 +1,109 @@
+Category	GroupName	SpriteName	Scale	PaletteId
+foliage	bush01		19536	
+foliage	bush02		6536	434
+foliage	bush03		15536	
+foliage	bush04		9536	
+foliage	bush05		45536	
+foliage	bush06		7536	434
+foliage	bush07		35536	
+foliage	bush08		25536	121
+foliage	bush09		33536	122
+foliage	bush10		23196	122
+foliage	bush11		8321	121
+foliage	bush12		58536	
+foliage	bush13			122
+foliage	bush14		21196	
+foliage	bush15		48643	122
+foliage	bush16		42428	122
+trees	tree01		47680	434
+trees	tree02		47680	434
+trees	tree03		30680	
+trees	tree04		30680	122
+trees	tree05		30680	
+trees	tree06		28680	
+trees	tree07		47680	
+trees	tree08		47680	120
+trees	tree09		45680	
+trees	tree10		31680	122
+trees	tree11		31680	122
+trees	tree12		27680	
+trees	tree13		37680	
+trees	tree14		37680	
+trees	tree15		40680	
+trees	tree16		32680	
+trees	tree17		32680	120
+trees	tree18		21680	
+trees	tree19		77680	122
+trees	tree20		77680	122
+trees	tree21		37680	
+trees	tree22		67680	122
+trees	tree23		67680	122
+trees	tree24		37680	
+trees	tree25		127680	122
+trees	tree26		127680	122
+trees	tree27		29680	122
+trees	tree28		51680	
+trees	tree29		51680	120
+trees	tree30		77680	
+trees	tree31		53840	122
+trees	tree32		53840	122
+trees	tree33		53840	122
+trees	tree34		40840	
+trees	tree35		40840	
+trees	tree36		40840	
+trees	tree37	tree37	30680	
+trees	tree38	tree38	30680	
+trees	tree39		27680	
+trees	tree40		19680	
+trees	tree41		47680	120
+trees	tree42		47680	
+trees	tree47		27680	
+trees	tree48		27680	
+trees	tree60		127680	
+trees	tree61		127680	
+trees	tree62		127680	
+trees	tree63		127680	
+trees	tree64		127680	
+trees	tree65		127680	
+trees	tree66		127680	
+trees	tree69		154288	
+foliage	flower01		7857	
+foliage	flower02		16857	
+foliage	flower03		14536	
+foliage	flower04		11536	
+foliage	flower05		4536	
+foliage	flower06		4536	996
+foliage	flower07		3536	434
+foliage	flower08		11536	996
+foliage	flower09		11536	
+foliage	flower10		3936	
+foliage	flower11		7536	
+foliage	flower12		10536	996
+foliage	flower13		45536	
+foliage	flower14		8536	
+foliage	flower15		15536	9
+foliage	flower16		35536	
+foliage	plant01a		15536	
+foliage	plant01b		15536	
+foliage	plant02a		6536	120
+foliage	plant02b		6536	120
+foliage	plant03a		45536	
+foliage	plant03b		45536	
+foliage	plant04a		7536	434
+foliage	plant04b		7536	434
+foliage	plant05a		9536	434
+foliage	plant05b		9536	
+foliage	plant06a		15536	434
+foliage	plant06b		15536	434
+foliage	plant07a		8536	
+foliage	plant07b		8536	3
+foliage	plant08a		10536	
+foliage	plant08b		10536	434
+foliage	plant09a		15536	
+foliage	plant09b		15536	
+foliage	plant10a		10536	434
+foliage	plant10b		10536	121
+foliage	plant11a		9536	434
+foliage	plant11b		9536	434
+foliage	plant12a		15536	434
+foliage	plant12b		15536	3

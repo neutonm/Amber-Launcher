@@ -177,6 +177,7 @@ typedef struct GUIOperation
     AppGUI             *pApp;
     Mutex              *pMutex;
     String             *sLog;
+    String             *sPreviousStatus;
     TextView           *pTextView;
     Progress           *pProgress;
     Window             *pWindow;
@@ -626,6 +627,9 @@ _Mods_SetRow(ListBox *pList, uint32_t dIndex, const GUIModElement *pMod);
 
 static void
 _Callback_ModDownload(AppGUI *pApp, Event *e);
+
+static void
+_Callback_ModDownloadRefresh(AppGUI *pApp, Event *e);
 
 static void
 _Download_Cancel(GUIDownload *pDownload);
@@ -2499,12 +2503,33 @@ _Mods_SetRow(ListBox *pList, uint32_t dIndex, const GUIModElement *pMod)
 }
 
 static void
+_Callback_ModDownloadRefresh(AppGUI *pApp, Event *e)
+{
+    ListBox *pList = pApp->pWidgets->pListBox;
+    unref(e);
+
+    if (pApp->eCurrentUIEvent == UIEVENT_MODAL_MODS && pList != NULL)
+    {
+        uint32_t dIndex = listbox_get_selected(pList);
+        if (dIndex < listbox_count(pList))
+        {
+            layout_panel_replace(pApp->pWindows->pLayoutExtra,
+                _Panel_GetModalModManagerSubpanel(pApp, dIndex), 1, 0);
+        }
+    }
+}
+
+static void
 _Callback_ModDownload(AppGUI *pApp, Event *e)
 {
     unsigned int dIndex = button_get_tag(event_sender(e, Button));
     GUIModElement *pMod = &pApp->pElementSets->pModElementArray[dIndex];
     const String *sRoot = pMod->sRoot;
 
+    if (pMod->bDownloaded)
+    {
+        return;
+    }
     _Mods_Update(pApp);
     if (_Download_Show(pApp, tc(pMod->sDownload), tc(sRoot), tc(pMod->sVersion), TRUE, tc(pMod->sName)))
     {
@@ -2527,8 +2552,8 @@ _Callback_ModDownload(AppGUI *pApp, Event *e)
             }
         }
         str_destroy(&sReadme);
-        layout_panel_replace(pApp->pWindows->pLayoutExtra,
-            _Panel_GetModalModManagerSubpanel(pApp, dIndex), 1, 0);
+        /* GTK still uses the Download button after its click callback returns. */
+        gui_OnIdle(listener(pApp, _Callback_ModDownloadRefresh, AppGUI));
     }
     _Mods_Update(pApp);
 }
@@ -2652,11 +2677,11 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
     panel_layout(pPanelPreview, pLayoutModPreview);
 
     /* Layout: Main */
-    layout_margin4(pLayoutMain, 0, _fDefMarg, _fDefMarg * 2.f, _fDefMarg);
+    layout_margin4(pLayoutMain, 0, _fDefMarg, 0, _fDefMarg);
     layout_vexpand(pLayoutMain, 0);
     layout_vmargin(pLayoutMain, 0, _fDefMarg * 2.f);
     layout_vsize(pLayoutMain, 1, 32.f);
-    layout_valign(pLayoutMain, 0, 1, ekBOTTOM);
+    layout_valign(pLayoutMain, 0, 1, ekCENTER);
     layout_panel(pLayoutMain, pPanelPreview, 0, 0);
     layout_layout(pLayoutMain, pLayoutButtons, 0, 1);
 
@@ -2845,8 +2870,10 @@ Panel_GetModalModManager(AppGUI* pApp)
     }
     layout_hexpand(pLayoutOrder, 2);
     layout_hmargin(pLayoutOrder, 0, 8.f);
+    layout_vexpand(pLayoutListboxes, 0);
     layout_vmargin(pLayoutListboxes, 0, _fDefMarg);
     layout_vsize(pLayoutListboxes, 1, 32.f);
+    layout_valign(pLayoutListboxes, 0, 1, ekCENTER);
     layout_layout(pLayoutListboxes, pLayoutOrder, 0, 1);
     pApp->pWidgets->pModsUp   = layout_cell(pLayoutOrder, 0, 0);
     pApp->pWidgets->pModsDown = layout_cell(pLayoutOrder, 1, 0);
@@ -2854,7 +2881,7 @@ Panel_GetModalModManager(AppGUI* pApp)
     /* Layout: Core */
     layout_hsize(pLayoutCore, 0, (PANEL_DEFAULT_W / 2.f) - 16.f);
     /* layout_hsize(pLayoutCore, 1, PANEL_DEFAULT_W / 2.f); */
-    layout_valign(pLayoutCore, 0, 0, ekTOP);
+    layout_valign(pLayoutCore, 0, 0, ekJUSTIFY);
     layout_valign(pLayoutCore, 1, 0, ekJUSTIFY);
     layout_layout(pLayoutCore, pLayoutListboxes, 0, 0);
     layout_panel(pLayoutCore, pPanelModPreview, 1, 0);
@@ -3975,7 +4002,7 @@ _Download_Show(AppGUI *pApp, const char *sManifest, const char *sDestination,
     pButtons = layout_create(3, 1);
     pCancel = button_push();
     pNext = button_push();
-    textview_size(tDownload.tOperation.pTextView, s2df(480.f, sRevision != NULL ? 48.f : 160.f));
+    textview_size(tDownload.tOperation.pTextView, s2df(480.f, sRevision != NULL ? 64.f : 160.f));
     textview_editable(tDownload.tOperation.pTextView, FALSE);
     textview_wrap(tDownload.tOperation.pTextView, TRUE);
     textview_scroll_visible(tDownload.tOperation.pTextView, FALSE, TRUE);
@@ -5027,6 +5054,11 @@ _Operation_End(GUIOperation *pOperation, const uint32_t dResult)
     _Operation_Update(pOperation);
     _Operation_Controls(pApp, TRUE);
     pApp->pOperation = NULL;
+    if (pOperation->sPreviousStatus != NULL)
+    {
+        _StatusSet(pApp, tc(pOperation->sPreviousStatus));
+        str_destroy(&pOperation->sPreviousStatus);
+    }
     if (pOperation->eType == GUIOP_CHECK_UPDATES)
     {
         _UpdateCheck_Result(pApp, dResult);
@@ -6792,6 +6824,12 @@ _ProcessUIEvent(
                     SVarTable *pActiveValues  = _SVar_TableNew(dCount);
                     SVarTable *pOptionValues  = _SVar_TableNew(dCount);
                     SVarTable *pOrderValues   = _SVar_TableNew(dCount);
+                    if (pApp->pOperation != NULL && pApp->pOperation->eType == GUIOP_MODS &&
+                        pApp->pWidgets->pStatus != NULL)
+                    {
+                        pApp->pOperation->sPreviousStatus = str_c(label_get_text(pApp->pWidgets->pStatus));
+                        _StatusSet(pApp, TXT_STATUS_APPLYING_MODS);
+                    }
                     SVAR_BOOL(tRetVal.tKeys[0].tVar, CTRUE);
                     for (i = 0; i < dCount; ++i)
                     {

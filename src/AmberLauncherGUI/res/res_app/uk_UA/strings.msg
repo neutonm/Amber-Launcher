@@ -14,6 +14,7 @@ TXT_TITLE_UPDATER                  Оновлення
 TXT_TITLE_DOWNLOAD                 Завантаження
 
 TXT_STATUS_READY                   Готово
+TXT_STATUS_APPLYING_MODS           Застосування модів...
 TXT_STATUS_CHECKING_UPDATES        Перевірка оновлень...
 TXT_STATUS_UP_TO_DATE              Усе оновлено.
 TXT_STATUS_UPDATES_AVAILABLE       Доступні оновлення.

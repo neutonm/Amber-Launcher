@@ -14,6 +14,7 @@ TXT_TITLE_UPDATER                  Frissítés
 TXT_TITLE_DOWNLOAD                 Letöltés
 
 TXT_STATUS_READY                   Kész
+TXT_STATUS_APPLYING_MODS           Modok alkalmazása...
 TXT_STATUS_CHECKING_UPDATES        Frissítések keresése...
 TXT_STATUS_UP_TO_DATE              Minden naprakész.
 TXT_STATUS_UPDATES_AVAILABLE       Frissítések érhetők el.
