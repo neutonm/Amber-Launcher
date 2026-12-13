@@ -189,3 +189,46 @@ LUA_ArchiveExtract(struct lua_State* L)
 
     return 1;
 }
+
+/* Return the ZIP's file manifest. Stage by ordinal so an entry name is never
+ * used as a filesystem path before the installer validates it. */
+CAPI int
+LUA_ArchiveManifest(struct lua_State* L)
+{
+    const char *archive = luaL_checkstring(L, 1);
+    const char *stage = luaL_checkstring(L, 2);
+    mz_zip_archive zip = {0};
+    mz_uint i, count = 0;
+
+    if (!mz_zip_reader_init_file(&zip, archive, 0))
+        return 0;
+
+    lua_newtable(L);
+    for (i = 0; i < mz_zip_reader_get_num_files(&zip); ++i)
+    {
+        char name[MZ_ZIP_MAX_ARCHIVE_FILENAME_SIZE];
+        char path[MAX_PATH_LEN];
+        int len;
+        mz_uint size = mz_zip_reader_get_filename(&zip, i, NULL, 0);
+        if (size < 2 || size > sizeof(name) ||
+            mz_zip_reader_get_filename(&zip, i, name, sizeof(name)) != size ||
+            strlen(name) + 1 != size)
+            goto fail;
+        if (mz_zip_reader_is_file_a_directory(&zip, i))
+            continue;
+
+        ++count;
+        len = snprintf(path, sizeof(path), "%s/%u", stage, count);
+        if (len < 0 || (size_t)len >= sizeof(path) ||
+            !mz_zip_reader_extract_to_file(&zip, i, path, 0))
+            goto fail;
+        lua_pushstring(L, name);
+        lua_rawseti(L, -2, count);
+    }
+    mz_zip_reader_end(&zip);
+    return 1;
+
+fail:
+    mz_zip_reader_end(&zip);
+    return 0;
+}

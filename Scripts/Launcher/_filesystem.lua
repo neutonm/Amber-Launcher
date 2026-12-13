@@ -199,6 +199,10 @@ function fs.FileCopy(srcRoot, dstRoot, rel, progress)
     end
     local dest       = fs.PathResolveCaseInsensitive(dstRoot, rel) or
         fs.PathJoin(dstRoot, src:sub(#srcRoot + 2))
+    return fs.FileCopyTo(src, dest, progress)
+end
+
+function fs.FileCopyTo(src, dest, progress)
     local destDir, _ = fs.PathSplit(dest)
 
     if not fs.DirectoryEnsure(destDir) then return false end
@@ -234,7 +238,7 @@ function fs.FileCopy(srcRoot, dstRoot, rel, progress)
         return false
     end
     if progress then progress(size, size) end
-    AL_print("[Game] Copied: "..rel)
+    AL_print("[Game] Copied: "..dest)
     return true
 end
 
