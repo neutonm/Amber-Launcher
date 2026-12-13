@@ -2,7 +2,7 @@
 -- DESCRIPTION: Launcher / Mod Updater script
 
 local _oldMods = {}
-local _locale, _archiveHash, _localeFailed
+local _localeFailed
 
 local function _isVersionNewer(vNew, vOld)
     local a1,a2,a3 = AL_ParseVersion(vNew)
@@ -76,32 +76,16 @@ end
 function events.BeforeUpdate(gameUpdate)
 
     _oldMods = AL_ScanMods()
-    _locale, _archiveHash, _localeFailed = nil, nil, false
-    local context = AL_ConfigContext()
-    local applied = context:Get("project", "Localisation", "AppliedMod")
-    context:Close(false)
-    for _, locale in ipairs(context.locales) do
-        if locale.modArchive and (applied == locale.code or applied == locale.name) then
-            _locale = locale
-            if not gameUpdate then _archiveHash = AL.SHA256HashFile(locale.modArchive) end
-            break
-        end
-    end
+    _localeFailed = false
 end
 
 function events.AfterUpdate(gameUpdate)
 
-    local reapplied = false
-    if _locale and (gameUpdate or _archiveHash ~= AL.SHA256HashFile(_locale.modArchive)) then
-        _locale.modAvailable = lfs.attributes(_locale.modArchive, "mode") == "file"
-        local context = AL_ConfigContext()
-        local ok, applied = pcall(AL_SetLocalisation, context, "mod", _locale.code)
-        reapplied = context:Close(true) and ok and applied
-        _localeFailed = not reapplied
-    end
+    local success, changed = AL_RefreshAppliedLocalisation(gameUpdate)
+    _localeFailed = not success
     AL_RefreshUI(true)
     AL_print("[Updater] Checking mods...")
     _UpdateMods()
-    if reapplied and not AL_SyncModLanguages() then _localeFailed = true end
+    if success and changed and not AL_SyncModLanguages() then _localeFailed = true end
     AL_print("[Updater] Done!")
 end

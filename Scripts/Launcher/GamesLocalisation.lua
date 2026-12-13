@@ -10,7 +10,7 @@ local profiles = {
     MM7 = {
         {name = "English", code = "en_en"},
         {name = "Polish",  code = "pl_pl"},
-        {name = "Russian", code = "ru_ru"},
+        {name = "Russian", code = "ru_ru", coreRequires = {"cyrillic"}},
         {name = "German",  code = "de_de"},
         {name = "Czech",   code = "cs_cz"},
         {name = "French",  code = "fr_fr"}
@@ -141,20 +141,13 @@ local function _Clear(path)
     return lfs.rmdir(path)
 end
 
-local function _Install(context, which, key, locale, folder)
+local function _Install(context, which, key, item)
 
-    local root = context.root
-    local stage = FS.PathJoin(folder, "stage")
+    local root, folder, files = context.root, item.folder, item.files
     local active = FS.PathJoin(folder, "active")
     local pending = FS.PathJoin(folder, "pending")
     local previous = FS.PathJoin(folder, "previous")
-    if not _Clear(stage) or not _Clear(pending) or not FS.DirectoryEnsure(stage) then return false end
-    local files = {}
-    if locale.code ~= "en_en" then
-        local archive = locale[which.."Archive"]
-        files = archive and AL.ArchiveManifest(archive, stage)
-        if not files or #files == 0 or not _Validate(root, files) then return false end
-    end
+    if not _Clear(pending) then return false end
 
     local old, backups
     if not lfs.attributes(active) and lfs.attributes(previous) and not os.rename(previous, active) then
@@ -163,6 +156,8 @@ local function _Install(context, which, key, locale, folder)
     local legacy = not lfs.attributes(active)
     if not legacy then
         old, backups = _ReadManifest(active)
+    elseif which == "shared" then
+        old, backups = {}, {}
     else
         local applied = context:Get("project", "Localisation", "Applied"..key)
         old, backups = _Legacy(which, applied, FS.PathGetDirectory(folder))
@@ -185,7 +180,7 @@ local function _Install(context, which, key, locale, folder)
     end
     for i, path in ipairs(files) do
         local dest = _Destination(root, path)
-        if not dest or not FS.FileCopyTo(FS.PathJoin(stage, tostring(i)), dest) then
+        if not dest or not FS.FileCopyTo(item.sources[i], dest) then
             _Restore(root, _ReadManifest(active))
             return false
         end
@@ -237,31 +232,153 @@ function AL_ContentLanguages()
     return languages, revision
 end
 
+local scopes = {"core", "mod", "shared"}
+local keys = {core = "Core", mod = "Mod", shared = "Shared"}
+
+local function _Folder(root, which)
+    local folder = root
+    for _, part in ipairs({"Data", "Launcher", "Backups", "Localisation", which}) do
+        folder = FS.PathJoin(folder, FS.DirectoryFindCaseInsensitive(folder, part) or part)
+        local mode = lfs.symlinkattributes(folder, "mode")
+        if mode and mode ~= "directory" then return nil end
+    end
+    return folder
+end
+
+-- Resolve the union once, including the other language when only one option
+-- changed. Each shared archive contributes to a single shared installation.
+local function _Plan(context, selected, force)
+    local plan, required = {}, {}
+    for _, which in ipairs({"core", "mod"}) do
+        local key = keys[which]
+        local applied = context:Get("project", "Localisation", "Applied"..key, "")
+        local locale = selected[which] or _FindLocale(context.locales, which, applied)
+        if not locale and applied ~= "" then return nil end
+        if locale then
+            for _, id in ipairs(locale[which.."Requires"] or {}) do
+                if not id:match("^[a-z0-9_-]+$") then return nil end
+                required[id] = true
+            end
+            local archives, hash = {}, "default"
+            if locale.code ~= "en_en" then
+                archives[1] = locale[which.."Archive"]
+                hash = archives[1] and AL.SHA256HashFile(archives[1])
+                if not hash then return nil end
+            end
+            if force[which] or applied ~= locale.name or
+                context:Get("project", "Localisation", "Applied"..key.."Hash") ~= hash then
+                plan[which] = {archives = archives, name = locale.name, hash = hash}
+            end
+        end
+    end
+
+    local ids, archives, hashes = {}, {}, {}
+    for id in pairs(required) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for i, id in ipairs(ids) do
+        archives[i] = AL_LocalisationArchive(context.game.baseGame:lower().."_shared", id)
+        local hash = archives[i] and AL.SHA256HashFile(archives[i])
+        if not hash then
+            AL_print("[Game] Missing shared localisation: "..id)
+            return nil
+        end
+        hashes[i] = id..":"..hash
+    end
+    local signature = #ids > 0 and table.concat(hashes, ",") or "none"
+    local previous = context:Get("project", "Localisation", "AppliedShared")
+    local folder = _Folder(context.root, "shared")
+    if not folder then return nil end
+    if not previous and not lfs.attributes(folder) then previous = "none" end
+    if #ids > 0 and previous == signature then
+        local installed = _ReadManifest(FS.PathJoin(folder, "active"))
+        if not installed or #installed == 0 then previous = nil end
+        for _, path in ipairs(installed or {}) do
+            local dest = _Destination(context.root, path)
+            if not dest or not lfs.attributes(dest) then previous = nil; break end
+        end
+    end
+    if previous ~= signature or (force.shared and #ids > 0) then
+        plan.shared = {archives = archives, name = signature}
+    end
+    return plan
+end
+
+-- Stage every changed archive before restoring any live files. Reject path
+-- collisions between scopes, including those with unchanged installations.
+local function _Stage(context, plan, temporary)
+    local paths = {}
+    for _, which in ipairs(scopes) do
+        local folder = _Folder(context.root, which)
+        if not folder then return false end
+        local item = plan[which]
+        local files = {}
+        if item then
+            item.folder, item.files, item.sources = folder, files, {}
+            if not FS.DirectoryEnsure(folder) then return false end
+            for index, archive in ipairs(item.archives) do
+                local stage = FS.PathJoin(folder, index == 1 and "stage" or "stage"..index)
+                temporary[#temporary + 1] = stage
+                if not _Clear(stage) or not FS.DirectoryEnsure(stage) then return false end
+                local names = AL.ArchiveManifest(archive, stage)
+                if not names or #names == 0 then
+                    AL_print("[Game] Invalid localisation archive: "..archive)
+                    return false
+                end
+                for i, name in ipairs(names) do
+                    files[#files + 1] = name
+                    item.sources[#files] = FS.PathJoin(stage, tostring(i))
+                end
+            end
+        else
+            local active = FS.PathJoin(folder, "active")
+            if lfs.attributes(active) then
+                files = _ReadManifest(active)
+                if not files then return false end
+            end
+        end
+        for _, path in ipairs(files) do paths[#paths + 1] = path end
+    end
+    return _Validate(context.root, paths)
+end
+
+local function _Apply(context, selected, force)
+    local plan = _Plan(context, selected, force)
+    if not plan then return false end
+    if not next(plan) then return true, false end
+    local temporary = {}
+    local ok, success = pcall(function()
+        if not _Stage(context, plan, temporary) then return false end
+        for _, which in ipairs(scopes) do
+            local item = plan[which]
+            if item then
+                local key = keys[which]
+                if not _Install(context, which, key, item) then return false end
+                if which ~= "shared" and
+                    (not context:Set("project", "Localisation", key, item.name) or
+                     not context:Set("project", "Localisation", "Applied"..key.."Hash", item.hash)) then
+                    return false
+                end
+                if not context:Set("project", "Localisation", "Applied"..key, item.name) then return false end
+            end
+        end
+        -- A single revision invalidates optional mod overlays for the whole change.
+        local revision = tonumber(context:Get("project", "Localisation", "Revision", "0")) or 0
+        return context:Set("project", "Localisation", "Revision", revision + 1)
+    end)
+    for _, stage in ipairs(temporary) do _Clear(stage) end
+    if not ok then AL_print(tostring(success)) end
+    if not ok or not success then AL_print("[Game] Failed to apply localisation.") end
+    return ok and success, true
+end
+
 function AL_SetLocalisation(context, which, value)
 
     assert(which == "core" or which == "mod", "Unknown localisation scope")
     if context.game ~= GAME_CURRENT or context.locales ~= GAME_LOCALES then return false end
     local locale = _FindLocale(context.locales, which, value)
     if not locale then return false end
-    local key = which == "core" and "Core" or "Mod"
-    local folder = context.root
-    for _, part in ipairs({"Data", "Launcher", "Backups", "Localisation", which}) do
-        folder = FS.PathJoin(folder, FS.DirectoryFindCaseInsensitive(folder, part) or part)
-        local mode = lfs.symlinkattributes(folder, "mode")
-        if mode and mode ~= "directory" then return false end
-    end
-    local ok, applied = pcall(_Install, context, which, key, locale, folder)
-    _Clear(FS.PathJoin(folder, "stage"))
-    if not ok then AL_print(tostring(applied)) end
-    if not ok or not applied then
-        AL_print("[Game] Failed to apply "..which.." localisation: "..locale.name)
-        return false
-    end
-    -- Reapplying the same locale can also overwrite optional mod files.
-    local revision = tonumber(context:Get("project", "Localisation", "Revision", "0")) or 0
-    return context:Set("project", "Localisation", key, locale.name) and
-        context:Set("project", "Localisation", "Applied"..key, locale.name) and
-        context:Set("project", "Localisation", "Revision", revision + 1)
+    local success = _Apply(context, {[which] = locale}, {[which] = true})
+    return success
 end
 
 function AL_ConfigureLocalisation()
@@ -284,30 +401,39 @@ function AL_ConfigureLocalisation()
         return false
     end
     local ok, success = pcall(function()
-        if not AL_SetLocalisation(context, "core", response.core) then return false end
-        return not response.mod or AL_SetLocalisation(context, "mod", response.mod)
+        local core = _FindLocale(context.locales, "core", response.core)
+        local mod = response.mod and _FindLocale(context.locales, "mod", response.mod)
+        if not core or (response.mod and not mod) then return false end
+        return _Apply(context, {core = core, mod = mod}, {core = true, mod = true})
     end)
     local saved = context:Close(true)
     if not ok then AL_print("[Game] Failed to configure localisation: "..tostring(success)) end
     return ok and success and saved and AL_SyncModLanguages()
 end
 
+-- The updater can run before a game is configured. Refresh only languages
+-- already applied to this installation, leaving initial selection to setup.
+function AL_RefreshAppliedLocalisation(gameUpdate)
+    local context = AL_ConfigContext()
+    local ok, success, changed = pcall(_Apply, context, {}, {mod = gameUpdate, shared = gameUpdate})
+    local saved = context:Close(true)
+    if not ok then AL_print("[Updater] "..tostring(success)) end
+    return ok and success and saved, changed
+end
+
 function AL_SyncLocalisation()
 
     local context = AL_ConfigContext()
     local ok, success = pcall(function()
+        local selected = {}
         for _, which in ipairs({"core", "mod"}) do
             local key       = which == "core" and "Core" or "Mod"
             local preferred = context:Get("project", "Localisation", key,
                 context:Get("launcher", "Settings", "DefaultLanguage", "English"))
-            local locale = _FindLocale(context.locales, which, preferred) or
+            selected[which] = _FindLocale(context.locales, which, preferred) or
                 _FindLocale(context.locales, which, "English")
-            if locale and context:Get("project", "Localisation", "Applied"..key) ~= locale.name and
-                not AL_SetLocalisation(context, which, locale.code) then
-                return false
-            end
         end
-        return true
+        return _Apply(context, selected, {})
     end)
     local saved = context:Close(true)
     if not ok then AL_print("[Game] Failed to synchronize localisation: "..tostring(success)) end
