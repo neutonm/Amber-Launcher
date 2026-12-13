@@ -119,6 +119,13 @@ GAME_OPTIONS = {
         UIWIDGET.KEY, "QuickLoadKey", "119", nil, tonumber),
     tviewdist          = _GameINI("tviewdist", "Tweaks", "View Distance:",
         UIWIDGET.EDIT, "ViewDistanceD3D", "16000"),
+    treehints          = _GameINI("treehints", "Tweaks", "Decoration Hints:",
+        UIWIDGET.POPUP, "TreeHints", "2", {"Off", "On", "Always"},
+        function(value)
+            local mode = tonumber(value)
+            if mode == 0 or mode == 1 then return mode end
+            return 2
+        end),
     mouselookkey       = _GameINI("mouselookkey", "Controls", "Toggle Mouse Look:",
         UIWIDGET.KEY, "MouseLookChangeKey", "4", nil, tonumber),
     doublespeedkey     = _GameINI("doublespeedkey", "Controls", "Double Speed:",

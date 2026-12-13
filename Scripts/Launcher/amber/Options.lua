@@ -9,6 +9,7 @@ local options = {
     "ui",
     "mouselook",
     "tviewdist",
+    "treehints",
     "quicksave",
     "quickload",
     "mouselookkey",

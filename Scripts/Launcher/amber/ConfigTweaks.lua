@@ -43,6 +43,7 @@ local function _ConfigTweaks()
     AL.INISet(ini, "Settings", "NoIntro",   "0")
     AL.INISet(ini, "Settings", "MouseLook", "1")
     AL.INISet(ini, "Settings", "tviewdist", "1600")
+    AL.INISet(ini, "Settings", "TreeHints", "2")
 
     local uiResponse = AL.UICall(UIEVENT.MODAL_TWEAKER, AL_TweakerText(_TweakerWizardEntries))
     if not uiResponse or uiResponse.status ~= true then
