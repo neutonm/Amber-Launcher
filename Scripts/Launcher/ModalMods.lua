@@ -121,7 +121,7 @@ local function _Downloaded(mod)
     if file then
         stamp = file:read("*a")
         file:close()
-        if stamp ~= tostring(mod.version or "").."\n".._DownloadManifest(mod) then return false end
+        if stamp ~= tostring(mod.version or "").."\n".._DownloadManifest(mod) then return false, nil, true end
     elseif not (mod.install and mod.install[1]) then
         return false
     end
@@ -130,6 +130,14 @@ local function _Downloaded(mod)
         if not path or lfs.attributes(path, "mode") ~= "file" then return false end
     end
     return true, stamp
+end
+
+function AL_HasModUpdates()
+    for _, mod in ipairs(AL_ScanMods()) do
+        local _, _, update = _Downloaded(mod)
+        if update then return true end
+    end
+    return false
 end
 
 local function _WidgetValue(option, value)
@@ -608,7 +616,7 @@ function ModalShowModManager()
         for _, mod in ipairs(mods) do
             local values = _Options(mod, nil, _LoadTable(_SettingsPath(mod.id)))
             local form, displayed = AL_BuildOptions(mod.options or {}, values, _WidgetValue, mod.root)
-            local downloaded, stamp = _Downloaded(mod)
+            local downloaded, stamp, update = _Downloaded(mod)
             local activeMod = _ActiveIndex(active, mod.id) ~= nil
             prepared[mod.id] = {mod = mod, values = values, original = _Options(mod, nil, values), displayed = displayed}
             available[#available + 1] = {
@@ -618,7 +626,7 @@ function ModalShowModManager()
                 website = mod.website or "", screenshot = mod.screenshot, settings = form,
                 readme = _ReadmePath(mod.root),
                 download = mod.download and _DownloadManifest(mod) or "",
-                downloaded = downloaded,
+                downloaded = downloaded, update = update == true,
                 contentChanged = activeMod and stamp ~= nil and
                     _LoadTable(_SettingsPath(mod.id, "download")).stamp ~= stamp,
                 defaultOrder = mod.defaultOrder,
@@ -631,6 +639,7 @@ function ModalShowModManager()
         return false
     end
     local response = AL.UICall(UIEVENT.MODAL_MODS, available)
+    AL_RefreshUI()
     if not response or not response.status or GAME_CURRENT ~= game then return false end
     ok, err = pcall(function()
         for _, mod in ipairs(mods) do

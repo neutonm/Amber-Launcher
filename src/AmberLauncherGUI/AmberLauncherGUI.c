@@ -623,6 +623,9 @@ static void
 _Callback_ModReadme(AppGUI *pApp, Event *e);
 
 static void
+_Mods_SetIcon(AppGUI *pApp);
+
+static void
 _Mods_SetRow(ListBox *pList, uint32_t dIndex, const GUIModElement *pMod);
 
 static void
@@ -2493,9 +2496,25 @@ _Callback_ModReadme(AppGUI *pApp, Event *e)
 }
 
 static void
+_Mods_SetIcon(AppGUI *pApp)
+{
+    if (pApp->pWidgets->pModsButton != NULL)
+    {
+        const Image *pIcon = gui_dark_mode() ? (const Image*)ICO_PUZZLE_DARK_PNG : (const Image*)ICO_PUZZLE_PNG;
+        button_image(pApp->pWidgets->pModsButton, pApp->pWidgets->bModUpdates ?
+            (const Image*)ICO_PUZZLE_AVAILABLE_PNG : pIcon);
+    }
+}
+
+static void
 _Mods_SetRow(ListBox *pList, uint32_t dIndex, const GUIModElement *pMod)
 {
     String *sName = pMod->bDownloaded ? str_copy(pMod->sName) : str_printf("↓  %s", tc(pMod->sName));
+    if (pMod->bModUpdate)
+    {
+        str_cat(&sName, " — ");
+        str_cat(&sName, gui_text(TXT_BTN_DOWNLOAD_UPDATE));
+    }
     listbox_set_elem(pList, dIndex, tc(sName), NULL);
     listbox_color(pList, dIndex, pMod->bDownloaded ? kCOLOR_DEFAULT :
         color_gray(gui_dark_mode() ? 175 : 105));
@@ -2535,6 +2554,7 @@ _Callback_ModDownload(AppGUI *pApp, Event *e)
     {
         String *sReadme = str_cpath("%s/Locales/%s/readme.txt", tc(sRoot),
             pApp->sUILanguage ? tc(pApp->sUILanguage) : "en_US");
+        pMod->bModUpdate = FALSE;
         pMod->bDownloaded = TRUE;
         _Mods_SetRow(pApp->pWidgets->pListBox, dIndex, pMod);
         pMod->bContentChanged = pMod->bActive;
@@ -5458,8 +5478,8 @@ _Panel_GetRoot(AppGUI *pApp)
     button_tooltip(pButtonSettings, TXT_TOOLTIP_SETTINGS);
     button_OnClick(pButtonSettings, listener(pApp, _Callback_OnButtonMainWindow, AppGUI) );
 
-    button_image(pButtonMods, gui_dark_mode() ?
-        (const Image*)ICO_PUZZLE_DARK_PNG : (const Image*)ICO_PUZZLE_PNG);
+    pApp->pWidgets->pModsButton = pButtonMods;
+    _Mods_SetIcon(pApp);
     button_tag(pButtonMods, CSIDEBUTTON_MODS);
     button_tooltip(pButtonMods, TXT_TOOLTIP_MODS);
     button_OnClick(pButtonMods, listener(pApp, _Callback_OnButtonMainWindow, AppGUI) );
@@ -6201,6 +6221,9 @@ _ProcessUIEvent(
                     break;
                 }
                 pTexts = (SVarTable*)SVAR_GET_LUATABLE(pUserData[1]);
+                pChoice = _SVar_Field(pTexts, "modUpdates");
+                pApp->pWidgets->bModUpdates = pChoice && SVAR_IS_BOOL(*pChoice) && SVAR_GET_BOOL(*pChoice);
+                _Mods_SetIcon(pApp);
                 for (i = 0; i < GAME_TEXT_MAX; ++i)
                 {
                     const SVar *pText = _SVar_Field(pTexts, sKeys[i]);
@@ -6802,6 +6825,8 @@ _ProcessUIEvent(
                     pDownloaded       = _SVar_Field(pMod, "downloaded");
                     pDst->bDownloaded  = str_empty(pDst->sDownload) ||
                         (pDownloaded != NULL && SVAR_IS_BOOL(*pDownloaded) && SVAR_GET_BOOL(*pDownloaded));
+                    pContentChanged = _SVar_Field(pMod, "update");
+                    pDst->bModUpdate = pContentChanged && SVAR_IS_BOOL(*pContentChanged) && SVAR_GET_BOOL(*pContentChanged);
                     pContentChanged = _SVar_Field(pMod, "contentChanged");
                     pDst->bContentChanged = pContentChanged != NULL && SVAR_IS_BOOL(*pContentChanged) &&
                         SVAR_GET_BOOL(*pContentChanged);

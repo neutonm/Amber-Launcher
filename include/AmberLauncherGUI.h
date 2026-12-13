@@ -192,6 +192,7 @@ typedef struct _GUIModElement
     GUIOptions         *pOptions;
 
     bool_t              bActive;
+    bool_t              bModUpdate;
     bool_t              bDownloaded;
     bool_t              bContentChanged;
     bool_t              bInitialActive;
@@ -247,6 +248,8 @@ typedef struct _AppGUIWidgets
     PopUp              *pPopupCore;
     PopUp              *pPopupMod;
     View               *pLocaleView;
+    Button             *pModsButton;
+    bool_t              bModUpdates;
     Button             *pUpdateButton;
     Label              *pStatus;
     Label              *pStatusVersion;
