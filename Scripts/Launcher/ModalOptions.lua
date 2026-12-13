@@ -222,6 +222,27 @@ function events.InitLauncher()
             return true
         end
     })
+    for _, entry in ipairs({
+        {"showupdateicon", "ShowUpdateIcon", "LAUNCHER_SHOW_UPDATE_ICON"},
+        {"showmodupdateicon", "ShowModUpdateIcon", "LAUNCHER_SHOW_MOD_UPDATE_ICON"}
+    }) do
+        local id, key, global = table.unpack(entry)
+        AL_RegisterOption({
+            id       = id,
+            section  = "Launcher",
+            title    = AL_Text("launcher", id..".title"),
+            default  = 1,
+            type     = UIWIDGET.CHECKBOX,
+            read     = function(context)
+                return tonumber(context:Get("launcher", "Settings", key, "1")) == 1 and 1 or 0
+            end,
+            callback = function(option, context)
+                if not context:Set("launcher", "Settings", key, option.value) then return false end
+                _G[global] = option.value == 1
+                return true
+            end
+        })
+    end
     AL_RegisterOption({
         id       = "showstatusbar",
         section  = "Launcher",

@@ -250,6 +250,9 @@ typedef struct _AppGUIWidgets
     View               *pLocaleView;
     Button             *pModsButton;
     bool_t              bModUpdates;
+    bool_t              bHideUpdateIcon;
+    bool_t              bHideModUpdateIcon;
+    bool_t              bUpdateAvailable;
     Button             *pUpdateButton;
     Label              *pStatus;
     Label              *pStatusVersion;

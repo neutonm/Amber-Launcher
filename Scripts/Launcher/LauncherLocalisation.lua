@@ -55,6 +55,8 @@ function AL_RefreshUI(invalidate)
     for _, key in ipairs({"mainIntro", "configIntro", "configSuccess", "gameNotFound"}) do
         texts[key] = AL_Text("game", key)
     end
+    texts.showUpdateIcon    = LAUNCHER_SHOW_UPDATE_ICON ~= false
+    texts.showModUpdateIcon = LAUNCHER_SHOW_MOD_UPDATE_ICON ~= false
     texts.modUpdates         = GAME_CURRENT and GAME_CURRENT ~= GAME_NULL and AL_HasModUpdates() or false
     texts.uiLanguageTitle   = AL_Text("launcher", "uilanguage.title")
     texts.uiLanguageTooltip = AL_Text("launcher", "uilanguage.tooltip", "")

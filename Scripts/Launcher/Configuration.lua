@@ -52,6 +52,8 @@ function AL_InitLauncherConfig()
     }) then return false end
     local context = AL_ConfigContext()
     LAUNCHER_CHECK_UPDATES = tonumber(context:Get("launcher", "Settings", "CheckForUpdatesOnStartup", "1")) == 1
+    LAUNCHER_SHOW_UPDATE_ICON = tonumber(context:Get("launcher", "Settings", "ShowUpdateIcon", "1")) == 1
+    LAUNCHER_SHOW_MOD_UPDATE_ICON = tonumber(context:Get("launcher", "Settings", "ShowModUpdateIcon", "1")) == 1
     LAUNCHER_SHOW_STATUSBAR = tonumber(context:Get("launcher", "Settings", "ShowStatusBar", "1")) == 1
     context:Close(false)
     return true

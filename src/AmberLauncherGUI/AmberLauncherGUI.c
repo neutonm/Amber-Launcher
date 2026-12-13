@@ -2501,7 +2501,7 @@ _Mods_SetIcon(AppGUI *pApp)
     if (pApp->pWidgets->pModsButton != NULL)
     {
         const Image *pIcon = gui_dark_mode() ? (const Image*)ICO_PUZZLE_DARK_PNG : (const Image*)ICO_PUZZLE_PNG;
-        button_image(pApp->pWidgets->pModsButton, pApp->pWidgets->bModUpdates ?
+        button_image(pApp->pWidgets->pModsButton, pApp->pWidgets->bModUpdates && !pApp->pWidgets->bHideModUpdateIcon ?
             (const Image*)ICO_PUZZLE_AVAILABLE_PNG : pIcon);
     }
 }
@@ -4845,6 +4845,8 @@ static void
 _UpdateCheck_Icon(AppGUI *pApp, bool_t bAvailable)
 {
     const Image *pIcon;
+    pApp->pWidgets->bUpdateAvailable = bAvailable;
+    bAvailable = bAvailable && !pApp->pWidgets->bHideUpdateIcon;
     if (gui_dark_mode())
     {
         pIcon = bAvailable ? (const Image*)ICO_UPDATE_AVAILABLE_DARK_PNG : (const Image*)ICO_UPDATE_DARK_PNG;
@@ -6221,6 +6223,14 @@ _ProcessUIEvent(
                     break;
                 }
                 pTexts = (SVarTable*)SVAR_GET_LUATABLE(pUserData[1]);
+                pChoice = _SVar_Field(pTexts, "showUpdateIcon");
+                pApp->pWidgets->bHideUpdateIcon = pChoice && SVAR_IS_BOOL(*pChoice) && !SVAR_GET_BOOL(*pChoice);
+                pChoice = _SVar_Field(pTexts, "showModUpdateIcon");
+                pApp->pWidgets->bHideModUpdateIcon = pChoice && SVAR_IS_BOOL(*pChoice) && !SVAR_GET_BOOL(*pChoice);
+                if (pApp->pWidgets->pUpdateButton != NULL)
+                {
+                    _UpdateCheck_Icon(pApp, pApp->pWidgets->bUpdateAvailable);
+                }
                 pChoice = _SVar_Field(pTexts, "modUpdates");
                 pApp->pWidgets->bModUpdates = pChoice && SVAR_IS_BOOL(*pChoice) && SVAR_GET_BOOL(*pChoice);
                 _Mods_SetIcon(pApp);
