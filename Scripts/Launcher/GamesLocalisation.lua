@@ -155,7 +155,7 @@ function AL_CreateGameLocales(baseGame)
         locale.core          = FS.PathResolveCaseInsensitive(assets,
             "local-"..baseGame:lower().."-"..locale.code:sub(1, 2).."-core.jpg") or ""
         locale.coreArchive   = AL_LocalisationArchive(baseGame:lower().."_core", locale.code)
-        locale.coreAvailable = locale.code == "en_en" or not not locale.coreArchive
+        locale.coreAvailable = true
         result[#result + 1]   = locale
     end
     return result
@@ -199,10 +199,48 @@ local function _Folder(root, which)
     return folder
 end
 
+-- The native downloader commits this index and the verified files together.
+-- Removed entries can stay in the cache but must never reach the game.
+local function _CachedPackage(root)
+    local marker = FS.PathJoin(root, ".downloaded")
+    local file = io.open(marker, "rb")
+    if not file then return nil end
+    local package = {names = {}, sources = {}, hashes = {}}
+    for line in file:lines() do
+        local hash, path = line:match("^(%x+)\t(.+)$")
+        if not path or #hash ~= 64 then file:close(); return nil end
+        local i = #package.names + 1
+        package.names[i] = path
+        package.hashes[i] = hash:lower()
+    end
+    file:close()
+    if #package.names == 0 or not _Validate(root, package.names) then return nil end
+    for i, path in ipairs(package.names) do
+        local source = FS.PathJoin(root, FS.PathNormalize(path))
+        if AL.SHA256HashFile(source) ~= package.hashes[i] then return nil end
+        package.sources[i] = source
+    end
+    package.hash = AL.SHA256HashFile(marker)
+    if package.hash then return package end
+end
+
+local function _Package(id, archive, allowDownload)
+    local destination = "Data/Launcher/Localisation/"..id
+    local root = FS.PathJoin(LAUNCHER_PATH, FS.PathNormalize(destination))
+    local cached = _CachedPackage(root)
+    if cached then return cached end
+    local hash = archive and AL.SHA256HashFile(archive)
+    if hash then return {archive = archive, hash = hash} end
+    if allowDownload and AL_DownloadContent("Localisation/"..id.."/manifest.json", destination, true) then
+        return _CachedPackage(root)
+    end
+end
+
 -- Resolve the union once, including the other language when only one option
 -- changed. Each shared archive contributes to a single shared installation.
 local function _Plan(context, selected, force, old, refresh)
-    local plan, required, missing = {}, {}, {}
+    local plan, required, missing, active = {}, {}, {}, {}
+    local base = context.game.baseGame:lower()
     for _, record in pairs(old) do
         if not FS.PathResolveCaseInsensitive(context.root, record.path) then
             for _, owner in ipairs(record.owners) do
@@ -220,38 +258,41 @@ local function _Plan(context, selected, force, old, refresh)
                 if not id:match("^[a-z0-9_-]+$") then return nil end
                 required[id] = true
             end
-            local archives, hash = {}, "default"
+            local packages, hash = {}, "default"
             if locale.code ~= "en_en" then
-                archives[1] = locale[which.."Archive"]
-                hash = archives[1] and AL.SHA256HashFile(archives[1])
-                if not hash then return nil end
+                local id = (which == "core" and base or locale.modPackage).."/"..locale.code
+                active[#active + 1] = id
+                packages[1] = _Package(id, locale[which.."Archive"], not force.updating)
+                if not packages[1] then return nil end
+                hash = packages[1].hash
             end
             if refresh or missing[which] or force[which] or applied ~= locale.name or
                 context:Get("project", "Localisation", "Applied"..key.."Hash") ~= hash then
-                plan[which] = {archives = archives, ids = {locale.code}, name = locale.name, hash = hash}
+                plan[which] = {packages = packages, ids = {locale.code}, name = locale.name, hash = hash}
             end
         end
     end
 
-    local ids, archives, hashes = {}, {}, {}
+    local ids, packages, hashes = {}, {}, {}
     for id in pairs(required) do ids[#ids + 1] = id end
     table.sort(ids)
     for i, id in ipairs(ids) do
-        archives[i] = AL_LocalisationArchive(context.game.baseGame:lower().."_shared", id)
-        local hash = archives[i] and AL.SHA256HashFile(archives[i])
-        if not hash then
+        local name = base.."/shared/"..id
+        active[#active + 1] = name
+        packages[i] = _Package(name, AL_LocalisationArchive(base.."_shared", id), not force.updating)
+        if not packages[i] then
             AL_print("[Game] Missing shared localisation: "..id)
             return nil
         end
-        hashes[i] = id..":"..hash
+        hashes[i] = id..":"..packages[i].hash
     end
     local signature = #ids > 0 and table.concat(hashes, ",") or "none"
     local previous = context:Get("project", "Localisation", "AppliedShared", "none")
     if previous ~= signature or missing.shared or (refresh and next(old)) or
         (#ids > 0 and (refresh or force.shared)) then
-        plan.shared = {archives = archives, ids = ids, name = signature}
+        plan.shared = {packages = packages, ids = ids, name = signature}
     end
-    return plan
+    return plan, table.concat(active, ",")
 end
 
 -- The active manifest has one row per case-insensitive game path. Each row
@@ -340,20 +381,24 @@ local function _Stage(context, plan, old, temporary)
         if item then
             local folder = _Folder(context.root, which)
             if not folder then return nil end
-            for index, archive in ipairs(item.archives) do
-                local stage = FS.PathJoin(folder, index == 1 and "stage" or "stage"..index)
-                temporary[#temporary + 1] = stage
-                if not _Clear(stage) or not FS.DirectoryEnsure(stage) then return nil end
-                local names = AL.ArchiveManifest(archive, stage)
-                if not names or #names == 0 or not _Validate(context.root, names) then
-                    AL_print("[Game] Invalid localisation archive: "..archive)
-                    return nil
+            for index, package in ipairs(item.packages) do
+                local names, sources, hashes = package.names, package.sources, package.hashes
+                if package.archive then
+                    local stage = FS.PathJoin(folder, index == 1 and "stage" or "stage"..index)
+                    temporary[#temporary + 1] = stage
+                    if not _Clear(stage) or not FS.DirectoryEnsure(stage) then return nil end
+                    names = AL.ArchiveManifest(package.archive, stage)
+                    if not names or #names == 0 then return nil end
+                    sources, hashes = {}, {}
+                    for i in ipairs(names) do
+                        sources[i] = FS.PathJoin(stage, tostring(i))
+                        hashes[i] = AL.SHA256HashFile(sources[i])
+                    end
                 end
+                if not _Validate(context.root, names) then return nil end
                 local owner = which.."/"..item.ids[index]
                 for i, path in ipairs(names) do
-                    local source = FS.PathJoin(stage, tostring(i))
-                    local hash = AL.SHA256HashFile(source)
-                    if not hash or not _Claim(records, path, hash, owner, source) then return nil end
+                    if not hashes[i] or not _Claim(records, path, hashes[i], owner, sources[i]) then return nil end
                 end
             end
         end
@@ -447,9 +492,12 @@ local function _Apply(context, selected, force)
     -- A crash after publishing files but before saving the project INI
     -- leaves different revisions. Rebuild from the saved selections.
     local revision = tonumber(context:Get("project", "Localisation", "Revision", "0")) or 0
-    local plan = _Plan(context, selected, force, old, installedRevision ~= revision)
+    local plan, active = _Plan(context, selected, force, old, installedRevision ~= revision)
     if not plan then return false end
-    if not next(plan) then return true, false end
+    if not next(plan) then
+        LOCALISATION_PACKAGES = active
+        return true, false
+    end
     local temporary = {}
     local ok, success = pcall(function()
         local records = _Stage(context, plan, old, temporary)
@@ -474,6 +522,7 @@ local function _Apply(context, selected, force)
     if not _Recover(context.root, dirs) then return false end
     if not ok then AL_print(tostring(success)) end
     if not ok or not success then AL_print("[Game] Failed to apply localisation.") end
+    if ok and success then LOCALISATION_PACKAGES = active end
     return ok and success, true
 end
 
@@ -521,7 +570,7 @@ end
 -- already applied to this installation, leaving initial selection to setup.
 function AL_RefreshAppliedLocalisation(gameUpdate)
     local context = AL_ConfigContext()
-    local ok, success, changed = pcall(_Apply, context, {}, {mod = gameUpdate, shared = gameUpdate})
+    local ok, success, changed = pcall(_Apply, context, {}, {mod = gameUpdate, shared = gameUpdate, updating = true})
     local saved = context:Close(true)
     if not ok then AL_print("[Updater] "..tostring(success)) end
     return ok and success and saved, changed

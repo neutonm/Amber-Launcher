@@ -210,6 +210,7 @@ function AL_ApplyCurrentGame()
     local game  = GAME_CURRENT
     assert(game ~= GAME_NULL, "No game selected")
 
+    LOCALISATION_PACKAGES   = ""
     GAME_LAYOUT             = game.key == localGameKey and "local" or "managed"
     GAME_DESTINATION_FOLDER = GAME_LAYOUT == "local" and "" or FS.PathJoin(GAMES_FOLDER, game.name)
     GAME_DESTINATION_PATH   = GAME_LAYOUT == "local" and LAUNCHER_PATH or

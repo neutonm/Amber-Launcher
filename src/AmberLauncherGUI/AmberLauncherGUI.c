@@ -204,6 +204,7 @@ typedef struct GUIDownload
     const char         *sManifest;
     const char         *sDestination;
     const char         *sRevision;
+    bool_t              bLocalisation;
     bool_t              bInstalling;
     Cell               *pNext;
     Cell               *pCancel;
@@ -212,8 +213,18 @@ typedef struct GUIDownload
     bool_t              bSuccess;
 } GUIDownload;
 
+typedef struct LocaleUpdate
+{
+    String               *sURL;
+    String               *sDestination;
+    String               *sIndex;
+    InetUpdaterJSONData  *pManifest;
+    struct LocaleUpdate  *pNext;
+} LocaleUpdate;
+
 typedef struct
 {
+    LocaleUpdate       *pLocales;
     Http               *pHttp;
     String             *sOrigin;
     AppGUI             *pApp;
@@ -228,6 +239,7 @@ typedef struct
     AppGUI             *pApp;
     String             *sLauncherURL;
     String             *sModURL;
+    ArrPt(String)      *pPackages;
     int32_t             dLauncherVersion;
     int32_t             dModVersion;
     unsigned int        dGameID;
@@ -3578,6 +3590,110 @@ _AutoUpdate_LogModVersion(AppGUI *pApp, const char *sLabel, int32_t dVersion)
         dPacked >> 24, (dPacked >> 12) & 0xFFFu, dPacked & 0xFFFu, dVersion);
 }
 
+/* Publish the exact verified file list together with the cache payload. Old
+ * files may remain on disk for reuse, but only listed paths get installed. */
+static String *
+_Locale_Index(InetUpdaterJSONData *pManifest)
+{
+    String *sIndex = str_c("");
+    arrst_foreach(file, pManifest->files, InetUpdaterFile)
+        str_cat(&sIndex, tc(file->sha256));
+        str_cat(&sIndex, "\t");
+        str_cat(&sIndex, tc(file->path));
+        str_cat(&sIndex, "\n");
+    arrst_end()
+    return sIndex;
+}
+
+static bool_t
+_StageMarker(InetUpdaterSession *pSession, const char *sDestination, const String *sStamp)
+{
+    String *sParent = str_cpath(UPDATE_STAGE "/%s", sDestination);
+    String *sStaged = str_cpath("%s/.downloaded", tc(sParent));
+    uint64_t dSize;
+    bool_t bSuccess = UpdateFiles_EnsureDirectory(tc(sParent)) && hfile_from_string(tc(sStaged), sStamp, NULL) &&
+        bfile_lstat(tc(sStaged), NULL, &dSize, NULL, NULL) && dSize == str_len(sStamp);
+    if (bSuccess)
+    {
+        String *sMarker = str_cpath("%s/.downloaded", sDestination);
+        arrpt_append(pSession->pUpdatePaths, sMarker, String);
+    }
+    str_destroy(&sStaged);
+    str_destroy(&sParent);
+    return bSuccess;
+}
+
+static bool_t
+_Locale_Current(const LocaleUpdate *pLocale)
+{
+    String *sMarker = str_cpath("%s/.downloaded", tc(pLocale->sDestination));
+    String *sSaved = hfile_exists(tc(sMarker), NULL) ? hfile_string(tc(sMarker), NULL) : NULL;
+    bool_t bCurrent = sSaved != NULL && str_equ(sSaved, tc(pLocale->sIndex));
+    str_destroy(&sMarker);
+    str_destopt(&sSaved);
+    if (bCurrent)
+    {
+        arrst_foreach(file, pLocale->pManifest->files, InetUpdaterFile)
+            String *sPath = str_cpath("%s/%s", tc(pLocale->sDestination), tc(file->path));
+            bCurrent = _AutoUpdate_FileMatches(tc(sPath), file);
+            str_destroy(&sPath);
+            if (!bCurrent)
+                break;
+        arrst_end()
+    }
+    return bCurrent;
+}
+
+static void
+_Locale_Destroy(LocaleUpdate *pLocale)
+{
+    json_destroy(&pLocale->pManifest, InetUpdaterJSONData);
+    str_destroy(&pLocale->sIndex);
+    str_destroy(&pLocale->sDestination);
+    str_destroy(&pLocale->sURL);
+    heap_delete(&pLocale, LocaleUpdate);
+}
+
+static void
+_Locale_Check(AppGUI *pApp, InetUpdaterSession *pSession, const GUIUpdateCheck *pCheck)
+{
+    uint32_t i;
+    LocaleUpdate **pNext = &pSession->pLocales;
+    for (i = 0; i < arrpt_size(pCheck->pPackages, String) && !pSession->bStopped; ++i)
+    {
+        const char *sPackage = tc(arrpt_get(pCheck->pPackages, i, String));
+        String *sPath, *sURL;
+        InetUpdaterJSONData *pManifest;
+        LocaleUpdate *pLocale;
+        if (!UpdateFiles_ValidPath(sPackage))
+            continue;
+        sPath = str_printf("Localisation/%s/manifest.json", sPackage);
+        sURL = _AutoUpdate_FileURL(tc(pCheck->sLauncherURL), tc(sPath));
+        str_destroy(&sPath);
+        pManifest = _AutoUpdate_LoadManifest(pApp, pSession, tc(sURL));
+        if (pManifest == NULL || arrst_size(pManifest->files, InetUpdaterFile) == 0)
+        {
+            if (pManifest != NULL)
+                json_destroy(&pManifest, InetUpdaterJSONData);
+            str_destroy(&sURL);
+            _al_printf(pApp, "[Updater] Skipped unavailable localisation %s.\n", sPackage);
+            continue;
+        }
+        pLocale = heap_new0(LocaleUpdate);
+        pLocale->sURL = sURL;
+        pLocale->sDestination = str_cpath("Data/Launcher/Localisation/%s", sPackage);
+        pLocale->pManifest = pManifest;
+        pLocale->sIndex = _Locale_Index(pManifest);
+        if (_Locale_Current(pLocale))
+            _Locale_Destroy(pLocale);
+        else
+        {
+            *pNext = pLocale;
+            pNext = &pLocale->pNext;
+        }
+    }
+}
+
 static uint32_t
 _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GUIUpdateCheck *pCheck)
 {
@@ -3611,7 +3727,8 @@ _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GU
     }
 
     _AutoUpdate_CheckVersions(dLauncherVersion, dModVersion, pJsonLauncher, pJsonMod, &bLauncherUpdate, &bModUpdate);
-    bUpdateRequired = bLauncherUpdate || bModUpdate;
+    _Locale_Check(pApp, pSession, pCheck);
+    bUpdateRequired = bLauncherUpdate || bModUpdate || pSession->pLocales != NULL;
 
     _al_printf(pApp, "[Updater] • %-18s%d\n", "App version:", dLauncherVersion);
     _al_printf(pApp, "[Updater] • %-18s%d\n", "Net version:", pJsonLauncher->launcher->version);
@@ -3845,7 +3962,7 @@ _Download_Main(GUIDownload *pDownload)
     bool_t bLocked = FALSE;
     const char *sFailedPath = UPDATE_STAGE;
 
-    if (pDownload->sRevision != NULL)
+    if (pDownload->sRevision != NULL || pDownload->bLocalisation)
     {
         bLocked = UpdateFiles_ValidPath(pDownload->sDestination) && UpdateFiles_Lock();
         if (!bLocked || !UpdateFiles_Recover())
@@ -3867,19 +3984,11 @@ _Download_Main(GUIDownload *pDownload)
         bSuccess = _AutoUpdate_Update_DownloadFiles(pApp, &tSession, pManifest, tc(pDownload->sURL),
             pDownload->sDestination, &fProgress, (real32_t)arrst_size(pManifest->files, InetUpdaterFile), FALSE);
     }
-    if (bSuccess && pDownload->sRevision != NULL)
+    if (bSuccess && bLocked)
     {
-        String *sMarker = str_cpath("%s/.downloaded", pDownload->sDestination);
-        String *sStamp = str_printf("%s\n%s", pDownload->sRevision, pDownload->sManifest);
-        String *sParent = str_cpath(UPDATE_STAGE "/%s", pDownload->sDestination);
-        String *sStaged = str_cpath("%s/.downloaded", tc(sParent));
-
-        uint64_t dSize;
-        bSuccess = UpdateFiles_EnsureDirectory(tc(sParent)) && hfile_from_string(tc(sStaged), sStamp, NULL) &&
-            bfile_lstat(tc(sStaged), NULL, &dSize, NULL, NULL) && dSize == str_len(sStamp);
-        arrpt_append(tSession.pUpdatePaths, sMarker, String);
-        str_destroy(&sStaged);
-        str_destroy(&sParent);
+        String *sStamp = pDownload->bLocalisation ? _Locale_Index(pManifest) :
+            str_printf("%s\n%s", pDownload->sRevision, pDownload->sManifest);
+        bSuccess = _StageMarker(&tSession, pDownload->sDestination, sStamp);
         str_destroy(&sStamp);
     }
     if (bLocked)
@@ -4013,9 +4122,11 @@ _Download_Show(AppGUI *pApp, const char *sManifest, const char *sDestination,
     tDownload.sURL = _AutoUpdate_FileURL(tc(tCheck.sLauncherURL), sManifest);
     str_destroy(&tCheck.sLauncherURL);
     str_destroy(&tCheck.sModURL);
+    arrpt_destroy(&tCheck.pPackages, str_destroy, String);
     tDownload.sManifest = sManifest;
     tDownload.sDestination = sDestination;
     tDownload.sRevision = sRevision;
+    tDownload.bLocalisation = strncmp(sManifest, "Localisation/", 13) == 0;
     tDownload.bCloseOnSuccess = bCloseOnSuccess;
     tDownload.tOperation.pApp = pApp;
     tDownload.tOperation.pMutex = bmutex_create();
@@ -4042,7 +4153,7 @@ _Download_Show(AppGUI *pApp, const char *sManifest, const char *sDestination,
     button_OnClick(pNext, listener(&tDownload, _Callback_DownloadButton, GUIDownload));
     layout_button(pButtons, pCancel, 0, 0);
     layout_button(pButtons, pNext, 2, 0);
-    if (sRevision != NULL)
+    if (sRevision != NULL || tDownload.bLocalisation)
     {
         tDownload.tOperation.pByteLabel = label_create();
         layout_label(pButtons, tDownload.tOperation.pByteLabel, 1, 0);
@@ -4081,6 +4192,7 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
 {
     InetUpdaterJSONData *pJsonLauncher   = NULL;
     InetUpdaterJSONData *pJsonMod        = NULL;
+    LocaleUpdate       *pLocale;
     real32_t            fProgressIndex  = 0.0f;
     real32_t            fProgressMax    = 0.0f;
     bool_t              bSuccess        = TRUE;
@@ -4118,7 +4230,7 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
 
     _AutoUpdate_CheckVersions(pCheck->dLauncherVersion, pCheck->dModVersion,
         pJsonLauncher, pJsonMod, &bLauncherUpdate, &bModUpdate);
-    if (!bLauncherUpdate && !bModUpdate)
+    if (!bLauncherUpdate && !bModUpdate && pSession->pLocales == NULL)
     {
         json_destroy(&pJsonLauncher, InetUpdaterJSONData);
         if (pJsonMod != NULL)
@@ -4139,6 +4251,8 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     {
         fProgressMax += (real32_t)arrst_size(pJsonMod->files, InetUpdaterFile);
     }
+    for (pLocale = pSession->pLocales; pLocale != NULL; pLocale = pLocale->pNext)
+        fProgressMax += (real32_t)arrst_size(pLocale->pManifest->files, InetUpdaterFile);
     _Operation_Progress(pApp, 0.0f);
 
     if (bLauncherUpdate)
@@ -4151,6 +4265,13 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
         bSuccess = sGameFolder != NULL && (*sGameFolder == '\0' || UpdateFiles_ValidPath(sGameFolder)) &&
             _AutoUpdate_Update_DownloadFiles(
                 pApp, pSession, pJsonMod, sModManifestURL, sGameFolder, &fProgressIndex, fProgressMax, bForceDownload);
+    }
+
+    for (pLocale = pSession->pLocales; bSuccess && pLocale != NULL; pLocale = pLocale->pNext)
+    {
+        bSuccess = _AutoUpdate_Update_DownloadFiles(pApp, pSession, pLocale->pManifest, tc(pLocale->sURL),
+            tc(pLocale->sDestination), &fProgressIndex, fProgressMax, FALSE) &&
+            _StageMarker(pSession, tc(pLocale->sDestination), pLocale->sIndex);
     }
 
     if (bSuccess)
@@ -4230,10 +4351,17 @@ _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUI
             dResult = 0;
         }
     }
+    while (tSession.pLocales != NULL)
+    {
+        LocaleUpdate *pLocale = tSession.pLocales;
+        tSession.pLocales = pLocale->pNext;
+        _Locale_Destroy(pLocale);
+    }
     if (pCheck == &tCheck)
     {
         str_destroy(&tCheck.sLauncherURL);
         str_destroy(&tCheck.sModURL);
+        arrpt_destroy(&tCheck.pPackages, str_destroy, String);
     }
     if (tSession.pHttp != NULL)
     {
@@ -4777,6 +4905,7 @@ static void
 _UpdateCheck_Init(AppGUI *pApp, GUIUpdateCheck *pCheck)
 {
     const SVar tURL             = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "UPDATER_URL");
+    const SVar tPackages        = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LOCALISATION_PACKAGES");
     const SVar tGamesFolder     = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "GAMES_FOLDER");
     const SVar tGameName        = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "GAME_MOD_ID_NAME");
     const SVar tLauncherVersion = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_LAUNCHER_VERSION);
@@ -4829,6 +4958,7 @@ _UpdateCheck_Init(AppGUI *pApp, GUIUpdateCheck *pCheck)
     }
     sBase = str_cn(sRoot, dLength);
     pCheck->pApp             = pApp;
+    pCheck->pPackages = str_splits(SVAR_IS_CONSTCHAR(tPackages) ? SVAR_GET_CONSTCHAR(tPackages) : "", ",", FALSE, FALSE);
     pCheck->sLauncherURL     = str_printf("%s/al_manifest.json", tc(sBase));
     pCheck->sModURL          = pApp->pAppCore->dActiveGameID != 0 && SVAR_IS_CONSTCHAR(tGameName) ?
         str_printf("%s/%s/%s/%s_manifest.json", tc(sBase), sGamesFolder,
@@ -4898,6 +5028,7 @@ _UpdateCheck_End(GUIUpdateCheck *pCheck, const uint32_t dResult)
     }
     str_destroy(&pCheck->sLauncherURL);
     str_destroy(&pCheck->sModURL);
+    arrpt_destroy(&pCheck->pPackages, str_destroy, String);
     heap_delete(&pCheck, GUIUpdateCheck);
     if (pApp->bExitRequested && pApp->pOperation == NULL && pApp->pDownload == NULL)
     {

@@ -13,12 +13,11 @@ function events.GameActivated(gameID)
             locale.modArchive = AL_LocalisationArchive("amber_mod", locale.code) or
                 FS.PathJoin(LAUNCHER_PATH, "Data", "Launcher", "Archives", "amber_mod-"..locale.code..".zip")
         end
-        locale.modAvailable = locale.code == "en_en" or lfs.attributes(locale.modArchive, "mode") == "file"
-        if locale.modAvailable then
-            locale.mod          = FS.PathResolveCaseInsensitive(
-                FS.PathJoin(LAUNCHER_PATH, "Data", "Launcher", "Assets"),
-                "local-amber-"..locale.code:sub(1, 2).."-mod.png") or ""
-        end
+        locale.modPackage = "amber"
+        locale.modAvailable = true
+        locale.mod = FS.PathResolveCaseInsensitive(
+            FS.PathJoin(LAUNCHER_PATH, "Data", "Launcher", "Assets"),
+            "local-amber-"..locale.code:sub(1, 2).."-mod.png") or ""
     end
     AL.CommandAdd("Localisation", AL_ConfigureLocalisation, -40)
 end

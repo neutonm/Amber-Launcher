@@ -52,6 +52,11 @@ done | while IFS= read -r -d '' f; do
   [[ $(realpath "$f") == "$manifest" ]] && continue
 
   rel="${f#$root_dir/}"
+  # Localisation is distributed independently. Bundled ZIPs are offline fallbacks.
+  case "$rel" in
+    Data/Launcher/Localisation/*|Data/Launcher/Archives/mm7_core-*.zip) continue ;;
+    Data/Launcher/Archives/mm7_shared-*.zip|Data/Launcher/Archives/amber_mod-*.zip) continue ;;
+  esac
   sha256=$(sha256sum "$f" | awk '{print $1}')
   size=$(stat -c%s "$f")
 
