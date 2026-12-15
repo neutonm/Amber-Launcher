@@ -218,3 +218,12 @@ release-files.txt
 /release/
 
 /.updater-cooldown
+
+# Updater state and downloaded localisation cache
+/.al-update/
+/.al-update-done/
+/.al-update-lock
+.al-download/
+.downloaded
+.bundled
+/Data/Launcher/Localisation/
