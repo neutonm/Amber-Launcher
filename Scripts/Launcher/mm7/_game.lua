@@ -17,7 +17,7 @@ return {
                 os.getenv("PROGRAMFILES(X86)") .. '\\GOG Galaxy\\Games\\',
                 os.getenv("PROGRAMFILES(X86)") .. '\\',
                 os.getenv("PROGRAMFILES") .. '\\',
-                "C:\\GOG Galaxy\\Games\\",GOG Games
+                "C:\\GOG Galaxy\\Games\\",
                 "C:\\GOG Games\\",
                 "C:\\Program Files (x86)\\",
                 "C:\\Program Files\\",
