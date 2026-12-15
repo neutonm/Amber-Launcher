@@ -36,29 +36,30 @@ local function _UpdateMods()
     end
 end
 
+function AL_ShowUpdateSuccess(modSkipped, launcherUpdated, autoConfig)
+    local message = AL_Text("launcher", "updater.success")
+    if _localeFailed then
+        message = message.."\n\n"..AL_Text("launcher", "updater.localeFailed")
+    end
+    if modSkipped then
+        message = message.."\n\n"..AL_Text("launcher", "updater.modSkipped")
+    end
+    if launcherUpdated then
+        local key = autoConfig and "updater.restart" or "updater.restartOnClose"
+        message = message.."\n\n"..AL_Text("launcher", key)
+    end
+    AL.UICall(UIEVENT.MODAL_MESSAGE, message)
+    if not launcherUpdated then AL_DetectMod(GAME_DESTINATION_PATH, true) end
+end
+
 function ModalShowUpdater(startUpdate)
 
     local uiResponse = AL.UICall(UIEVENT.MODAL_UPDATER, startUpdate == true)
     if uiResponse and uiResponse.status == true then
-
-        local message = AL_Text("launcher", "updater.success")
-        if _localeFailed then
-            message = message.."\n\n"..AL_Text("launcher", "updater.localeFailed")
+        if startUpdate then
+            AL_ShowUpdateSuccess(uiResponse.modSkipped, uiResponse.launcherUpdated, true)
         end
-        if uiResponse.modSkipped then
-            message = message.."\n\n"..AL_Text("launcher", "updater.modSkipped")
-        end
-        if uiResponse.launcherUpdated then
-            message = message.."\n\n"..AL_Text("launcher", "updater.restart")
-        end
-
-        AL.UICall(
-            UIEVENT.MODAL_MESSAGE,
-            message
-        )
-
         if not uiResponse.launcherUpdated then
-            AL_DetectMod(GAME_DESTINATION_PATH, true)
             AL.UICall(UIEVENT.MAIN)
             return
         end

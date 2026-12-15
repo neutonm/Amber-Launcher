@@ -311,6 +311,8 @@ typedef struct _AppGUI
     String             *sGameText[GAME_TEXT_MAX];
     EPanelType          eCurrentPanel;
     EUIEventType        eCurrentUIEvent;
+    bool_t              bUpdaterAutoConfig;
+    bool_t              bUpdaterCompleted;
     bool_t              bUpdaterModSkipped;
     bool_t              bUpdaterLauncherUpdated;
     struct GUIOperation *pOperation;

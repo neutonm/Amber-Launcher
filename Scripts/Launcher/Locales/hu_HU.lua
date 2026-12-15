@@ -119,6 +119,7 @@ return {
     ["updater.localeFailed"]        = "Nem sikerült teljesen alkalmazni a mod kiválasztott fordítását.",
     ["updater.modSkipped"]          = "Figyelem: a mod jegyzékfájlja nem volt elérhető, ezért a mod frissítése kimaradt.",
     ["updater.restart"]             = "Az indító most újraindul…",
+    ["updater.restartOnClose"]      = "Az indító a frissítőablak bezárásakor újraindul.",
     ["mods.settings.read"]          = "Nem sikerült beolvasni a mod beállításait.",
     ["mods.settings.apply"]         = "Nem sikerült alkalmazni a mod beállításait.",
     ["mods.download.required"]      = "Bekapcsolás előtt töltsd le ezt a modot.",

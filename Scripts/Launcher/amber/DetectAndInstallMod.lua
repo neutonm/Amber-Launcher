@@ -1,5 +1,24 @@
 -- FILE:        DetectAndInstallMod.lua
 
+local function _RevisionPath(destination)
+    return FS.PathJoin(destination, "Data", "Launcher", "Updates", ".downloaded")
+end
+
+local function _InstalledRevision(destination, manifest, version)
+    local file = io.open(_RevisionPath(destination), "r")
+    if not file then return version end
+    local packed, hash = file:read("*l", "*l")
+    file:close()
+    packed = tonumber(packed)
+    local major, minor, patch = AL_ParseVersion(version)
+    if packed and packed % 1 == 0 and packed <= 2147483647 and
+        packed > major * 2^24 + minor * 2^12 + patch and hash and
+        AL.SHA256HashFile(manifest) == hash:lower() then
+        return ("v%d.%d.%d"):format(math.floor(packed / 2^24), math.floor(packed / 2^12) % 4096, packed % 4096)
+    end
+    return version
+end
+
 local function _DetectMod(destination)
 
     local manifest = FS.PathResolveCaseInsensitive(destination, "Scripts/manifest.lua")
@@ -7,8 +26,10 @@ local function _DetectMod(destination)
         local ok, info = pcall(dofile, manifest)
         if ok and type(info) == "table" and info.name == "Amber Island" and
             type(info.version) == "string" then
-            AL_print("[Game] Detected Amber Island "..info.version)
-            return true, info.version, info.updated
+            local version = _InstalledRevision(destination, manifest, info.version)
+            AL_print("[Game] Detected Amber Island "..version)
+            if version ~= info.version then return true, version end
+            return true, version, info.updated
         end
     end
 
@@ -37,6 +58,12 @@ local function InstallMod(destinationFolder)
 
     if not AL.ArchiveExtract(patchZip, destinationFolder) then
         AL_print("[Game] Failed to extract "..patchZipName)
+        return false
+    end
+    -- The bundled archive can contain the same manifest as a later update.
+    local revision = _RevisionPath(destinationFolder)
+    if lfs.attributes(revision) and not os.remove(revision) then
+        AL_print("[Game] Failed to clear update revision: "..revision)
         return false
     end
     if not AL.ArchiveExtract(modZip, destinationFolder) then

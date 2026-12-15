@@ -119,6 +119,7 @@ return {
     ["updater.localeFailed"]        = "Could not finish applying the selected mod translation.",
     ["updater.modSkipped"]          = "Warning: the mod manifest was unavailable, so the mod update was skipped.",
     ["updater.restart"]             = "The launcher will restart now…",
+    ["updater.restartOnClose"]      = "The launcher will restart when you close the updater.",
     ["mods.settings.read"]          = "Cannot read mod settings.",
     ["mods.settings.apply"]         = "Failed to apply mod settings.",
     ["mods.download.required"]      = "Download this mod before enabling it.",

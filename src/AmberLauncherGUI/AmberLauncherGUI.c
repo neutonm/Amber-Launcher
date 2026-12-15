@@ -469,6 +469,7 @@ _AutoUpdate_Update_DownloadFiles(
     const char *sDestination,
     real32_t *fProgressIndex,
     real32_t fProgressMax,
+    bool_t bGameFiles,
     bool_t bForceDownload);
 
 static bool_t
@@ -3804,6 +3805,71 @@ _AutoUpdate_FileMatches(const char *sPath, const InetUpdaterFile *pFile)
     return bMatches;
 }
 
+/* MusicConversion.lua records the source hash only after conversion. The
+ * ledger is append-only, so the last valid entry for a track wins. */
+static bool_t
+_ConvertedTrackMatches(const char *sRoot, const InetUpdaterFile *pFile)
+{
+    const char *sPath = tc(pFile->path);
+    const char *sNumber;
+    size_t length;
+    String *sDirectory, *sWav, *sLedger;
+    uint64_t size;
+    bool_t matches = FALSE;
+    FILE *file;
+    char line[256], track[64], hash[65];
+
+    if (strncmp(sPath, "Music/", 6) != 0)
+        return FALSE;
+    sNumber = sPath + 6;
+    length = strspn(sNumber, "0123456789");
+    if (length == 0 || length >= sizeof(track) || strcmp(sNumber + length, ".mp3") != 0)
+        return FALSE;
+    sDirectory = *sRoot ? str_cpath("%s/Music", sRoot) : str_c("Music");
+    sWav = str_cpath("%s/%.*s.wav", tc(sDirectory), (int)length, sNumber);
+    sLedger = str_cpath("%s/tracks.sha256", tc(sDirectory));
+    if (bfile_lstat(tc(sWav), NULL, &size, NULL, NULL) && size > 44)
+    {
+        file = fopen(tc(sLedger), "r");
+        if (file != NULL)
+        {
+            while (fgets(line, sizeof(line), file) != NULL)
+            {
+                char extra;
+                if (sscanf(line, "%63[0-9] %64[0-9a-fA-F] %c", track, hash, &extra) == 2 &&
+                    strlen(hash) == 64 && strlen(track) == length && strncmp(track, sNumber, length) == 0)
+                    matches = str_equ_nocase(hash, tc(pFile->sha256));
+            }
+            fclose(file);
+        }
+    }
+    str_destroy(&sLedger);
+    str_destroy(&sWav);
+    str_destroy(&sDirectory);
+    return matches;
+}
+
+/* The published update revision can advance independently of the version
+ * embedded in Scripts/manifest.lua. Commit both in the same transaction. */
+static bool_t
+_StageGameRevision(InetUpdaterSession *pSession, const char *sRoot, InetUpdaterJSONData *pManifest)
+{
+    bool_t success = TRUE;
+    arrst_foreach(file, pManifest->files, InetUpdaterFile)
+        if (str_equ_nocase(tc(file->path), "Scripts/manifest.lua"))
+        {
+            String *sDirectory = *sRoot ? str_cpath("%s/Data/Launcher/Updates", sRoot) :
+                str_cpath("Data/Launcher/Updates");
+            String *sStamp = str_printf("%d\n%s", pManifest->launcher->version, tc(file->sha256));
+            success = _StageMarker(pSession, tc(sDirectory), sStamp);
+            str_destroy(&sStamp);
+            str_destroy(&sDirectory);
+            break;
+        }
+    arrst_end()
+    return success;
+}
+
 static bool_t
 _AutoUpdate_Update_DownloadFiles(
     AppGUI *pApp,
@@ -3813,6 +3879,7 @@ _AutoUpdate_Update_DownloadFiles(
     const char *sDestination,
     real32_t *fProgressIndex,
     real32_t fProgressMax,
+    bool_t bGameFiles,
     bool_t bForceDownload)
 {
     GUIOperation *pBytes = pSession->pUpdatePaths != NULL ? pSession->pOutput : NULL;
@@ -3837,7 +3904,8 @@ _AutoUpdate_Update_DownloadFiles(
         const char *sFailure = NULL;
         bool_t bSuccess = !_Operation_Cancelled(pSession->pOutput);
 
-        if (bSuccess && (bForceDownload || !_AutoUpdate_FileMatches(tc(sLocal), elem)))
+        if (bSuccess && (bForceDownload || (!_AutoUpdate_FileMatches(tc(sLocal), elem) &&
+            !(bGameFiles && _ConvertedTrackMatches(sDestination, elem)))))
         {
             if (bForceDownload || !_AutoUpdate_FileMatches(tc(sTemporary), elem))
             {
@@ -3982,7 +4050,7 @@ _Download_Main(GUIDownload *pDownload)
     if (bSuccess)
     {
         bSuccess = _AutoUpdate_Update_DownloadFiles(pApp, &tSession, pManifest, tc(pDownload->sURL),
-            pDownload->sDestination, &fProgress, (real32_t)arrst_size(pManifest->files, InetUpdaterFile), FALSE);
+            pDownload->sDestination, &fProgress, (real32_t)arrst_size(pManifest->files, InetUpdaterFile), FALSE, FALSE);
     }
     if (bSuccess && bLocked)
     {
@@ -4258,19 +4326,20 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     if (bLauncherUpdate)
     {
         bSuccess = _AutoUpdate_Update_DownloadFiles(
-            pApp, pSession, pJsonLauncher, sLauncherManifestURL, "", &fProgressIndex, fProgressMax, bForceDownload);
+            pApp, pSession, pJsonLauncher, sLauncherManifestURL, "", &fProgressIndex, fProgressMax, FALSE, bForceDownload);
     }
     if (bSuccess && bModUpdate)
     {
         bSuccess = sGameFolder != NULL && (*sGameFolder == '\0' || UpdateFiles_ValidPath(sGameFolder)) &&
             _AutoUpdate_Update_DownloadFiles(
-                pApp, pSession, pJsonMod, sModManifestURL, sGameFolder, &fProgressIndex, fProgressMax, bForceDownload);
+                pApp, pSession, pJsonMod, sModManifestURL, sGameFolder, &fProgressIndex, fProgressMax, TRUE, bForceDownload) &&
+            _StageGameRevision(pSession, sGameFolder, pJsonMod);
     }
 
     for (pLocale = pSession->pLocales; bSuccess && pLocale != NULL; pLocale = pLocale->pNext)
     {
         bSuccess = _AutoUpdate_Update_DownloadFiles(pApp, pSession, pLocale->pManifest, tc(pLocale->sURL),
-            tc(pLocale->sDestination), &fProgressIndex, fProgressMax, FALSE) &&
+            tc(pLocale->sDestination), &fProgressIndex, fProgressMax, FALSE, FALSE) &&
             _StageMarker(pSession, tc(pLocale->sDestination), pLocale->sIndex);
     }
 
@@ -5227,8 +5296,25 @@ _Operation_End(GUIOperation *pOperation, const uint32_t dResult)
         {
             _UpdateCheck_Result(pApp, pApp->bUpdaterModSkipped ? UPDATE_CHECK_PARTIAL : 0);
         }
-        pApp->pWidgets->pTextView = NULL;
-        window_stop_modal(pOperation->pWindow, pApp->bExitRequested ? MODAL_CANCEL : MODAL_UPDATE_APP);
+        if (pApp->bExitRequested || pApp->bUpdaterAutoConfig)
+        {
+            pApp->pWidgets->pTextView = NULL;
+            window_stop_modal(pOperation->pWindow, pApp->bExitRequested ? MODAL_CANCEL : MODAL_UPDATE_APP);
+        }
+        else
+        {
+            String *sCommand = str_printf("AL_ShowUpdateSuccess(%s, %s, false)",
+                pApp->bUpdaterModSkipped ? "true" : "false",
+                pApp->bUpdaterLauncherUpdated ? "true" : "false");
+            pApp->bUpdaterCompleted = TRUE;
+            if (pApp->bUpdaterLauncherUpdated)
+            {
+                cell_enabled(pApp->pWidgets->pUpdateCell, FALSE);
+                cell_enabled(pApp->pWidgets->pUpdateCheckCell, FALSE);
+            }
+            AmberLauncher_ExecuteLua(pApp->pAppCore, tc(sCommand));
+            str_destroy(&sCommand);
+        }
     }
     bmutex_close(&pOperation->pMutex);
     heap_delete(&pOperation, GUIOperation);
@@ -7141,7 +7227,11 @@ _ProcessUIEvent(
 
         case UIEVENT_MODAL_UPDATER:
             {
-                if (pUserData != NULL && dNumArgs > 0 && SVAR_IS_BOOL(pUserData[0]) && SVAR_GET_BOOL(pUserData[0]))
+                pApp->bUpdaterLauncherUpdated = FALSE;
+                pApp->bUpdaterCompleted = FALSE;
+                pApp->bUpdaterAutoConfig = pUserData != NULL && dNumArgs > 0 &&
+                    SVAR_IS_BOOL(pUserData[0]) && SVAR_GET_BOOL(pUserData[0]);
+                if (pApp->bUpdaterAutoConfig)
                 {
                     gui_OnIdle(listener(pApp, _Callback_StartUpdate, AppGUI));
                 }
@@ -7155,6 +7245,10 @@ _ProcessUIEvent(
                 pApp->pWidgets->pUpdateCell       = NULL;
                 pApp->pWidgets->pUpdateCheckCell  = NULL;
                 pApp->pWidgets->pUpdateCancelCell = NULL;
+                if (pApp->bUpdaterCompleted && !pApp->bExitRequested)
+                {
+                    dModalRetVal = MODAL_UPDATE_APP;
+                }
                 switch (dModalRetVal)
                 {
                     case MODAL_UPDATE_APP:
