@@ -5933,7 +5933,20 @@ _Nappgui_Start(void)
     Panel *pPanel;
 
 #ifdef _WIN32
+    WCHAR sProbe[64];
+    HANDLE hProbe;
     _Win32_SetupConsole();
+    swprintf(sProbe, 64, L".al-write-%lu.tmp", GetCurrentProcessId());
+    hProbe = CreateFileW(sProbe, GENERIC_WRITE | DELETE, 0, NULL, CREATE_NEW,
+        FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, NULL);
+    if (hProbe == INVALID_HANDLE_VALUE)
+    {
+        MessageBoxW(NULL, L"Cannot write to the launcher folder. Install Amber Island in a new folder "
+            L"using Setup, or extract the portable ZIP to a folder you can modify.",
+            L"AmberLauncher", MB_OK | MB_ICONERROR);
+        exit(EXIT_FAILURE);
+    }
+    CloseHandle(hProbe);
 #endif
 
 #ifdef __linux__

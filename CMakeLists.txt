@@ -379,9 +379,9 @@ if(AL_AUTOVERSION)
 endif()
 
 # ------------------------------------------------------------------------------
-# NappGUI Manifest hack (MSVC)
+# Use the same asInvoker application manifest for MSVC and MinGW.
 # ------------------------------------------------------------------------------
-if(MSVC)
+if(WIN32)
     set(MANIFEST_FILE "${CMAKE_SOURCE_DIR}/src/AmberLauncherGUI/res/Amber.manifest")
     set(RES_FILE "${CMAKE_CURRENT_BINARY_DIR}/src/AmberLauncherGUI/res.rc")
 
@@ -454,6 +454,14 @@ set(CPACK_INSTALL_CMAKE_PROJECTS "${CMAKE_BINARY_DIR};${PROJECT_NAME};${CMAKE_IN
 
 # generators per-platform
 if(WIN32)
+    # The permissions helper is embedded only in the installer.
+    add_executable(AmberPermissions WIN32 cmake/installer/permissions.c)
+    target_link_libraries(AmberPermissions PRIVATE advapi32 shell32)
+    set_target_properties(AmberPermissions PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/installer/$<0:>")
+    set(CPACK_AL_PERMISSIONS "${CMAKE_BINARY_DIR}/installer/AmberPermissions.exe")
+    set(CPACK_AL_EXECUTABLE "${PROJECT_EXE_NAME}.exe")
+    set(CPACK_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake/installer;${CMAKE_MODULE_PATH}")
     set(CPACK_GENERATOR "ZIP;NSIS")
     set(CPACK_PACKAGE_INSTALL_DIRECTORY "${PROJECT_TITLE_FOLDER}")
 else()

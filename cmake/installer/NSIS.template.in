@@ -1,0 +1,90 @@
+; Keep extraction, shortcuts and uninstallation under the installing user's token.
+Unicode true
+RequestExecutionLevel user
+!include MUI2.nsh
+!include FileFunc.nsh
+!include LogicLib.nsh
+!define INST_DIR "@CPACK_TEMPORARY_DIRECTORY@"
+!define APP "@CPACK_AL_EXECUTABLE@"
+!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\AmberLauncher"
+Name "@CPACK_NSIS_PACKAGE_NAME@"
+OutFile "@CPACK_TOPLEVEL_DIRECTORY@/@CPACK_OUTPUT_FILE_NAME@"
+InstallDir "@CPACK_NSIS_INSTALL_ROOT@\@CPACK_PACKAGE_INSTALL_DIRECTORY@"
+InstallDirRegKey HKCU "${UNINSTALL_KEY}" "InstallLocation"
+SetCompressor @CPACK_NSIS_COMPRESSOR@
+!insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_LICENSE "@CPACK_RESOURCE_FILE_LICENSE@"
+!insertmacro MUI_PAGE_DIRECTORY
+!insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_RUN "$INSTDIR\${APP}"
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "Czech"
+!insertmacro MUI_LANGUAGE "French"
+!insertmacro MUI_LANGUAGE "German"
+!insertmacro MUI_LANGUAGE "Hungarian"
+!insertmacro MUI_LANGUAGE "Italian"
+!insertmacro MUI_LANGUAGE "Polish"
+!insertmacro MUI_LANGUAGE "Russian"
+!insertmacro MUI_LANGUAGE "Spanish"
+!insertmacro MUI_LANGUAGE "Ukrainian"
+
+Function .onInit
+  ; Only the permissions pass runs elevated. Never execute from $INSTDIR here.
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/Provision=" $1
+  ${IfNot} ${Errors}
+    InitPluginsDir
+    SetOutPath "$PLUGINSDIR"
+    File /oname=permissions.exe "@CPACK_AL_PERMISSIONS@"
+    StrCpy $2 ""
+    IfFileExists "$INSTDIR\*.*" +2
+      StrCpy $2 '"$INSTDIR"'
+    ExecWait '"$PLUGINSDIR\permissions.exe" $1 $2' $3
+    SetErrorLevel $3
+    Quit
+  ${EndIf}
+FunctionEnd
+
+Section "Amber Island"
+  ; Try the user's own token first for custom paths, including nested folders.
+  CreateDirectory "$INSTDIR"
+  System::Call 'kernel32::GetCurrentProcessId() i.r0'
+  ClearErrors
+  ExecShellWait "runas" "$EXEPATH" '/S /Provision=$0 /D=$INSTDIR'
+  IfErrors failed
+  ; Verify both grants under the actual user token before extracting anything.
+  System::Call 'advapi32::RegOpenKeyExW(p 0x80000002, w "Software\New World Computing\Might and Magic VII\1.0", i 0, i 0x203, *p .r1) i.r0'
+  StrCmp $0 0 0 failed
+  System::Call 'advapi32::RegCloseKey(p r1)'
+  System::Call 'kernel32::CreateFileW(w "$INSTDIR\.al-setup-$0.tmp", i 0x40010000, i 0, p 0, i 1, i 0x04000100, p 0) p.r1'
+  IntCmp $1 -1 failed
+  System::Call 'kernel32::CloseHandle(p r1)'
+  SetOutPath "$INSTDIR"
+  @CPACK_NSIS_FULL_INSTALL@
+  WriteUninstaller "$INSTDIR\Uninstall.exe"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "@CPACK_NSIS_DISPLAY_NAME@"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "@CPACK_PACKAGE_VERSION@"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "@CPACK_PACKAGE_VENDOR@"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+  CreateShortcut "$SMPROGRAMS\Amber Island.lnk" "$INSTDIR\${APP}"
+  Goto done
+failed:
+  MessageBox MB_ICONSTOP|MB_OK "Setup needs permission to save game settings and update the launcher. Approve the Windows prompt and choose a new or writable folder." /SD IDOK
+  SetErrorLevel 1
+  Abort
+done:
+SectionEnd
+
+Section "Uninstall"
+  @CPACK_NSIS_DELETE_FILES@
+  @CPACK_NSIS_DELETE_DIRECTORIES@
+  Delete "$SMPROGRAMS\Amber Island.lnk"
+  DeleteRegKey HKCU "${UNINSTALL_KEY}"
+  Delete "$INSTDIR\Uninstall.exe"
+  RMDir "$INSTDIR"
+SectionEnd
