@@ -4,19 +4,21 @@ local function _RevisionPath(destination)
     return FS.PathJoin(destination, "Data", "Launcher", "Updates", ".downloaded")
 end
 
-local function _InstalledRevision(destination, manifest, version)
+-- Only a build installed for this exact release script is current.
+-- Archives and legacy two-line markers start at build zero.
+local function _InstalledBuild(destination, manifest, version)
     local file = io.open(_RevisionPath(destination), "r")
-    if not file then return version end
-    local packed, hash = file:read("*l", "*l")
+    if not file then return 0 end
+    local packed, build, hash = file:read("*l", "*l", "*l")
     file:close()
-    packed = tonumber(packed)
     local major, minor, patch = AL_ParseVersion(version)
-    if packed and packed % 1 == 0 and packed <= 2147483647 and
-        packed > major * 2^24 + minor * 2^12 + patch and hash and
-        AL.SHA256HashFile(manifest) == hash:lower() then
-        return ("v%d.%d.%d"):format(math.floor(packed / 2^24), math.floor(packed / 2^12) % 4096, packed % 4096)
+    build = tonumber(build)
+    if tonumber(packed) == major * 2^24 + minor * 2^12 + patch and
+        build and build % 1 == 0 and build >= 0 and build <= 2147483647 and
+        hash and AL.SHA256HashFile(manifest) == hash:lower() then
+        return build
     end
-    return version
+    return 0
 end
 
 local function _DetectMod(destination)
@@ -26,10 +28,9 @@ local function _DetectMod(destination)
         local ok, info = pcall(dofile, manifest)
         if ok and type(info) == "table" and info.name == "Amber Island" and
             type(info.version) == "string" then
-            local version = _InstalledRevision(destination, manifest, info.version)
-            AL_print("[Game] Detected Amber Island "..version)
-            if version ~= info.version then return true, version end
-            return true, version, info.updated
+            local build = _InstalledBuild(destination, manifest, info.version)
+            AL_print("[Game] Detected Amber Island "..info.version.." (build "..build..")")
+            return true, info.version, info.updated, build
         end
     end
 

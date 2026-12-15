@@ -65,6 +65,8 @@ static const char *_sLua_LAUNCHER_VERSION =
     "LAUNCHER_VERSION";
 static const char *_sLua_MOD_VERSION =
     "GAME_MOD_VERSION";
+static const char *_sLua_MOD_BUILD =
+    "GAME_MOD_BUILD";
 
 const char* EUIEventTypeStrings[] = {
     "NULL",
@@ -242,6 +244,7 @@ typedef struct
     ArrPt(String)      *pPackages;
     int32_t             dLauncherVersion;
     int32_t             dModVersion;
+    int32_t             dModBuild;
     unsigned int        dGameID;
     unsigned int        dGeneration;
     bool_t              bOfferUpdate;
@@ -443,6 +446,7 @@ static void
 _AutoUpdate_CheckVersions(
     int32_t dLauncherVersion,
     int32_t dModVersion,
+    int32_t dModBuild,
     const InetUpdaterJSONData *pLauncher,
     const InetUpdaterJSONData *pMod,
     bool_t *bLauncherUpdate,
@@ -3570,6 +3574,7 @@ static void
 _AutoUpdate_CheckVersions(
     int32_t dLauncherVersion,
     int32_t dModVersion,
+    int32_t dModBuild,
     const InetUpdaterJSONData *pLauncher,
     const InetUpdaterJSONData *pMod,
     bool_t *bLauncherUpdate,
@@ -3579,7 +3584,8 @@ _AutoUpdate_CheckVersions(
 
     *bLauncherUpdate = dLauncherVersion < pLauncher->launcher->version ||
         (dLauncherVersion == pLauncher->launcher->version && dLauncherBuild < pLauncher->launcher->build);
-    *bModUpdate      = pMod != NULL && dModVersion < pMod->launcher->version;
+    *bModUpdate      = pMod != NULL && (dModVersion < pMod->launcher->version ||
+        (dModVersion == pMod->launcher->version && dModBuild < pMod->launcher->build));
 }
 
 static void
@@ -3727,7 +3733,8 @@ _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GU
             "[Updater] Warning: mod manifest unavailable. Checking launcher updates only.\n");
     }
 
-    _AutoUpdate_CheckVersions(dLauncherVersion, dModVersion, pJsonLauncher, pJsonMod, &bLauncherUpdate, &bModUpdate);
+    _AutoUpdate_CheckVersions(dLauncherVersion, dModVersion, pCheck->dModBuild,
+        pJsonLauncher, pJsonMod, &bLauncherUpdate, &bModUpdate);
     _Locale_Check(pApp, pSession, pCheck);
     bUpdateRequired = bLauncherUpdate || bModUpdate || pSession->pLocales != NULL;
 
@@ -3740,7 +3747,38 @@ _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GU
     {
         _AutoUpdate_LogModVersion(pApp, "Mod Net version:", pJsonMod->launcher->version);
     }
+    _al_printf(pApp, "[Updater] • %-18s%d\n", "Mod build:", pCheck->dModBuild);
+    if (pJsonMod != NULL)
+    {
+        _al_printf(pApp, "[Updater] • %-18s%d\n", "Mod Net build:", pJsonMod->launcher->build);
+    }
     _al_printf(pApp, "[Updater] Update required: %s\n", bUpdateRequired ? "true" : "false");
+    if (bUpdateRequired)
+    {
+        const LocaleUpdate *pLocale;
+        _al_printf(pApp, "[Updater] Update reasons:\n");
+        if (bLauncherUpdate)
+        {
+            if (dLauncherVersion < pJsonLauncher->launcher->version)
+                _al_printf(pApp, "[Updater] • Launcher version: %d -> %d\n", dLauncherVersion, pJsonLauncher->launcher->version);
+            else
+                _al_printf(pApp, "[Updater] • Launcher build: %d -> %d\n", dLauncherBuild, pJsonLauncher->launcher->build);
+        }
+        if (bModUpdate)
+        {
+            if (dModVersion < pJsonMod->launcher->version)
+            {
+                const uint32_t from = (uint32_t)dModVersion;
+                const uint32_t to = (uint32_t)pJsonMod->launcher->version;
+                _al_printf(pApp, "[Updater] • Mod version: v%u.%u.%u -> v%u.%u.%u\n",
+                    from >> 24, (from >> 12) & 0xFFFu, from & 0xFFFu, to >> 24, (to >> 12) & 0xFFFu, to & 0xFFFu);
+            }
+            else
+                _al_printf(pApp, "[Updater] • Mod build: %d -> %d\n", pCheck->dModBuild, pJsonMod->launcher->build);
+        }
+        for (pLocale = pSession->pLocales; pLocale != NULL; pLocale = pLocale->pNext)
+            _al_printf(pApp, "[Updater] • Localisation: %s\n", tc(pLocale->sDestination));
+    }
 
     dResult = (bUpdateRequired ? UPDATE_CHECK_AVAILABLE : 0) |
         (pJsonMod == NULL ? UPDATE_CHECK_PARTIAL : 0);
@@ -3849,8 +3887,7 @@ _ConvertedTrackMatches(const char *sRoot, const InetUpdaterFile *pFile)
     return matches;
 }
 
-/* The published update revision can advance independently of the version
- * embedded in Scripts/manifest.lua. Commit both in the same transaction. */
+/* Commit the build with the game files and bind it to the release script. */
 static bool_t
 _StageGameRevision(InetUpdaterSession *pSession, const char *sRoot, InetUpdaterJSONData *pManifest)
 {
@@ -3860,7 +3897,8 @@ _StageGameRevision(InetUpdaterSession *pSession, const char *sRoot, InetUpdaterJ
         {
             String *sDirectory = *sRoot ? str_cpath("%s/Data/Launcher/Updates", sRoot) :
                 str_cpath("Data/Launcher/Updates");
-            String *sStamp = str_printf("%d\n%s", pManifest->launcher->version, tc(file->sha256));
+            String *sStamp = str_printf("%d\n%d\n%s", pManifest->launcher->version,
+                pManifest->launcher->build, tc(file->sha256));
             success = _StageMarker(pSession, tc(sDirectory), sStamp);
             str_destroy(&sStamp);
             str_destroy(&sDirectory);
@@ -4296,7 +4334,7 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
             "[Updater] Warning: mod manifest unavailable. Updating launcher only; mod update skipped.\n");
     }
 
-    _AutoUpdate_CheckVersions(pCheck->dLauncherVersion, pCheck->dModVersion,
+    _AutoUpdate_CheckVersions(pCheck->dLauncherVersion, pCheck->dModVersion, pCheck->dModBuild,
         pJsonLauncher, pJsonMod, &bLauncherUpdate, &bModUpdate);
     if (!bLauncherUpdate && !bModUpdate && pSession->pLocales == NULL)
     {
@@ -4978,6 +5016,7 @@ _UpdateCheck_Init(AppGUI *pApp, GUIUpdateCheck *pCheck)
     const SVar tGamesFolder     = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "GAMES_FOLDER");
     const SVar tGameName        = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "GAME_MOD_ID_NAME");
     const SVar tLauncherVersion = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_LAUNCHER_VERSION);
+    const SVar tModBuild        = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_MOD_BUILD);
     const SVar tModVersion      = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_MOD_VERSION);
     const char *sRoot           = SVAR_IS_CONSTCHAR(tURL) ? SVAR_GET_CONSTCHAR(tURL) : "";
     const char *sGamesFolder    = SVAR_IS_CONSTCHAR(tGamesFolder) ? SVAR_GET_CONSTCHAR(tGamesFolder) : "Games";
@@ -5033,6 +5072,7 @@ _UpdateCheck_Init(AppGUI *pApp, GUIUpdateCheck *pCheck)
         str_printf("%s/%s/%s/%s_manifest.json", tc(sBase), sGamesFolder,
             SVAR_GET_CONSTCHAR(tGameName), SVAR_GET_CONSTCHAR(tGameName)) : str_c("");
     pCheck->dLauncherVersion = SVAR_IS_DOUBLE(tLauncherVersion) ? (int32_t)SVAR_GET_DOUBLE(tLauncherVersion) : 0;
+    pCheck->dModBuild        = SVAR_IS_DOUBLE(tModBuild) ? (int32_t)SVAR_GET_DOUBLE(tModBuild) : 0;
     pCheck->dModVersion      = SVAR_IS_DOUBLE(tModVersion) ? (int32_t)SVAR_GET_DOUBLE(tModVersion) : 0;
     pCheck->dGameID          = pApp->pAppCore->dActiveGameID;
     pCheck->dGeneration      = pApp->dUpdateCheckGeneration;
@@ -5081,7 +5121,9 @@ _UpdateCheck_End(GUIUpdateCheck *pCheck, const uint32_t dResult)
     {
         const SVar tVersion = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_MOD_VERSION);
         int32_t dVersion = SVAR_IS_DOUBLE(tVersion) ? (int32_t)SVAR_GET_DOUBLE(tVersion) : 0;
-        if (dVersion == pCheck->dModVersion)
+        const SVar tBuild = AmberLauncher_GetGlobalVariable(pApp->pAppCore, _sLua_MOD_BUILD);
+        int32_t dBuild = SVAR_IS_DOUBLE(tBuild) ? (int32_t)SVAR_GET_DOUBLE(tBuild) : 0;
+        if (dVersion == pCheck->dModVersion && dBuild == pCheck->dModBuild)
         {
             _UpdateCheck_Result(pApp, dResult);
             if (pCheck->bOfferUpdate && (dResult & UPDATE_CHECK_AVAILABLE) && !(dResult & UPDATE_CHECK_FAILED))
@@ -5805,7 +5847,7 @@ _Panel_GetRoot(AppGUI *pApp)
     label_text(pStatus, TXT_STATUS_READY);
     label_width(pStatus, 1.f);
     label_trim(pStatus, ekELLIPEND);
-    label_size_text(pStatusVersion, "amber-beta v000.000.000 (00.00.0000)");
+    label_size_text(pStatusVersion, "amber-beta v000.000.000 (0000) (00.00.0000)");
     label_align(pStatusVersion, ekRIGHT);
     label_trim(pStatusVersion, ekELLIPEND);
     layout_label(pLayoutStatus, pStatus, 0, 0);
