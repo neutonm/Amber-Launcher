@@ -224,13 +224,71 @@ local function _CachedPackage(root)
     if package.hash then return package end
 end
 
+-- Populate the same per-file cache as the downloader. Publish the index
+-- last so interrupted extraction cannot be mistaken for a complete package.
+local function _SeedCache(root, archive, archiveHash)
+    local stage = FS.PathJoin(root, ".al-download")
+    if not _Clear(stage) or not FS.DirectoryEnsure(stage) then return nil end
+    local names = AL.ArchiveManifest(archive, stage)
+    if not names or #names == 0 or not _Validate(root, names) then return nil end
+    local rows = {}
+    for i, path in ipairs(names) do
+        if path:sub(1, 1) == "." then return nil end
+        local source = FS.PathJoin(stage, tostring(i))
+        local dest = FS.PathJoin(root, FS.PathNormalize(path))
+        local hash = AL.SHA256HashFile(source)
+        if not hash or not FS.DirectoryEnsure(FS.PathGetDirectory(dest)) then return nil end
+        if lfs.attributes(dest) and not os.remove(dest) then return nil end
+        if not os.rename(source, dest) then return nil end
+        rows[i] = {path = path, line = hash.."\t"..path.."\n"}
+    end
+    table.sort(rows, function(a, b) return a.path < b.path end)
+    local index = FS.PathJoin(stage, "manifest")
+    local file = io.open(index, "wb")
+    if not file then return nil end
+    for _, row in ipairs(rows) do
+        if not file:write(row.line) then file:close(); return nil end
+    end
+    if not file:close() then return nil end
+    local digest = AL.SHA256HashFile(index)
+    if not digest then return nil end
+    local origin = io.open(FS.PathJoin(root, ".bundled"), "wb")
+    if not origin then return nil end
+    local written = origin:write(digest, "\n", archiveHash)
+    if not origin:close() or not written then return nil end
+    local marker = FS.PathJoin(root, ".downloaded")
+    if lfs.attributes(marker) and not os.remove(marker) then return nil end
+    if not os.rename(index, marker) then return nil end
+    lfs.rmdir(stage)
+    return _CachedPackage(root)
+end
+
 local function _Package(id, archive, allowDownload)
     local destination = "Data/Launcher/Localisation/"..id
     local root = FS.PathJoin(LAUNCHER_PATH, FS.PathNormalize(destination))
     local cached = _CachedPackage(root)
-    if cached then return cached end
+    -- A downloaded revision takes precedence over the bundled ZIP. While
+    -- the cache still matches its seed, retain support for editing local ZIPs.
+    local origin = io.open(FS.PathJoin(root, ".bundled"), "rb")
+    local seed, bundled
+    if origin then
+        seed, bundled = origin:read("*l", "*l")
+        origin:close()
+    end
+    if cached and cached.hash ~= seed then return cached end
     local hash = archive and AL.SHA256HashFile(archive)
-    if hash then return {archive = archive, hash = hash} end
+    if cached and (not hash or hash == bundled) then
+        cached.hash = bundled or cached.hash
+        return cached
+    end
+    if hash then
+        local package = _SeedCache(root, archive, hash)
+        if package then
+            package.hash = hash
+            return package
+        end
+        return {archive = archive, hash = hash}
+    end
     if allowDownload and AL_DownloadContent("Localisation/"..id.."/manifest.json", destination, true) then
         return _CachedPackage(root)
     end
