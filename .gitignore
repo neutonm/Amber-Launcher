@@ -202,6 +202,8 @@ Temporary Items
 /AmberLauncherGUI.exe
 /AmberLauncherGUI
 /AmberLauncher.ico
+/AmberLauncher_arm64
+/AmberLauncher_arm64.ico
 
 # cmake cache
 .cache/
