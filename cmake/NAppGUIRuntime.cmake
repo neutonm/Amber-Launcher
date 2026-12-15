@@ -10,3 +10,22 @@ if(NOT original MATCHES "DEFINED CMAKE_MSVC_RUNTIME_LIBRARY")
     endif()
     file(WRITE "${path}" "${patched}")
 endif()
+
+# NAppGUI configures nrc separately with only -G. On Windows ARM64 this
+# defaults to ARM64 even when only the x64 target tools are installed.
+# Keep host defaults for ARM64 cross builds, since nrc must run locally.
+set(path prj/NAppGenerateTools.cmake)
+file(READ "${path}" original)
+if(NOT original MATCHES "al_nrc_platform")
+    set(generator [=[${CMAKE_COMMAND} "-G" "${CMAKE_GENERATOR}"]=])
+    set(platform [=[set(al_nrc_platform)
+        if(CMAKE_GENERATOR MATCHES "^Visual Studio" AND CMAKE_VS_PLATFORM_NAME STREQUAL "x64")
+            set(al_nrc_platform -A x64)
+        endif()]=])
+    string(REPLACE "# CMake configure" "# CMake configure\n        ${platform}" patched "${original}")
+    string(REPLACE "${generator}" "${generator} \${al_nrc_platform}" patched "${patched}")
+    if(NOT patched MATCHES "set\\(al_nrc_platform" OR NOT patched MATCHES "al_nrc_platform}")
+        message(FATAL_ERROR "Could not configure NAppGUI's tools platform")
+    endif()
+    file(WRITE "${path}" "${patched}")
+endif()

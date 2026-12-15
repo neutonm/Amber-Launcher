@@ -20,7 +20,13 @@ set(PROJECT_TITLE 			"Might and Magic 7: Amber Island")
 # The update channel follows the compiled target, including cross builds.
 string(TOLOWER "${CMAKE_SYSTEM_NAME}" AL_OS)
 string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" AL_CPU)
-if(CMAKE_VS_PLATFORM_NAME)
+# Ninja can report the ARM64 host while cl.exe targets x64.
+if(WIN32 AND MSVC AND CMAKE_C_COMPILER_ARCHITECTURE_ID)
+    string(TOLOWER "${CMAKE_C_COMPILER_ARCHITECTURE_ID}" AL_CPU)
+    if(CMAKE_VS_PLATFORM_NAME AND NOT CMAKE_VS_PLATFORM_NAME STREQUAL CMAKE_C_COMPILER_ARCHITECTURE_ID)
+        message(FATAL_ERROR "Requested ${CMAKE_VS_PLATFORM_NAME}, but MSVC targets ${CMAKE_C_COMPILER_ARCHITECTURE_ID}")
+    endif()
+elseif(CMAKE_VS_PLATFORM_NAME)
     string(TOLOWER "${CMAKE_VS_PLATFORM_NAME}" AL_CPU)
 endif()
 set(PROJECT_EXE_NAME "AmberLauncher")
@@ -33,6 +39,7 @@ elseif(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
     message(FATAL_ERROR "Unsupported launcher target: ${AL_CPU}")
 endif()
 set(AL_PLATFORM "${AL_OS}-${AL_CPU}")
+message(STATUS "[AL] Target: ${AL_PLATFORM} -> ${PROJECT_EXE_NAME}${CMAKE_EXECUTABLE_SUFFIX}")
 
 # ------------------------------------------------------------------------------
 # Pre-options
