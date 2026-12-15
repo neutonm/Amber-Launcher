@@ -22,13 +22,26 @@ build_package() {
         options+=(-DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++)
     fi
 
-    cmake -S . -B "$work/$target" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    XDG_DATA_HOME="$work/$target/share" cmake -S . -B "$work/$target" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DAL_AUTOVERSION=OFF -DAL_USE_BUNDLED_LUA=ON -DAL_USE_BUNDLED_NAPPGUI=ON "${options[@]}"
     cmake --build "$work/$target" --parallel "$CMAKE_BUILD_PARALLEL_LEVEL"
     (
         cd "$work/$target"
         cpack -G ZIP -C Release -B packages -D "CPACK_PACKAGE_FILE_NAME=$name" \
             -D "CPACK_ARCHIVE_ZIP_FILE_NAME=$name"
+        local binary=AmberLauncher
+        case "$target" in
+            linux-arm64) binary=AmberLauncher_arm64 ;;
+            windows-x64) binary=AmberLauncher.exe ;;
+            windows-arm64) binary=AmberLauncher_arm64.exe ;;
+        esac
+        unzip -Z1 "packages/$name.zip" > packages/contents
+        if grep -Ei '^[^/]+/AmberLauncherGUI[^/]*\.exe$' packages/contents; then
+            echo "Unexpected internal target name in $name.zip" >&2
+            exit 1
+        fi
+        grep -Fxq "$name/$binary" packages/contents
+        grep -Fxq "$name/${binary%.exe}.ico" packages/contents
         mv "packages/$name.zip" "$work/output/"
         if [[ $target == windows-x64 ]]; then
             cpack -G NSIS -C Release -B packages -D "CPACK_PACKAGE_FILE_NAME=$name-setup"

@@ -64,12 +64,6 @@ function ModalShowUpdater(startUpdate)
             return
         end
 
-        if OS_NAME == "Windows" then
-            os.execute(LAUNCHER_NAME..".exe")
-        else
-            os.execute("./"..LAUNCHER_NAME)
-        end
-
         AL.UICall(UIEVENT.EXITAPP)
     end
 end

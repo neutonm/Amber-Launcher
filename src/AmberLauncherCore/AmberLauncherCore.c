@@ -707,6 +707,13 @@ AmberLauncher_Start(AppCore* pAppCore)
     lua_pushstring(pAppCore->pLuaState->pState, BUILD_NUMBER);
     lua_setglobal(pAppCore->pLuaState->pState, "_BUILD_NUMBER");
 
+    lua_pushliteral(pAppCore->pLuaState->pState, AL_PLATFORM);
+    lua_setglobal(pAppCore->pLuaState->pState, "LAUNCHER_PLATFORM");
+    lua_pushliteral(pAppCore->pLuaState->pState, AL_LAUNCHER_NAME);
+    lua_setglobal(pAppCore->pLuaState->pState, "LAUNCHER_NAME");
+    lua_pushliteral(pAppCore->pLuaState->pState, AL_EXECUTABLE);
+    lua_setglobal(pAppCore->pLuaState->pState, "LAUNCHER_EXECUTABLE");
+
     /* OS */
 #if defined(_WIN32) || defined(_WIN64)
     lua_pushstring(pAppCore->pLuaState->pState, "Windows");

@@ -20,6 +20,34 @@
 #define DONE            ".al-update-done"
 #define JOURNAL WORK    "/pending"
 
+void
+UpdateFiles_Restart(const char *sGame)
+{
+    /* -game is the launcher's startup option. Use the current selection
+     * even if the user switched games after starting the old process. */
+    if (strspn(sGame, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") != strlen(sGame))
+        sGame = "";
+#ifdef _WIN32
+    {
+        STARTUPINFOW tStartup = {0};
+        PROCESS_INFORMATION tProcess;
+        WCHAR sCommand[512];
+        tStartup.cb = sizeof(tStartup);
+        swprintf(sCommand, 512, L"\"%hs\"%hs%hs", AL_EXECUTABLE, *sGame ? " -game " : "", sGame);
+        if (CreateProcessW(L".\\" AL_EXECUTABLE, sCommand, NULL, NULL, FALSE, 0, NULL, NULL, &tStartup, &tProcess))
+        {
+            CloseHandle(tProcess.hThread);
+            CloseHandle(tProcess.hProcess);
+            return;
+        }
+        MessageBoxW(NULL, L"Could not restart the launcher. Please start it manually.", L"AmberLauncher", MB_ICONERROR);
+    }
+#else
+    execl("./" AL_EXECUTABLE, AL_EXECUTABLE, *sGame ? "-game" : NULL, sGame, (char *)NULL);
+    perror("[Updater] Cannot restart " AL_EXECUTABLE);
+#endif
+}
+
 /******************************************************************************
  * STATIC DECLARATIONS
  ******************************************************************************/
@@ -198,8 +226,11 @@ _Backup(const char *sPath, const char *sBackup, const char *sStaged)
         CopyFileW(pSource, pDestination, TRUE) && _FlushFile(sBackup);
 #else
     struct stat tStat;
-    return stat(sPath, &tStat) == 0 && chmod(sStaged, tStat.st_mode & 0777) == 0 &&
-        link(sPath, sBackup) == 0;
+    if (stat(sPath, &tStat) != 0)
+        return FALSE;
+    if (strcmp(sPath, AL_EXECUTABLE) == 0)
+        tStat.st_mode |= S_IXUSR;
+    return chmod(sStaged, tStat.st_mode & 0777) == 0 && link(sPath, sBackup) == 0;
 #endif
 }
 
@@ -209,9 +240,29 @@ _Replace(const char *sFrom, const char *sTo)
 #ifdef _WIN32
     WCHAR pSource[MAX_PATH];
     WCHAR pDestination[MAX_PATH];
-    return MultiByteToWideChar(CP_UTF8, 0, sFrom, -1, pSource, MAX_PATH) &&
-        MultiByteToWideChar(CP_UTF8, 0, sTo, -1, pDestination, MAX_PATH) &&
-        MoveFileExW(pSource, pDestination, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+    DWORD dFlags = MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH;
+    if (!MultiByteToWideChar(CP_UTF8, 0, sFrom, -1, pSource, MAX_PATH) ||
+        !MultiByteToWideChar(CP_UTF8, 0, sTo, -1, pDestination, MAX_PATH))
+        return FALSE;
+    if (MoveFileExW(pSource, pDestination, dFlags))
+        return TRUE;
+
+    /* A mapped Windows image can be renamed but cannot be overwritten.
+     * Keep the running image separate from the journal's rollback copy.
+     * DONE cleanup retries on the next launch once the image is released. */
+    if (str_equ_nocase(sTo, AL_EXECUTABLE) && GetFileAttributesW(pSource) != INVALID_FILE_ATTRIBUTES)
+    {
+        WCHAR sRunning[MAX_PATH];
+        swprintf(sRunning, MAX_PATH, L".al-update\\running-%lu.exe", GetCurrentProcessId());
+        if (MoveFileExW(pDestination, sRunning, MOVEFILE_WRITE_THROUGH))
+        {
+            if (MoveFileExW(pSource, pDestination, MOVEFILE_WRITE_THROUGH))
+                return TRUE;
+            if (!MoveFileExW(sRunning, pDestination, MOVEFILE_WRITE_THROUGH))
+                fprintf(stderr, "[Updater] Could not restore " AL_EXECUTABLE ".\n");
+        }
+    }
+    return FALSE;
 #else
     return rename(sFrom, sTo) == 0;
 #endif
@@ -257,7 +308,10 @@ static int
 _ComparePaths(const String *pLeft, const String *pRight)
 {
 #ifdef _WIN32
-    return _stricmp(tc(pLeft), tc(pRight));
+    /* Minimize the time the running image is held under its old name. */
+    int dLeft = str_equ_nocase(tc(pLeft), AL_EXECUTABLE);
+    int dRight = str_equ_nocase(tc(pRight), AL_EXECUTABLE);
+    return dLeft != dRight ? dLeft - dRight : _stricmp(tc(pLeft), tc(pRight));
 #else
     return strcmp(tc(pLeft), tc(pRight));
 #endif
@@ -284,6 +338,10 @@ UpdateFiles_Prepare(ArrPt(String) *pPaths, const char **sFailedPath)
         {
             bSuccess = _EnsureParent(tc(sBackup)) && _Backup(tc(sPath), tc(sBackup), tc(sStaged));
         }
+#ifndef _WIN32
+        if (bSuccess && !bExists && strcmp(tc(sPath), AL_EXECUTABLE) == 0)
+            bSuccess = chmod(tc(sStaged), 0755) == 0;
+#endif
         stm_printf(pPlan, "%c%s\n", bExists ? 'O' : 'N', tc(sPath));
         str_destroy(&sBackup);
         str_destroy(&sStaged);
@@ -378,6 +436,12 @@ UpdateFiles_Recover(void)
         sBackup = str_cpath(WORK "/old/%s", sPath);
 
         bSuccess = _Exists(tc(sStaged), &bExists);
+#ifdef _WIN32
+        /* A failed image swap can leave the staged file intact even though
+         * the original name has already moved. Restore the journal copy. */
+        if (bSuccess && bExists && *sEntry == 'O' && str_equ_nocase(sPath, AL_EXECUTABLE))
+            bSuccess = _Exists(sPath, &bExists);
+#endif
         if (bSuccess && !bExists)
         {
             if (*sEntry == 'O')

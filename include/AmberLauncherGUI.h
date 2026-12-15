@@ -345,6 +345,7 @@ typedef struct _InetUpdaterLauncherData
 typedef struct _InetUpdaterFile
 {
     String             *path;
+    String             *platform;
     String             *sha256;
     uint32_t            size;
 } InetUpdaterFile;

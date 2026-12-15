@@ -3234,6 +3234,7 @@ void
 AutoUpdate_Init(void)
 {
     dbind(InetUpdaterFile, String*, path);
+    dbind(InetUpdaterFile, String*, platform);
     dbind(InetUpdaterFile, String*, sha256);
     dbind(InetUpdaterFile, uint32_t, size);
 
@@ -3571,6 +3572,59 @@ _AutoUpdate_LoadManifest(AppGUI *pApp, InetUpdaterSession *pSession, const char 
 }
 
 static void
+_AutoUpdate_RemoveFile(InetUpdaterFile *pFile)
+{
+    dbind_remove(pFile, InetUpdaterFile);
+}
+
+/* Select once, before both the update check and the download pass. Never
+ * interpret an untagged launcher from a legacy manifest as a shared file. */
+static bool_t
+_AutoUpdate_SelectPlatform(InetUpdaterJSONData *pJson)
+{
+    uint32_t i = arrst_size(pJson->files, InetUpdaterFile);
+    bool_t bHasBinaries = FALSE, bSelected = FALSE;
+
+    while (i > 0)
+    {
+        InetUpdaterFile *pFile = arrst_get(pJson->files, --i, InetUpdaterFile);
+        const char *sPath = tc(pFile->path);
+        bool_t bBinary = str_equ_nocase(sPath, "AmberLauncher") ||
+            str_equ_nocase(sPath, "AmberLauncher.exe") ||
+            str_equ_nocase(sPath, "AmberLauncher_arm64") ||
+            str_equ_nocase(sPath, "AmberLauncher_arm64.exe");
+        bool_t bTagged = pFile->platform != NULL && str_len(pFile->platform) != 0;
+
+        if (bBinary)
+            bHasBinaries = TRUE;
+        if (bTagged && !str_equ(pFile->platform, AL_PLATFORM))
+        {
+            arrst_delete(pJson->files, i, _AutoUpdate_RemoveFile, InetUpdaterFile);
+        }
+        else if (bBinary)
+        {
+            if (!bTagged || bSelected || strcmp(sPath, AL_EXECUTABLE) != 0)
+                return FALSE;
+            bSelected = TRUE;
+        }
+    }
+    return !bHasBinaries || bSelected;
+}
+
+static InetUpdaterJSONData *
+_AutoUpdate_LoadLauncher(AppGUI *pApp, InetUpdaterSession *pSession, const char *sURL)
+{
+    InetUpdaterJSONData *pJson = _AutoUpdate_LoadManifest(pApp, pSession, sURL);
+    if (pJson != NULL && !_AutoUpdate_SelectPlatform(pJson))
+    {
+        _al_printf(pApp, "[Updater] Missing or invalid launcher for " AL_PLATFORM ".\n");
+        json_destroy(&pJson, InetUpdaterJSONData);
+        return NULL;
+    }
+    return pJson;
+}
+
+static void
 _AutoUpdate_CheckVersions(
     int32_t dLauncherVersion,
     int32_t dModVersion,
@@ -3715,7 +3769,7 @@ _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GU
     const int32_t dLauncherVersion = pCheck->dLauncherVersion;
     const int32_t dModVersion      = pCheck->dModVersion;
 
-    pJsonLauncher = _AutoUpdate_LoadManifest(pApp, pSession, tc(pCheck->sLauncherURL));
+    pJsonLauncher = _AutoUpdate_LoadLauncher(pApp, pSession, tc(pCheck->sLauncherURL));
     if (pJsonLauncher == NULL)
     {
         return UPDATE_CHECK_FAILED;
@@ -4315,7 +4369,7 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     pApp->bUpdaterModSkipped      = FALSE;
     pApp->bUpdaterLauncherUpdated = FALSE;
 
-    pJsonLauncher = _AutoUpdate_LoadManifest(pApp, pSession, sLauncherManifestURL);
+    pJsonLauncher = _AutoUpdate_LoadLauncher(pApp, pSession, sLauncherManifestURL);
     if (pJsonLauncher == NULL)
     {
         return FALSE;
@@ -6031,6 +6085,15 @@ _Nappgui_End(AppGUI **pApp)
     size_t i;
     size_t j;
 
+    char sGame[128] = "";
+    bool_t bRestart = (*pApp)->bUpdaterLauncherUpdated;
+    if (bRestart)
+    {
+        const SVar tGame = AmberLauncher_GetGlobalVariable((*pApp)->pAppCore, "GAME_MOD_ID_NAME");
+        if (SVAR_IS_CONSTCHAR(tGame))
+            str_copy_c(sGame, sizeof(sGame), SVAR_GET_CONSTCHAR(tGame));
+    }
+
     /* AppGUI > Tweaker */
     for(i = 0; i < APP_MAX_ELEMENTS; i++)
     {
@@ -6127,6 +6190,8 @@ _Nappgui_End(AppGUI **pApp)
     /* Finalize */
     AppCore_free(&(*pApp)->pAppCore);
     heap_delete(pApp, AppGUI);
+    if (bRestart)
+        UpdateFiles_Restart(sGame);
 }
 
 static uint32_t

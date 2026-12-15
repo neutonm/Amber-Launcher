@@ -5,6 +5,9 @@
 
 #define UPDATE_STAGE ".al-update/new"
 
+void
+UpdateFiles_Restart(const char *sGame);
+
 bool_t
 UpdateFiles_ValidPath(const char *sPath);
 

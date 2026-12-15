@@ -1,84 +1,65 @@
 #!/usr/bin/env bash
-
-# Generates or updates manifest.json for update tool
-# Usage:  ./generate_al_manifest.sh /path/to/manifest.json
-# Needs:  jq, sha256sum, GNU findutils, GNU coreutils (stat)
-
+# Run against the assembled update tree, using the same revision as build-release.sh.
+# Usage: ./tools/generate_al_manifest.sh /path/to/al_manifest.json [build-number]
 set -euo pipefail
 
-if [[ $# -ne 1 ]]; then
-  echo "Usage: $0 path/to/manifest.json" >&2
-  exit 1
+if (( $# < 1 || $# > 2 )); then
+    echo "Usage: $0 path/to/al_manifest.json [build-number]" >&2
+    exit 1
 fi
 
 manifest=$(realpath "$1")
 root_dir=$(dirname "$manifest")
+repo=$(cd "$(dirname "$0")/.." && pwd)
+# Match the two values compared by the client. An independent counter can
+# leave clients permanently behind (or ahead of) the published build.
+version=$(awk '$1=="LAUNCHER_VERSION" {print $NF}' "$root_dir/Scripts/Launcher/_const.lua")
+build=${2:-$(awk '$2=="BUILD_NUMBER" {gsub(/"/,"",$3); print $3}' "$repo/include/version.h")}
+[[ $version =~ ^[0-9]+$ && $build =~ ^[0-9]+$ ]] || {
+    echo "Missing or invalid launcher version/build" >&2
+    exit 1
+}
 
-# If manifest doesn’t exist → create a skeleton
-if [[ ! -f "$manifest" ]]; then
-  cat >"$manifest" <<EOF
+declare -A platforms=(
+    [AmberLauncher]=linux-x64
+    [AmberLauncher_arm64]=linux-arm64
+    [AmberLauncher.exe]=windows-x64
+    [AmberLauncher_arm64.exe]=windows-arm64
+    [AmberLauncher.ico]=linux-x64
+    [AmberLauncher_arm64.ico]=linux-arm64
+)
+
+tmp=$(mktemp "$manifest.XXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+cd "$root_dir"
 {
-  "schema": "com.example.launcher/manifest-v2",
-  "generated": null,
-  "launcher": { "version": 0 },
-  "files": []
-}
-EOF
-  echo "Created new manifest: $manifest"
-fi
-
-# Whitelisted relative paths under $root_dir
-targets=("Data/Launcher" "Scripts/Launcher" "AmberLauncher" "AmberLauncher.exe")
-
-# Current/next launcher version
-current_version=$(jq '.launcher.version' "$manifest")
-next_version=$(( current_version + 1 ))
-
-tmp_files=$(mktemp)
-printf '[]' > "$tmp_files"
-
-scan() {
-  local abs="$1"
-  if [[ -d "$abs" ]]; then
-    find "$abs" -type f -print0
-  elif [[ -f "$abs" ]]; then
-    printf '%s\0' "$abs"
-  fi
-}
-
-for t in "${targets[@]}"; do
-  scan "$root_dir/$t"
-done | while IFS= read -r -d '' f; do
-  [[ $(realpath "$f") == "$manifest" ]] && continue
-
-  rel="${f#$root_dir/}"
-  # Localisation is distributed independently. Bundled ZIPs are offline fallbacks.
-  case "$rel" in
-    Data/Launcher/Localisation/*|Data/Launcher/Archives/mm7_core-*.zip) continue ;;
-    Data/Launcher/Archives/mm7_shared-*.zip|Data/Launcher/Archives/amber_mod-*.zip) continue ;;
-  esac
-  sha256=$(sha256sum "$f" | awk '{print $1}')
-  size=$(stat -c%s "$f")
-
-  jq --arg path "$rel" --arg sha "$sha256" --argjson size "$size" \
-     '. + [{path:$path, sha256:$sha, size:$size}]' \
-     "$tmp_files" > "${tmp_files}.new"
-  mv "${tmp_files}.new" "$tmp_files"
-done
-
-jq \
-  --arg schema "com.example.launcher/manifest-v2" \
-  --arg generated "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" \
-  --argjson version "$next_version" \
-  --slurpfile files "$tmp_files" \
-  '.schema          = $schema
-   | .generated        = $generated
-   | .launcher.version = $version
-   | .files           = $files[0]' \
-  "$manifest" > "${manifest}.tmp"
-
-mv "${manifest}.tmp" "$manifest"
-rm "$tmp_files"
-
-echo "$(basename "$manifest") updated → version ${next_version}"
-echo "Scanned (relative to manifest dir): ${targets[*]}"
+    find Data/Launcher Scripts/Launcher -type f -print0
+    for name in "${!platforms[@]}"; do
+        if [[ -f $name ]]; then printf '%s\0' "$name"; fi
+    done
+} | LC_ALL=C sort -z | while IFS= read -r -d '' rel; do
+    # Localisation is distributed independently. Bundled ZIPs are offline fallbacks.
+    case "$rel" in
+        Data/Launcher/Localisation/*|Data/Launcher/Archives/mm7_core-*.zip) continue ;;
+        Data/Launcher/Archives/mm7_shared-*.zip|Data/Launcher/Archives/amber_mod-*.zip) continue ;;
+    esac
+    # Catch stale pre-suffix ARM builds before publishing them as x64.
+    platform=${platforms[$rel]-}
+    if [[ -n $platform && $rel != *.ico ]]; then
+        case "$platform:$(LC_ALL=C file -b "$rel")" in
+            linux-x64:ELF*64-bit*x86-64*|linux-arm64:ELF*64-bit*aarch64*) ;;
+            windows-x64:PE32+*x86-64*|windows-arm64:PE32+*Aarch64*|windows-arm64:PE32+*ARM64*) ;;
+            *) echo "Wrong executable format for $rel ($platform)" >&2; exit 1 ;;
+        esac
+    fi
+    sha256=$(sha256sum "$rel")
+    jq -nc --arg path "$rel" --arg sha "${sha256%% *}" --argjson size "$(stat -c%s "$rel")" \
+        --arg platform "$platform" \
+        '{path:$path, sha256:$sha, size:$size} + (if $platform == "" then {} else {platform:$platform} end)'
+done | jq -s --arg generated "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" \
+    --argjson version "$version" --argjson build "$build" \
+    '{schema:"com.example.launcher/manifest-v3", generated:$generated,
+      launcher:{version:$version, build:$build}, files:.}' > "$tmp"
+chmod 644 "$tmp"
+mv "$tmp" "$manifest"
+echo "$manifest updated to version $version, build $build"

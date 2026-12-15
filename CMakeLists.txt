@@ -17,7 +17,22 @@ project(AmberLauncher
 set(PROJECT_TITLE_SAFE 		"AmberIsland")
 set(PROJECT_TITLE_FOLDER 	"Amber Island")
 set(PROJECT_TITLE 			"Might and Magic 7: Amber Island")
-set(PROJECT_EXE_NAME		"AmberLauncher")
+# The update channel follows the compiled target, including cross builds.
+string(TOLOWER "${CMAKE_SYSTEM_NAME}" AL_OS)
+string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" AL_CPU)
+if(CMAKE_VS_PLATFORM_NAME)
+    string(TOLOWER "${CMAKE_VS_PLATFORM_NAME}" AL_CPU)
+endif()
+set(PROJECT_EXE_NAME "AmberLauncher")
+if(AL_CPU MATCHES "^(aarch64|arm64)$")
+    set(AL_CPU arm64)
+    string(APPEND PROJECT_EXE_NAME "_arm64")
+elseif(AL_CPU MATCHES "^(amd64|x86_64|x64)$")
+    set(AL_CPU x64)
+elseif(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    message(FATAL_ERROR "Unsupported launcher target: ${AL_CPU}")
+endif()
+set(AL_PLATFORM "${AL_OS}-${AL_CPU}")
 
 # ------------------------------------------------------------------------------
 # Pre-options
@@ -26,7 +41,7 @@ set(PROJECT_EXE_NAME		"AmberLauncher")
 # Default ASan configuration based on architecture
 set(AL_ASAN_DEFAULT ON)
 
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+if(AL_CPU STREQUAL "arm64")
     set(AL_ASAN_DEFAULT OFF)
 endif()
 
@@ -142,6 +157,10 @@ file(GLOB_RECURSE SRC_FILES "${CMAKE_SOURCE_DIR}/src/AmberLauncherCore/*.c")
 # Executable Target
 # ------------------------------------------------------------------------------
 add_library(AmberLauncher ${SRC_FILES})
+target_compile_definitions(AmberLauncher PUBLIC
+    AL_PLATFORM="${AL_PLATFORM}"
+    AL_LAUNCHER_NAME="${PROJECT_EXE_NAME}"
+    AL_EXECUTABLE="${PROJECT_EXE_NAME}${CMAKE_EXECUTABLE_SUFFIX}")
 nap_project_desktop_app(AmberLauncherGUI src/AmberLauncherGUI)
 nap_target_c_standard(AmberLauncherGUI 90)
 #nap_target_cxx_standard(AmberLauncherGUI 11)
@@ -177,7 +196,7 @@ endif()
 # Compiler Properties
 # ------------------------------------------------------------------------------
 set_target_properties(AmberLauncherGUI PROPERTIES
-    OUTPUT_NAME "AmberLauncher"
+    OUTPUT_NAME "${PROJECT_EXE_NAME}"
 )
 
 if(MSVC)
@@ -418,8 +437,8 @@ add_custom_command(TARGET AmberLauncher
 # ------------------------------------------------------------------------------
 # Packaging with CPack
 # ------------------------------------------------------------------------------
-set(CPACK_ARCHIVE_ZIP_FILE_NAME      	"${PROJECT_TITLE_SAFE}_${PROJECT_VERSION}_win64")
-set(CPACK_ARCHIVE_TGZ_FILE_NAME      	"${PROJECT_TITLE_SAFE}_${PROJECT_VERSION}_linux")
+set(CPACK_ARCHIVE_ZIP_FILE_NAME      	"${PROJECT_TITLE_SAFE}_${PROJECT_VERSION}_${AL_PLATFORM}")
+set(CPACK_ARCHIVE_TGZ_FILE_NAME      	"${PROJECT_TITLE_SAFE}_${PROJECT_VERSION}_${AL_PLATFORM}")
 set(CPACK_NSIS_PACKAGE_NAME          	"${PROJECT_TITLE}")
 set(CPACK_NSIS_EXECUTABLES_DIRECTORY 	".")
 set(CPACK_NSIS_EXECUTABLES			 	"${PROJECT_EXE_NAME}.exe")
