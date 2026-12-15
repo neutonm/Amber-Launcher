@@ -125,6 +125,7 @@ typedef enum
 {
     GUIOP_CONFIGURE,
     GUIOP_MODS,
+    GUIOP_SETTINGS,
     GUIOP_UPDATE,
     GUIOP_CHECK_UPDATES
 } EGUIOperation;
@@ -5354,6 +5355,9 @@ _Operation_Main(GUIOperation *pOperation)
         case GUIOP_CONFIGURE:
             AmberLauncher_ConfigureStart(pApp->pAppCore);
             return 1;
+        case GUIOP_SETTINGS:
+            AmberLauncher_ProcessUISideButton(pApp->pAppCore, CSIDEBUTTON_SETTINGS);
+            return 1;
         case GUIOP_MODS:
             AmberLauncher_ProcessUISideButton(pApp->pAppCore, CSIDEBUTTON_MODS);
             return 1;
@@ -6281,9 +6285,9 @@ _Callback_OnButtonMainWindow(AppGUI* pApp, Event* e)
         return;
     }
 
-    if (dTag == CSIDEBUTTON_MODS)
+    if (dTag == CSIDEBUTTON_MODS || dTag == CSIDEBUTTON_SETTINGS)
     {
-        _Operation_Start(pApp, GUIOP_MODS);
+        _Operation_Start(pApp, dTag == CSIDEBUTTON_MODS ? GUIOP_MODS : GUIOP_SETTINGS);
         return;
     }
     bVarRet = (bool_t)AmberLauncher_ProcessUISideButton(pApp->pAppCore, dTag);
@@ -7162,6 +7166,12 @@ _ProcessUIEvent(
                 if (pOptions != NULL && _Options_Show(pOptions, TXT_TITLE_OPTIONS))
                 {
                     SVAR_BOOL(tRetVal.tKeys[0].tVar, CTRUE);
+                    if (pApp->pOperation != NULL && pApp->pOperation->eType == GUIOP_SETTINGS &&
+                        pApp->pWidgets->pStatus != NULL && pApp->pOperation->sPreviousStatus == NULL)
+                    {
+                        pApp->pOperation->sPreviousStatus = str_c(label_get_text(pApp->pWidgets->pStatus));
+                        _StatusSet(pApp, TXT_STATUS_APPLYING_SETTINGS);
+                    }
                     SVARKEYB_LUATABLE(tRetVal, "values", _Options_Values(pOptions));
                     tRetVal.tKeys[tRetVal.dCount - 1].tVar.dFlags |= SVAR_FLAG_OWNED;
                 }

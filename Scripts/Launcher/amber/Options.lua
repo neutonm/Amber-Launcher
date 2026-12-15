@@ -8,6 +8,8 @@ local options = {
     "strafe",
     "ui",
     "mouselook",
+    "mouselookstart",
+    "mouselookcaps",
     "tviewdist",
     "treehints",
     "quicksave",

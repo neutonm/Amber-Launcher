@@ -74,6 +74,11 @@ local function _EnabledByDefault(value)
     return tonumber(value) == 0 and 0 or 1
 end
 
+-- Alternative mode starts with mouse look off.
+local function _MouseLookStartup(value)
+    return tonumber(value) == 1 and 0 or 1
+end
+
 GAME_OPTIONS = {
     windowmode         = {
         id       = "windowmode",
@@ -113,6 +118,10 @@ GAME_OPTIONS = {
         function(value) return value == 0 and "UI" or "0" end),
     mouselook          = _GameINI("mouselook", "Gameplay", "Mouse Look Mode:",
         UIWIDGET.CHECKBOX, "MouseLook", "1", nil, _EnabledByDefault),
+    mouselookstart     = _GameINI("mouselookstart", "Gameplay", "Mouse Look on Startup:",
+        UIWIDGET.CHECKBOX, "MouseLookUseAltMode", "0", nil, _MouseLookStartup, _MouseLookStartup),
+    mouselookcaps      = _GameINI("mouselookcaps", "Gameplay", "Toggle Mouse Look with Caps Lock:",
+        UIWIDGET.CHECKBOX, "CapsLockToggleMouseLook", "1", nil, _EnabledByDefault),
     quicksave          = _GameINI("quicksave", "Controls", "Quick Save:",
         UIWIDGET.KEY, "QuickSavesKey", "116", nil, tonumber),
     quickload          = _GameINI("quickload", "Controls", "Quick Load:",
