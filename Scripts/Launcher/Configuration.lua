@@ -44,7 +44,7 @@ end
 function AL_InitLauncherConfig()
 
     if not _FillConfig(INI_PATH_LAUNCHER, {
-        {"Settings", "CloseOnLaunch",            "1"},
+        {"Settings", "CloseOnLaunch",            "0"},
         {"Settings", "CheckForUpdatesOnStartup", "1"},
         {"Settings", "ShowStatusBar",            "1"},
         {"Settings", "UILanguage",               "en_US"},

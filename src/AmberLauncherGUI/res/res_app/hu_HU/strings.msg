@@ -101,3 +101,4 @@ TXT_DOWNLOAD_COMPLETE              Letöltés befejezve.
 TXT_DOWNLOAD_FAILED                A letöltés sikertelen. Az ellenőrzött fájlok megmaradtak. Újrapróbálkozáshoz nyisd meg újra ezt az ablakot.
 TXT_DOWNLOAD_CANCELLED             Letöltés megszakítva. A befejezett fájlok megmaradtak.
 TXT_DOWNLOAD_CANCELLING            Várakozás az aktuális kérés befejezésére…
+TXT_TITLE_MOD_DOWNLOAD             Mod letöltése

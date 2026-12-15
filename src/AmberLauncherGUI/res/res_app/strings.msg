@@ -101,3 +101,4 @@ TXT_DOWNLOAD_COMPLETE   Download complete.
 TXT_DOWNLOAD_FAILED     Download failed. Verified files have been kept. Reopen this window to retry.
 TXT_DOWNLOAD_CANCELLED  Download cancelled. Completed files have been kept.
 TXT_DOWNLOAD_CANCELLING Waiting for the current request to finish…
+TXT_TITLE_MOD_DOWNLOAD             Mod Download

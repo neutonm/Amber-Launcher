@@ -101,3 +101,4 @@ TXT_DOWNLOAD_COMPLETE              Download abgeschlossen.
 TXT_DOWNLOAD_FAILED                Download fehlgeschlagen. Geprüfte Dateien wurden behalten. Öffne dieses Fenster erneut, um es noch einmal zu versuchen.
 TXT_DOWNLOAD_CANCELLED             Download abgebrochen. Vollständig heruntergeladene Dateien wurden behalten.
 TXT_DOWNLOAD_CANCELLING            Die aktuelle Anfrage wird noch abgeschlossen…
+TXT_TITLE_MOD_DOWNLOAD             Mod-Download

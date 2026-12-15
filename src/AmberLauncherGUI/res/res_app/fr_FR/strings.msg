@@ -101,3 +101,4 @@ TXT_DOWNLOAD_COMPLETE              Téléchargement terminé.
 TXT_DOWNLOAD_FAILED                Échec du téléchargement. Les fichiers vérifiés ont été conservés. Rouvrez cette fenêtre pour réessayer.
 TXT_DOWNLOAD_CANCELLED             Téléchargement annulé. Les fichiers terminés ont été conservés.
 TXT_DOWNLOAD_CANCELLING            En attente de la fin de la requête en cours…
+TXT_TITLE_MOD_DOWNLOAD             Téléchargement du mod

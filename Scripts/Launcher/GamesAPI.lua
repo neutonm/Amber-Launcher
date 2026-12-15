@@ -133,7 +133,7 @@ local function _GroupNames(directory, mode)
     return groups
 end
 
-local function _FindVariants(names, expected)
+local function _FindVariants(names, expected, destination, mode)
 
     local found    = false
     local variants = {}
@@ -144,6 +144,11 @@ local function _FindVariants(names, expected)
             table.insert(variants, name)
         end
     end
+    -- On case-insensitive volumes DATA already resolves as Data. A rename
+    -- can fail, and treating aliases as separate files risks deleting data.
+    if not found and #variants == 1 and lfs.attributes(destination, "mode") == mode then
+        return true, {}
+    end
     return found, variants
 end
 
@@ -152,7 +157,7 @@ local function _NormalizeFolders(directory, names)
     local groups = _GroupNames(directory, "directory")
     for _, name in ipairs(names) do
         local destination     = FS.PathJoin(directory, name)
-        local found, variants = _FindVariants(groups[name:lower()], name)
+        local found, variants = _FindVariants(groups[name:lower()], name, destination, "directory")
 
         if not found then
             if #variants > 0 then
@@ -214,7 +219,7 @@ local function _NormalizeFiles(directory, names)
     local groups = _GroupNames(directory, "file")
     for _, name in ipairs(names) do
         local destination     = FS.PathJoin(directory, name)
-        local found, variants = _FindVariants(groups[name:lower()], name)
+        local found, variants = _FindVariants(groups[name:lower()], name, destination, "file")
 
         if not found and #variants == 0 then
             AL_print("[Game] File is missing: "..destination)

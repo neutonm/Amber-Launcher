@@ -101,3 +101,4 @@ TXT_DOWNLOAD_COMPLETE              Pobieranie zakończone.
 TXT_DOWNLOAD_FAILED                Pobieranie nie powiodło się. Zweryfikowane pliki zostały zachowane. Otwórz to okno ponownie, aby spróbować jeszcze raz.
 TXT_DOWNLOAD_CANCELLED             Pobieranie anulowane. Ukończone pliki zostały zachowane.
 TXT_DOWNLOAD_CANCELLING            Oczekiwanie na zakończenie bieżącego żądania…
+TXT_TITLE_MOD_DOWNLOAD             Pobieranie moda

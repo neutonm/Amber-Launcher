@@ -101,3 +101,4 @@ TXT_DOWNLOAD_COMPLETE              Stahování dokončeno.
 TXT_DOWNLOAD_FAILED                Stahování selhalo. Ověřené soubory byly zachovány. Pro další pokus znovu otevřete toto okno.
 TXT_DOWNLOAD_CANCELLED             Stahování zrušeno. Dokončené soubory byly zachovány.
 TXT_DOWNLOAD_CANCELLING            Čekání na dokončení aktuálního požadavku…
+TXT_TITLE_MOD_DOWNLOAD             Stahování modu

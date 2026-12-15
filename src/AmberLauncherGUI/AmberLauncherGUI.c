@@ -2561,13 +2561,18 @@ _Callback_ModDownload(AppGUI *pApp, Event *e)
     unsigned int dIndex = button_get_tag(event_sender(e, Button));
     GUIModElement *pMod = &pApp->pElementSets->pModElementArray[dIndex];
     const String *sRoot = pMod->sRoot;
+    String *sTitle;
+    bool_t bSuccess;
 
     if (pMod->bDownloaded)
     {
         return;
     }
     _Mods_Update(pApp);
-    if (_Download_Show(pApp, tc(pMod->sDownload), tc(sRoot), tc(pMod->sVersion), TRUE, tc(pMod->sName)))
+    sTitle = str_printf("%s - %s (%s)", gui_text(TXT_TITLE_MOD_DOWNLOAD), tc(pMod->sName), tc(pMod->sVersion));
+    bSuccess = _Download_Show(pApp, tc(pMod->sDownload), tc(sRoot), tc(pMod->sVersion), TRUE, tc(sTitle));
+    str_destroy(&sTitle);
+    if (bSuccess)
     {
         String *sReadme = str_cpath("%s/Locales/%s/readme.txt", tc(sRoot),
             pApp->sUILanguage ? tc(pApp->sUILanguage) : "en_US");
@@ -4201,6 +4206,22 @@ _Download_Update(GUIDownload *pDownload)
     }
 }
 
+/* Stop the modal from its message loop after NAppGUI retires the task.
+ * The user may already have dismissed the stack-owned download by then. */
+static void
+_Callback_DownloadClose(AppGUI *pApp, Event *e)
+{
+    GUIDownload *pDownload = pApp->pDownload;
+    unref(e);
+    if (pDownload != NULL && pDownload->bDone &&
+        pDownload->tOperation.pWindow == pApp->pWindows->pWindowModal &&
+        (_Operation_Cancelled(&pDownload->tOperation) ||
+         (pDownload->bSuccess && pDownload->bCloseOnSuccess) || pApp->bExitRequested))
+    {
+        window_stop_modal(pDownload->tOperation.pWindow, pDownload->bSuccess ? MODAL_ACCEPT : MODAL_CANCEL);
+    }
+}
+
 static void
 _Download_End(GUIDownload *pDownload, const uint32_t dResult)
 {
@@ -4215,14 +4236,14 @@ _Download_End(GUIDownload *pDownload, const uint32_t dResult)
         _al_printf(pOutput->pApp, "[Mods] Download %s: %s\n", pDownload->sManifest,
             bCancelled ? "cancelled" : pDownload->bSuccess ? "succeeded" : "failed");
     }
-    textview_printf(pOutput->pTextView, "%s\n", bCancelled ? TXT_DOWNLOAD_CANCELLED :
-        pDownload->bSuccess ? TXT_DOWNLOAD_COMPLETE : TXT_DOWNLOAD_FAILED);
+    textview_printf(pOutput->pTextView, "%s\n", gui_text(bCancelled ? TXT_DOWNLOAD_CANCELLED :
+        pDownload->bSuccess ? TXT_DOWNLOAD_COMPLETE : TXT_DOWNLOAD_FAILED));
     textview_scroll_caret(pOutput->pTextView);
     cell_enabled(pDownload->pNext, pDownload->bSuccess);
     cell_enabled(pDownload->pCancel, TRUE);
     if (bCancelled || (pDownload->bSuccess && pDownload->bCloseOnSuccess) || pOutput->pApp->bExitRequested)
     {
-        window_stop_modal(pOutput->pWindow, pDownload->bSuccess ? MODAL_ACCEPT : MODAL_CANCEL);
+        gui_OnIdle(listener(pOutput->pApp, _Callback_DownloadClose, AppGUI));
     }
 }
 
@@ -4246,7 +4267,7 @@ _Download_Cancel(GUIDownload *pDownload)
     pDownload->tOperation.bCancelled = TRUE;
     bmutex_unlock(pDownload->tOperation.pMutex);
     cell_enabled(pDownload->pCancel, FALSE);
-    textview_printf(pDownload->tOperation.pTextView, "%s\n", TXT_DOWNLOAD_CANCELLING);
+    textview_printf(pDownload->tOperation.pTextView, "%s\n", gui_text(TXT_DOWNLOAD_CANCELLING));
 }
 
 static void
@@ -5370,6 +5391,21 @@ _Operation_Controls(AppGUI *pApp, bool_t bEnabled)
 }
 
 static void
+_Callback_UpdateSuccess(AppGUI *pApp, Event *e)
+{
+    unref(e);
+    if (!pApp->bExitRequested && pApp->bUpdaterCompleted &&
+        pApp->eCurrentUIEvent == UIEVENT_MODAL_UPDATER && pApp->pOperation == NULL)
+    {
+        String *sCommand = str_printf("AL_ShowUpdateSuccess(%s, %s, false)",
+            pApp->bUpdaterModSkipped ? "true" : "false",
+            pApp->bUpdaterLauncherUpdated ? "true" : "false");
+        AmberLauncher_ExecuteLua(pApp->pAppCore, tc(sCommand));
+        str_destroy(&sCommand);
+    }
+}
+
+static void
 _Operation_End(GUIOperation *pOperation, const uint32_t dResult)
 {
     AppGUI *pApp = pOperation->pApp;
@@ -5399,17 +5435,15 @@ _Operation_End(GUIOperation *pOperation, const uint32_t dResult)
         }
         else
         {
-            String *sCommand = str_printf("AL_ShowUpdateSuccess(%s, %s, false)",
-                pApp->bUpdaterModSkipped ? "true" : "false",
-                pApp->bUpdaterLauncherUpdated ? "true" : "false");
             pApp->bUpdaterCompleted = TRUE;
             if (pApp->bUpdaterLauncherUpdated)
             {
                 cell_enabled(pApp->pWidgets->pUpdateCell, FALSE);
                 cell_enabled(pApp->pWidgets->pUpdateCheckCell, FALSE);
             }
-            AmberLauncher_ExecuteLua(pApp->pAppCore, tc(sCommand));
-            str_destroy(&sCommand);
+            /* NAppGUI removes the finished task after this callback returns.
+             * Opening a modal here can re-enter the same task on Windows. */
+            gui_OnIdle(listener(pApp, _Callback_UpdateSuccess, AppGUI));
         }
     }
     bmutex_close(&pOperation->pMutex);
