@@ -298,9 +298,9 @@ function AL_DetectMod(destination, bSetModVersion)
         GAME_MOD_BUILD         = build or 0
         GAME_MOD_VERSION_STR   = version
         GAME_MOD_VERSION_LABEL = "v"..version:gsub("^v", "").." ("..GAME_MOD_BUILD..")"
-        local year, month, day = tostring(updated):match("^(%d%d%d%d)[.%-](%d%d)[.%-](%d%d)$")
+        local day, month, year = tostring(updated):match("^(%d%d)[.%-](%d%d)[.%-](%d%d%d%d)$")
         if year then
-            GAME_MOD_VERSION_LABEL = GAME_MOD_VERSION_LABEL.." ("..month.."."..day.."."..year..")"
+            GAME_MOD_VERSION_LABEL = GAME_MOD_VERSION_LABEL.." ("..day.."."..month.."."..year..")"
         end
     end
     return true, major, minor, patch
