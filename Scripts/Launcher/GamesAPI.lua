@@ -1,6 +1,37 @@
 -- FILE:        GamesAPI.lua
 -- DESCRIPTION: Shared game detection, copying and file normalization.
 
+local function _RevisionPath(destination)
+    return FS.PathJoin(destination, "Data", "Launcher", "Updates", ".downloaded")
+end
+
+-- Only a build installed for this exact release script is current.
+-- Archives and legacy two-line markers start at build zero.
+function AL_InstalledGameBuild(destination, manifest, version)
+    local file = io.open(_RevisionPath(destination), "r")
+    if not file then return 0 end
+    local packed, build, hash = file:read("*l", "*l", "*l")
+    file:close()
+    local major, minor, patch = AL_ParseVersion(version)
+    build = tonumber(build)
+    if tonumber(packed) == major * 2^24 + minor * 2^12 + patch and
+        build and build % 1 == 0 and build >= 0 and build <= 2147483647 and
+        hash and AL.SHA256HashFile(manifest) == hash:lower() then
+        return build
+    end
+    return 0
+end
+
+function AL_ClearGameRevision(destination)
+    -- The bundled archive can contain the same manifest as a later update.
+    local revision = _RevisionPath(destination)
+    if lfs.attributes(revision) and not os.remove(revision) then
+        AL_print("[Game] Failed to clear update revision: "..revision)
+        return false
+    end
+    return true
+end
+
 local function _NormalizePaths(files)
 
     local result = {}
