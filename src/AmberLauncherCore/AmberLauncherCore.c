@@ -654,6 +654,8 @@ luaL_Reg AL[] =
     {"SetLaunchCommand",            _LUA_SetLaunchCommand       },
     {"GetLaunchCommand",            _LUA_GetLaunchCommand       },
     {"LaunchGame",                  _LUA_LaunchGame             },
+    {"GetGameBindings",             LUA_GetGameBindings         },
+    {"SetGameBinding",              LUA_SetGameBinding          },
     {"SetRegistryKey",              LUA_SetRegistryKey          },
     {"GetRegistryKey",              LUA_GetRegistryKey          },
     {"ConvertMP3ToWAV",             LUA_ConvertMP3ToWAV         },

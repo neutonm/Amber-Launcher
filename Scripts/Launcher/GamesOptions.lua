@@ -170,3 +170,97 @@ GAME_OPTIONS = {
     monsterturnspeed   = _GameINI("monsterturnspeed", "Tweaks", "Monster Turn Speed Multiplier:",
         UIWIDGET.EDIT, "TurnBasedSpeed", "1")
 }
+
+-- These bindings are shared by all games using MM7's registry key.
+-- Registry name, Modern key, Classical key, label.
+local bindings = {
+    {"KEY_FORWARD",        87,  38, "Move Forward:"},
+    {"KEY_BACKWARD",       83,  40, "Move Backward:"},
+    {"KEY_LEFT",           65,  37, "Turn or Move Left:"},
+    {"KEY_RIGHT",          68,  39, "Turn or Move Right:"},
+    {"KEY_JUMP",           32,  88, "Jump:"},
+    {"KEY_ALWAYSRUN",      85,  85, "Toggle Always Run:"},
+    {"KEY_LOOKUP",         34,  34, "Look Up:"},
+    {"KEY_LOOKDOWN",       46,  46, "Look Down:"},
+    {"KEY_CENTERVIEWPT",   35,  35, "Center View:"},
+    {"KEY_FLYUP",          33,  33, "Fly Up:"},
+    {"KEY_FLYDOWN",        45,  45, "Fly Down:"},
+    {"KEY_LAND",           36,  36, "Land:"},
+    {"KEY_ATTACK",         70,  65, "Attack:"},
+    {"KEY_EVENTTRIGGER",   69,  32, "Interact:"},
+    {"KEY_CAST",           66,  67, "Cast Spell:"},
+    {"KEY_CASTREADY",      67,  83, "Cast Quick Spell:"},
+    {"KEY_COMBAT",         81,  13, "Toggle Turn-Based Combat:"},
+    {"KEY_PASS",           86,  66, "Pass Turn:"},
+    {"KEY_CHARCYCLE",       9,   9, "Next Character:"},
+    {"KEY_YELL",           89,  89, "Yell:"},
+    {"KEY_REST",           82,  82, "Rest:"},
+    {"KEY_QUEST",          74,  81, "Quest Log:"},
+    {"KEY_AUTONOTES",      78,  78, "Autonotes:"},
+    {"KEY_MAPBOOK",        77,  77, "Map:"},
+    {"KEY_TIMECAL",        84,  84, "Calendar:"},
+    {"KEY_QUICKREF",       90,  90, "Quick Reference:"},
+    {"KEY_ZOOMIN",        107, 107, "Zoom In:"},
+    {"KEY_ZOOMOUT",       109, 109, "Zoom Out:"},
+}
+
+local function _Classical(context)
+    return context:Get("launcher", "Settings", "KeyboardLayout", "Modern") == "Classical"
+end
+
+function AL_ApplyKeyboardLayout(ini, choice, strafe)
+    if (choice ~= 0 and choice ~= 1) or (strafe ~= 0 and strafe ~= 1) then return false end
+    local classical = choice == 1
+    -- Mouse look otherwise forces strafing even when the player selects Turn.
+    if not AL.INISet(ini, "Settings", "AlwaysStrafe", tostring(1 - strafe)) or
+       not AL.INISet(ini, "Settings", "StandardStrafe", not classical and strafe == 1 and "1" or "0") or
+       not AL.INISet(ini, "Settings", "MouseLook", classical and "0" or "1") or
+       not AL.INISet(ini, "Settings", "MouseLookUseAltMode", "0") then return false end
+
+    local current = AL.GetGameBindings()
+    for _, binding in ipairs(bindings) do
+        local id, key = binding[1], binding[2 + choice]
+        if current[id] ~= key and not AL.SetGameBinding(id, key) then
+            AL_print("[Game] Cannot apply keyboard binding "..id)
+            return false
+        end
+    end
+    local context = AL_ConfigContext()
+    local saved = context:Set("launcher", "Settings", "KeyboardLayout", classical and "Classical" or "Modern")
+    return context:Close(saved) and saved
+end
+
+local function _LayoutDefault(context)
+    return _Classical(context) and 0 or 1
+end
+
+GAME_OPTIONS.strafe.default = _LayoutDefault
+GAME_OPTIONS.mouselook.default = _LayoutDefault
+
+function AL_RegisterGameBindings()
+    AL_RegisterOptionLine("gameKeysLine", "Controls")
+    for _, binding in ipairs(bindings) do
+        local id, modern, classical, title = table.unpack(binding)
+        local function default(context)
+            return _Classical(context) and classical or modern
+        end
+        AL_RegisterOption({
+            id = id, section = "Controls", title = title,
+            type = UIWIDGET.KEY, default = default,
+            read = function(context)
+                context.bindings = context.bindings or AL.GetGameBindings()
+                return context.bindings[id] or default(context)
+            end,
+            callback = function(option)
+                return AL.SetGameBinding(id, option.value)
+            end
+        })
+    end
+end
+
+function AL_UnregisterGameBindings()
+    AL_UnregisterOption("gameKeysLine")
+    for _, binding in ipairs(bindings) do
+        AL_UnregisterOption(binding[1])
+    end
+end

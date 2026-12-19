@@ -264,6 +264,50 @@ AmberLauncher_ProcessClose(SProcess *pProcess)
 }
 
 
+CAPI void
+AmberLauncher_ReadGameBindings(GameBindingVisitor visit, void *context)
+{
+    const char *prefix = getenv("WINEPREFIX");
+    const char *home = getenv("HOME");
+    char path[PATH_MAX], line[1024], name[128], key[64];
+    int active = 0;
+    if (!prefix && !home) return;
+    snprintf(path, sizeof(path), "%s%s/system.reg", prefix ? prefix : home, prefix ? "" : "/.wine");
+
+    // Read all bindings in one pass without starting Wine when opening Settings.
+    FILE *file = fopen(path, "r");
+    if (!file) return;
+    const char *section = "[Software\\\\New World Computing\\\\Might and Magic VII\\\\1.0]";
+    while (fgets(line, sizeof(line), file))
+    {
+        if (strncmp(line, "#arch=win64", 11) == 0)
+            section = "[Software\\\\Wow6432Node\\\\New World Computing\\\\Might and Magic VII\\\\1.0]";
+        if (line[0] == '[')
+        {
+            if (active) break;
+            active = strncasecmp(line, section, strlen(section)) == 0;
+        }
+        else if (active && sscanf(line, "\"%127[A-Z_]\"=\"%63[^\"]\"", name, key) == 2 &&
+                 strncmp(name, "KEY_", 4) == 0)
+            visit(context, name, key);
+    }
+    fclose(file);
+}
+
+CAPI int
+AmberLauncher_WriteGameBinding(const char *name, const char *key)
+{
+    char *args[] = {"wine", "reg", "add",
+        "HKLM\\Software\\New World Computing\\Might and Magic VII\\1.0",
+        "/v", (char*)name, "/t", "REG_SZ", "/d", (char*)key, "/f", "/reg:32", NULL};
+    pid_t pid;
+    int status;
+    if (posix_spawnp(&pid, "wine", NULL, NULL, args, environ) != 0) return 1;
+    while (waitpid(pid, &status, 0) < 0)
+        if (errno != EINTR) return 1;
+    return !WIFEXITED(status) || WEXITSTATUS(status) != 0;
+}
+
 CAPI int
 AmberLauncher_SetRegistryKey(const char* sValueName, uint32 dValueData)
 {

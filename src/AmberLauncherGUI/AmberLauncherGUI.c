@@ -10,6 +10,7 @@
 #include "osbs/osbs.hxx"
 #include "sewer/types.hxx"
 #include "version.h"
+#include <commands/regedit.h>
 #include <AmberLauncherGUI.h>
 #include <AmberLauncherCore.h>
 
@@ -4693,6 +4694,10 @@ Callback_OnButtonModalTweaker(AppGUI *pApp, Event *e)
     /* assign option */
     if (dButtonTag < MODAL_OPT_MAX)
     {
+        /* Suggest strafe for WASD and turn for arrows. The next page remains editable. */
+        if (pTweaker->dSelectedOption != dImageIndex && pApp->dPage + 1 < pApp->dPageMax &&
+            str_equ(pTweaker->sTag, "keyboard") && str_equ(pTweaker[1].sTag, "strafe"))
+            pTweaker[1].dSelectedOption = dImageIndex;
         pTweaker->dSelectedOption = dImageIndex;
     }
 
@@ -4856,6 +4861,9 @@ _Callback_OptionKeyCapture(GUIKeyCapture *pCapture, Event *e)
     {
         if (_tOptionKeys[i].eKey == pKey->key)
         {
+            if (strncmp(tc(pCapture->pElement->sKeyID), "KEY_", 4) == 0 &&
+                !GameBinding_KeyName(_tOptionKeys[i].dCode))
+                return;
             pCapture->pElement->dPendingChoice = _tOptionKeys[i].dCode;
             window_stop_modal(pCapture->pWindow, MODAL_ACCEPT);
             return;
@@ -4868,6 +4876,8 @@ _Callback_OptionMouseCapture(GUIKeyCapture *pCapture, Event *e)
 {
     const EvMouse *pMouse = event_params(e, EvMouse);
 
+    if (strncmp(tc(pCapture->pElement->sKeyID), "KEY_", 4) == 0)
+        return;
     if (pMouse->button != ekGUI_MOUSE_LEFT && pMouse->button != ekGUI_MOUSE_RIGHT &&
         pMouse->button != ekGUI_MOUSE_MIDDLE)
     {

@@ -275,6 +275,43 @@ AmberLauncher_ProcessClose(SProcess *pProcess)
     CloseHandle(pProcess->pHandle);
 }
 
+static const char gameRegistryPath[] = "Software\\New World Computing\\Might and Magic VII\\1.0";
+
+CAPI void
+AmberLauncher_ReadGameBindings(GameBindingVisitor visit, void *context)
+{
+    HKEY handle;
+    if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, gameRegistryPath, 0,
+                      KEY_QUERY_VALUE | KEY_WOW64_32KEY, &handle) != ERROR_SUCCESS)
+        return;
+    for (DWORD i = 0; ; ++i)
+    {
+        char name[128], key[64];
+        DWORD size = sizeof(key) - 1, length = sizeof(name), type;
+        LONG result = RegEnumValueA(handle, i, name, &length, NULL, &type, (BYTE*)key, &size);
+        if (result == ERROR_MORE_DATA) continue;
+        if (result != ERROR_SUCCESS) break;
+        if (type == REG_SZ && strncmp(name, "KEY_", 4) == 0)
+        {
+            key[size] = 0;
+            visit(context, name, key);
+        }
+    }
+    RegCloseKey(handle);
+}
+
+CAPI int
+AmberLauncher_WriteGameBinding(const char *name, const char *key)
+{
+    HKEY handle;
+    LONG result = RegCreateKeyExA(HKEY_LOCAL_MACHINE, gameRegistryPath, 0, NULL, 0,
+                                  KEY_SET_VALUE | KEY_WOW64_32KEY, NULL, &handle, NULL);
+    if (result != ERROR_SUCCESS) return 1;
+    result = RegSetValueExA(handle, name, 0, REG_SZ, (const BYTE*)key, (DWORD)strlen(key) + 1);
+    RegCloseKey(handle);
+    return result != ERROR_SUCCESS;
+}
+
 CAPI int
 AmberLauncher_SetRegistryKey(const char* sValueName, uint32 dValueData)
 {

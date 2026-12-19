@@ -13,6 +13,11 @@ local _TweakerWizardEntries = {
         {}
     },
     {
+        tag = "keyboard",
+        { imagePath = "Data/Launcher/Assets/tweak-mm7-modern.png" },
+        { imagePath = "Data/Launcher/Assets/tweak-mm7-classical.png" }
+    },
+    {
         tag = "strafe",
         { imagePath = "Data/Launcher/Assets/tweak-mm7-strafe-a.gif" },
         { imagePath = "Data/Launcher/Assets/tweak-mm7-strafe-b.gif" },
@@ -46,7 +51,6 @@ local function _ConfigTweaks()
 
     -- Necessary changes
     AL.INISet(ini, "Settings", "NoIntro",         "0")
-    AL.INISet(ini, "Settings", "MouseLook",       "1")
     AL.INISet(ini, "Settings", "ViewDistanceD3D", "16000")
 
     local uiResponse = AL.UICall(UIEVENT.MODAL_TWEAKER, AL_TweakerText(_TweakerWizardEntries))
@@ -65,8 +69,9 @@ local function _ConfigTweaks()
         return false
     end
 
-    if uiResponse.strafe then
-        AL.INISet(ini, "Settings", "AlwaysStrafe", tostring(1 - uiResponse.strafe))
+    if not AL_ApplyKeyboardLayout(ini, uiResponse.keyboard, uiResponse.strafe) then
+        AL.INIClose(ini)
+        return false
     end
 
     if uiResponse.gui then

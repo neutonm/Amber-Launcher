@@ -22,7 +22,7 @@ struct GUIDownload;
 
 #define APP_MAX_ELEMENTS 8
 #define APP_MAX_LOCALES  8
-#define MAX_OPT_ELEMS    64
+#define MAX_OPT_ELEMS    96
 #define MAX_OPT_CHOICES  32
 #define MAX_TOOL_ELEMS   16
 #define MAX_MOD_ELEMS    32

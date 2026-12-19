@@ -121,6 +121,14 @@ AmberLauncher_ProcessPoll(SProcess *pProcess, unsigned long *pExitCode);
 extern CAPI void
 AmberLauncher_ProcessClose(SProcess *pProcess);
 
+typedef void (*GameBindingVisitor)(void *context, const char *name, const char *key);
+
+extern CAPI void
+AmberLauncher_ReadGameBindings(GameBindingVisitor visit, void *context);
+
+extern CAPI int
+AmberLauncher_WriteGameBinding(const char *name, const char *key);
+
 extern CAPI int
 AmberLauncher_SetRegistryKey(const char* sValueName, uint32 dValueData);
 

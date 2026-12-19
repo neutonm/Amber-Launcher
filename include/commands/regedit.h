@@ -42,6 +42,10 @@ LUA_SetRegistryKey(struct lua_State* L);
 extern CAPI int 
 LUA_GetRegistryKey(struct lua_State* L);
 
+extern CAPI int LUA_GetGameBindings(struct lua_State *L);
+extern CAPI int LUA_SetGameBinding(struct lua_State *L);
+extern CAPI const char *GameBinding_KeyName(unsigned int code);
+
 __END_C
 
 #endif

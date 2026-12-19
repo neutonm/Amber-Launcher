@@ -37,6 +37,7 @@ function events.GameActivated(gameID)
     for _, id in ipairs(options) do
         AL_RegisterOption(GAME_OPTIONS[id])
     end
+    AL_RegisterGameBindings()
 end
 
 function events.GameDeactivated(gameID)
@@ -45,4 +46,5 @@ function events.GameDeactivated(gameID)
     for _, id in ipairs(options) do
         AL_UnregisterOption(id)
     end
+    AL_UnregisterGameBindings()
 end
