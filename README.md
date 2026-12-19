@@ -2,12 +2,16 @@
 
 Amber Launcher is a game launcher designed specifically for **[Might & Magic 7: Amber Island](https://github.com/neutonm/might-and-magic-amber-island-mod)** - a custom, expansion-like mod for *[Might & Magic 7: For Blood and Honor](https://www.gog.com/en/game/might_and_magic_7_for_blood_and_honor)* (1999) by New World Computing / 3DO.
 
+## Download
+
+[Download Amber Launcher for Windows x64, Linux x64 or Linux ARM64](https://mightandmagicmod.com/#downloads). Windows users can choose the installer or the portable ZIP. Linux users need Wine to run the game.
+
 ## Features
 
 Amber Launcher offers:
 
 - **Auto Configuration** - Copies the base game, adjusts settings, and applies tweaks to support the mod.
-- **GrayFace Patch Integration** - Easily enable and tweak GrayFace patch features through a user-friendly interface.
+- **GrayFace Patch Integration** - Configure GrayFace patch features and choose the Modern (WASD) or Classical (arrow keys) keyboard layout.
 - **Mod Support** - Includes a custom mod manager for feature expansion.
 - **Localization Support** - Simplifies switching and managing localizations.
 - **Updates** - Keeps both the game and the launcher up to date without requiring manual downloads or patches.
