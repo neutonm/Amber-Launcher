@@ -14,7 +14,8 @@ local profiles = {
         {name = "German",       code = "de_de"                              },
         {name = "Czech",        code = "cs_cz"                              },
         {name = "French",       code = "fr_fr"                              },
-        {name = "Ukrainian",    code = "uk_ua", coreRequires = {"cyrillic"} }
+        {name = "Ukrainian",    code = "uk_ua", coreRequires = {"cyrillic"} },
+        {name = "Hungarian",    code = "hu_hu"                              }
     }
 }
 
