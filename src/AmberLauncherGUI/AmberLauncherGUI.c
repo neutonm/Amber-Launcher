@@ -4300,6 +4300,10 @@ _Download_Show(AppGUI *pApp, const char *sManifest, const char *sDestination,
     {
         return FALSE;
     }
+    /* Lua can request content during AmberLauncher_Start, once the
+       updater settings are available but before normal GUI startup ends. */
+    if (_tUpdater.pMutex == NULL)
+        _AutoUpdate_InitLimiter(pApp);
     _UpdateCheck_Init(pApp, &tCheck);
     tDownload.sURL = _AutoUpdate_FileURL(tc(tCheck.sLauncherURL), sManifest);
     str_destroy(&tCheck.sLauncherURL);
@@ -5620,6 +5624,11 @@ GUIThread_SchedulePanelSet(AppGUI *pApp, EPanelType eType, FPanelFlags dFlags)
 static void
 _Nappgui_Update(AppGUI *pApp, const real64_t prtime, const real64_t crtime)
 {
+    /* A startup modal can dispatch timer ticks before NAppGUI stores
+       the AppGUI returned by _Nappgui_Start. */
+    if (pApp == NULL)
+        return;
+
     if (pApp->pActiveOptions != NULL)
     {
         _Options_Update(pApp->pActiveOptions);
@@ -6101,7 +6110,8 @@ _Nappgui_Start(void)
     /* AmberLauncher */
     AutoUpdate_Init();
     AmberLauncher_Start(pApp->pAppCore);
-    _AutoUpdate_InitLimiter(pApp);
+    if (_tUpdater.pMutex == NULL)
+        _AutoUpdate_InitLimiter(pApp);
     {
         const SVar tCheckUpdates = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_CHECK_UPDATES");
         pApp->bCheckUpdates = !SVAR_IS_BOOL(tCheckUpdates) || SVAR_GET_BOOL(tCheckUpdates);
