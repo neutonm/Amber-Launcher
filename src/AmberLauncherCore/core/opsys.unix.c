@@ -209,10 +209,11 @@ AmberLauncher_PrintDefaultSystemInformation(void)
 CAPI int
 AmberLauncher_ProcessLaunch(const char *sCommand, const char *sWorkingDirectory, SProcess *pProcess)
 {
-    char *pArguments[] = {"sh", "-c", (char *)sCommand, NULL};
+    char *pArguments[] = {"sh", "-c", NULL, NULL};
     posix_spawn_file_actions_t tActions;
     int   dError;
 
+    pArguments[2] = (char *)sCommand;
     dError = posix_spawn_file_actions_init(&tActions);
     if (dError == 0)
     {
@@ -270,14 +271,15 @@ AmberLauncher_ReadGameBindings(GameBindingVisitor visit, void *context)
     const char *prefix = getenv("WINEPREFIX");
     const char *home = getenv("HOME");
     char path[PATH_MAX], line[1024], name[128], key[64];
+    const char *section = "[Software\\\\New World Computing\\\\Might and Magic VII\\\\1.0]";
+    FILE *file;
     int active = 0;
     if (!prefix && !home) return;
     snprintf(path, sizeof(path), "%s%s/system.reg", prefix ? prefix : home, prefix ? "" : "/.wine");
 
-    // Read all bindings in one pass without starting Wine when opening Settings.
-    FILE *file = fopen(path, "r");
+    /* Read all bindings in one pass without starting Wine when opening Settings. */
+    file = fopen(path, "r");
     if (!file) return;
-    const char *section = "[Software\\\\New World Computing\\\\Might and Magic VII\\\\1.0]";
     while (fgets(line, sizeof(line), file))
     {
         if (strncmp(line, "#arch=win64", 11) == 0)
@@ -299,9 +301,11 @@ AmberLauncher_WriteGameBinding(const char *name, const char *key)
 {
     char *args[] = {"wine", "reg", "add",
         "HKLM\\Software\\New World Computing\\Might and Magic VII\\1.0",
-        "/v", (char*)name, "/t", "REG_SZ", "/d", (char*)key, "/f", "/reg:32", NULL};
+        "/v", NULL, "/t", "REG_SZ", "/d", NULL, "/f", "/reg:32", NULL};
     pid_t pid;
     int status;
+    args[5] = (char *)name;
+    args[9] = (char *)key;
     if (posix_spawnp(&pid, "wine", NULL, NULL, args, environ) != 0) return 1;
     while (waitpid(pid, &status, 0) < 0)
         if (errno != EINTR) return 1;
@@ -406,27 +410,27 @@ AmberLauncher_GetRegistryKey(const char* sValueName, uint32* pValueData)
         size_t nameLen;
         size_t typeLen;
 
-        // Remove the newline character at the end, if any
+        /* Remove the newline character at the end, if any */
         line[strcspn(line, "\n")] = '\0';
 
-        // Skip lines that don't contain "REG_"
+        /* Skip lines that don't contain "REG_" */
         if (strstr(line, "REG_") == NULL) {
             continue;
         }
 
-        // Trim leading whitespace
+        /* Trim leading whitespace */
         p = line;
         while (*p == ' ' || *p == '\t') {
             p++;
         }
 
-        // Find the "REG_" in the line
+        /* Find the "REG_" in the line */
         pType = strstr(p, "REG_");
         if (pType == NULL) {
-            continue; // Should not happen, since we checked earlier
+            continue; /* Should not happen, since we checked earlier */
         }
 
-        // The "name" is from p to pType - 1, trimming trailing whitespace
+        /* The "name" is from p to pType - 1, trimming trailing whitespace */
         pNameEnd = pType;
         while (pNameEnd > p && (*(pNameEnd - 1) == ' ' || *(pNameEnd - 1) == '\t')) {
             pNameEnd--;
@@ -438,7 +442,7 @@ AmberLauncher_GetRegistryKey(const char* sValueName, uint32* pValueData)
         strncpy(name, p, nameLen);
         name[nameLen] = '\0';
 
-        // The "type" is from pType to the next whitespace or end of string
+        /* The "type" is from pType to the next whitespace or end of string */
         pTypeEnd = pType;
         while (*pTypeEnd != ' ' && *pTypeEnd != '\t' && *pTypeEnd != '\0') {
             pTypeEnd++;
@@ -450,7 +454,7 @@ AmberLauncher_GetRegistryKey(const char* sValueName, uint32* pValueData)
         strncpy(type, pType, typeLen);
         type[typeLen] = '\0';
 
-        // The "data" is the rest of the line after pTypeEnd, skipping leading whitespace
+        /* The "data" is the rest of the line after pTypeEnd, skipping leading whitespace */
         pData = pTypeEnd;
         while (*pData == ' ' || *pData == '\t') {
             pData++;
@@ -458,7 +462,7 @@ AmberLauncher_GetRegistryKey(const char* sValueName, uint32* pValueData)
         strncpy(data, pData, sizeof(data) - 1);
         data[sizeof(data) - 1] = '\0';
 
-        // Now you have name, type, and data
+        /* Now you have name, type, and data */
         if (strcmp(name, sValueName) == 0 && strcmp(type, "REG_DWORD") == 0) {
             valueData = (uint32)strtoul(data, NULL, 0);
             *pValueData = valueData;

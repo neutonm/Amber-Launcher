@@ -186,7 +186,8 @@ static int lfs_win32_pusherror(lua_State * L)
 }
 
 #define TICKS_PER_SECOND 10000000
-#define EPOCH_DIFFERENCE 11644473600LL
+/* Days between 1601-01-01 and 1970-01-01, converted to seconds. */
+#define EPOCH_DIFFERENCE ((ULONGLONG)134774 * 86400)
 static time_t windowsToUnixTime(FILETIME ft)
 {
   ULARGE_INTEGER uli;
@@ -579,6 +580,7 @@ static int make_link(lua_State * L)
 #else
   int symbolic = lua_toboolean(L, 3);
   STAT_STRUCT oldpathinfo;
+  int result;
   int is_dir = 0;
   if (STAT_FUNC(oldpath, &oldpathinfo) == 0) {
     is_dir = S_ISDIR(oldpathinfo.st_mode) != 0;
@@ -590,7 +592,7 @@ static int make_link(lua_State * L)
     return 2;
   }
 
-  int result = symbolic ? CreateSymbolicLinkA(newpath, oldpath, is_dir)
+  result = symbolic ? CreateSymbolicLinkA(newpath, oldpath, is_dir)
       : CreateHardLinkA(newpath, oldpath, NULL);
 
   if (result) {
@@ -1059,6 +1061,9 @@ static int file_info(lua_State * L)
 static int push_link_target(lua_State * L)
 {
   const char *file = luaL_checkstring(L, 1);
+  char *target = NULL;
+  int tsize = 0, size = 256;        /* size = initial buffer capacity */
+  int ok = 0;
 #ifdef _WIN32
   HANDLE h = CreateFileA(file, GENERIC_READ,
                         FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
@@ -1067,9 +1072,6 @@ static int push_link_target(lua_State * L)
     return lfs_win32_pusherror(L);
   }
 #endif
-  char *target = NULL;
-  int tsize = 0, size = 256;        /* size = initial buffer capacity */
-  int ok = 0;
   while (!ok) {
     char *target2 = (char *)realloc(target, size);
     if (!target2) {             /* failed to allocate */

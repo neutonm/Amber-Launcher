@@ -64,7 +64,7 @@ option(AL_ENABLE_ASAN       "Enable AddressSanitizer and LeakSanitizer" ${AL_ASA
 # ------------------------------------------------------------------------------
 # C Standard Configuration
 # ------------------------------------------------------------------------------
-set(CMAKE_C_STANDARD            99)
+set(CMAKE_C_STANDARD            90)
 set(CMAKE_C_STANDARD_REQUIRED   YES)
 set(CMAKE_C_EXTENSIONS          NO)
 
@@ -164,12 +164,22 @@ file(GLOB_RECURSE SRC_FILES "${CMAKE_SOURCE_DIR}/src/AmberLauncherCore/*.c")
 # Executable Target
 # ------------------------------------------------------------------------------
 add_library(AmberLauncher ${SRC_FILES})
+if(UNIX)
+    # Expose POSIX declarations before any system or Lua header is included.
+    target_compile_definitions(AmberLauncher PRIVATE _XOPEN_SOURCE=700)
+endif()
 target_compile_definitions(AmberLauncher PUBLIC
     AL_PLATFORM="${AL_PLATFORM}"
     AL_LAUNCHER_NAME="${PROJECT_EXE_NAME}"
     AL_EXECUTABLE="${PROJECT_EXE_NAME}${CMAKE_EXECUTABLE_SUFFIX}")
 nap_project_desktop_app(AmberLauncherGUI src/AmberLauncherGUI)
 nap_target_c_standard(AmberLauncherGUI 90)
+target_include_directories(AmberLauncherGUI SYSTEM PRIVATE ${NAPPGUI_INCLUDE_PATH})
+if(NOT MSVC)
+    # NAppGUI sets its own flags in the GUI subdirectory.
+    target_compile_options(AmberLauncherGUI PRIVATE
+        "$<$<COMPILE_LANGUAGE:C>:-pedantic-errors;-Wlong-long>")
+endif()
 #nap_target_cxx_standard(AmberLauncherGUI 11)
 nap_link_inet(AmberLauncherGUI)
 if(AL_STATIC_LINKING AND NOT MSVC AND NOT ANDROID)
@@ -185,6 +195,8 @@ endif()
 # ------------------------------------------------------------------------------
 target_include_directories(AmberLauncher PRIVATE
     ${PROJECT_SOURCE_DIR}/include
+)
+target_include_directories(AmberLauncher SYSTEM PRIVATE
     ${LUA_INCLUDE_DIR}
     ${NAPPGUI_INCLUDE_PATH}
 )
@@ -229,7 +241,7 @@ if(MSVC)
     )
 else()
     # Base flags for all build types
-    set(CMAKE_C_FLAGS "-Wall -Wextra -Wpedantic -Werror -std=c99")
+    set(CMAKE_C_FLAGS "-Wall -Wextra -Wpedantic -Werror -pedantic-errors")
     
     # Debug-specific compiler flags for GCC/Clang
     set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} \

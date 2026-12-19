@@ -15,9 +15,6 @@
 typedef enum {CFALSE, CTRUE = !CFALSE} cbool;
 #define CBOOL cbool
 
-/* POSIX required definition */
-#define _XOPEN_SOURCE 700
-
 /******************************************************************************
  * VARIANT / TAGGED UNION PATTERN
  ******************************************************************************/
@@ -66,8 +63,8 @@ typedef union UVarData
     long                    _long;              /* CTYPE_LONG               */
     unsigned long           _ulong;             /* CTYPE_UNSIGNED_LONG      */
     float                   _float;             /* CTYPE_FLOAT              */
-    long long               _longlong;          /* CTYPE_LONG_LONG          */
-    unsigned long long      _ulonglong;         /* CTYPE_UNSIGNED_LONG_LONG */
+    int64                   _longlong;          /* CTYPE_LONG_LONG          */
+    uint64                  _ulonglong;         /* CTYPE_UNSIGNED_LONG_LONG */
     void*                   _void;              /* CTYPE_VOID               */
     double                  _double;            /* CTYPE_DOUBLE             */
 } UVarData;

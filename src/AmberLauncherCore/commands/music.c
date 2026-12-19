@@ -114,7 +114,7 @@ _ConvertMP3ToWAV(struct AppCore *pApp, const char *file_name)
     /* Copy directory path */
     if (last_sep)
     {
-        size_t dir_len = last_sep - file_name + 1; // Include the separator
+        size_t dir_len = last_sep - file_name + 1; /* Include the separator */
         if (dir_len >= MAX_PATH_LENGTH) {
             AmberLauncher_Log(pApp, "[Game] Directory path too long: %s\n", file_name);
             return CFALSE;

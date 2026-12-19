@@ -281,10 +281,11 @@ CAPI void
 AmberLauncher_ReadGameBindings(GameBindingVisitor visit, void *context)
 {
     HKEY handle;
+    DWORD i;
     if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, gameRegistryPath, 0,
                       KEY_QUERY_VALUE | KEY_WOW64_32KEY, &handle) != ERROR_SUCCESS)
         return;
-    for (DWORD i = 0; ; ++i)
+    for (i = 0; ; ++i)
     {
         char name[128], key[64];
         DWORD size = sizeof(key) - 1, length = sizeof(name), type;
@@ -360,6 +361,9 @@ AmberLauncher_GetRegistryKey(const char* sValueName, uint32* pValueData)
 {
     HKEY hKey;
     const char* subKey = "Software\\New World Computing\\Might and Magic VII\\1.0";
+    DWORD dataType = REG_DWORD;
+    DWORD dataSize = sizeof(DWORD);
+    DWORD valueData = 0;
     LONG result;
 
     result = RegOpenKeyExA(
@@ -389,10 +393,6 @@ AmberLauncher_GetRegistryKey(const char* sValueName, uint32* pValueData)
             return 1; 
         }
     }
-
-    DWORD dataType = REG_DWORD;
-    DWORD dataSize = sizeof(DWORD);
-    DWORD valueData = 0;
 
     result = RegQueryValueExA(
         hKey,

@@ -291,6 +291,7 @@ static int _ini_grow(ini_t *ini, size_t extra)
 
 int ini_set(ini_t *ini, const char *section, const char *key, const char *value)
 {
+  char *src, *dst;
   size_t off_val;
   size_t tail_off;
   size_t tail_sz;
@@ -319,6 +320,7 @@ int ini_set(ini_t *ini, const char *section, const char *key, const char *value)
   }
   if (!val)
   {
+    size_t header_size, extra;
     size_t old_size = (size_t)(ini->end - ini->data);
     size_t offset   = old_size;
     size_t key_size = strlen(key) + 1;
@@ -348,8 +350,8 @@ int ini_set(ini_t *ini, const char *section, const char *key, const char *value)
       p = next(ini, p);
     }
 
-    size_t header_size = found ? 0 : strlen(section) + 2;
-    size_t extra       = 1 + header_size + key_size + val_size;
+    header_size = found ? 0 : strlen(section) + 2;
+    extra       = 1 + header_size + key_size + val_size;
     if (!_ini_grow(ini, extra))
     {
       return 0;
@@ -390,8 +392,8 @@ int ini_set(ini_t *ini, const char *section, const char *key, const char *value)
 
   /* Re-establish pointers after possible realloc */
   val       = ini->data + off_val;
-  char *src = ini->data + tail_off;
-  char *dst = src + (new_len - old_len);
+  src = ini->data + tail_off;
+  dst = src + (new_len - old_len);
 
   /* Slide the tail section up to make room */
   memmove(dst, src, tail_sz);

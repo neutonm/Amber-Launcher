@@ -88,20 +88,8 @@ set_target_properties(lua_static PROPERTIES
 
 target_include_directories(lua_static PUBLIC ${lua_SOURCE_DIR})
 
-# Set the C standard to C89 for the Lua target
-if(MSVC)
-    set_target_properties(lua_static PROPERTIES
-        C_STANDARD 90
-        C_STANDARD_REQUIRED ON
-        C_EXTENSIONS OFF
-    )
-else()
-    set_target_properties(lua_static PROPERTIES
-        C_STANDARD 90
-        C_STANDARD_REQUIRED ON
-        C_EXTENSIONS ON
-    )
-endif()
+# Inherit the launcher's C90 mode and use Lua's portable switch dispatch.
+target_compile_definitions(lua_static PRIVATE LUA_USE_JUMPTABLE=0)
 
 # Adjust compiler flags as specified in the Lua makefile
 if(MSVC)
@@ -120,8 +108,10 @@ endif()
 if(WIN32)
     target_compile_definitions(lua_static PRIVATE LUA_BUILD_AS_DLL)
 else()
+    # Lua headers and the bundled library must agree on lua_Integer.
+    target_compile_definitions(lua_static PUBLIC LUA_USE_C89)
     target_compile_definitions(lua_static PRIVATE
-        LUA_USE_C89
+        _XOPEN_SOURCE=700
         LUA_USE_LINUX
         _FILE_OFFSET_BITS=64
         _LARGEFILE_SOURCE

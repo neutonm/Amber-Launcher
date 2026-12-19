@@ -3381,9 +3381,24 @@ _AutoUpdate_RetryAfter(const char *sValue)
     return dDays * 86400 + dHour * 3600 + dMinute * 60 + dSecond;
 }
 
+/* C89 printf has no length modifier for a 64-bit value on Win64. */
+static const char *
+_FormatUInt64(char buffer[21], uint64_t value)
+{
+    char *digit = buffer + 20;
+    *digit = '\0';
+    do
+    {
+        *--digit = (char)('0' + value % 10);
+        value /= 10;
+    } while (value != 0);
+    return digit;
+}
+
 static void
 _AutoUpdate_SetCooldown(InetUpdaterSession *pSession, uint32_t dStatus, const char *sRetryAfter)
 {
+    char sSeconds[21];
     uint64_t dUntil = _AutoUpdate_RetryAfter(sRetryAfter);
     uint64_t dNow = btime_now() / 1000000;
     uint64_t dMinimum = dNow + _tUpdater.dCooldownSeconds;
@@ -3403,8 +3418,8 @@ _AutoUpdate_SetCooldown(InetUpdaterSession *pSession, uint32_t dStatus, const ch
         bSaved = stm_state(pFile) == ekSTOK;
         stm_close(&pFile);
     }
-    _Transfer_Log(pSession->pApp, pSession->pOutput, "[Updater] Requests stopped (HTTP %u). Cooldown: %llu seconds.\n",
-        dStatus, (unsigned long long)(_tUpdater.dCooldownUntil - dNow));
+    _Transfer_Log(pSession->pApp, pSession->pOutput, "[Updater] Requests stopped (HTTP %u). Cooldown: %s seconds.\n",
+        dStatus, _FormatUInt64(sSeconds, _tUpdater.dCooldownUntil - dNow));
     if (!bSaved)
     {
         _Transfer_Log(pSession->pApp, pSession->pOutput, "[Updater] Couldn't save cooldown: %s\n", tc(_tUpdater.sCooldownPath));
@@ -3454,8 +3469,9 @@ _AutoUpdate_Get(InetUpdaterSession *pSession, const char *sURL,
         *pError = ekISERVER;
         if (_tUpdater.bConfigured)
         {
-            _Transfer_Log(pSession->pApp, pSession->pOutput, "[Updater] Cooldown active: %llu seconds remaining. No request sent.\n",
-                (unsigned long long)(_tUpdater.dCooldownUntil - btime_now() / 1000000));
+            char sSeconds[21];
+            _Transfer_Log(pSession->pApp, pSession->pOutput, "[Updater] Cooldown active: %s seconds remaining. No request sent.\n",
+                _FormatUInt64(sSeconds, _tUpdater.dCooldownUntil - btime_now() / 1000000));
         }
         else
         {
@@ -4026,11 +4042,12 @@ _AutoUpdate_Update_DownloadFiles(
                 }
                 else if ((uint64_t)stm_buffer_size(pBody) != elem->size)
                 {
+                    char sSize[21];
                     sFailure = "Download size mismatch";
                     bSuccess = FALSE;
                     _Transfer_Log(pApp, pSession->pOutput,
-                        "[Updater] Expected %llu bytes, received %u bytes.\n",
-                        (unsigned long long)elem->size, (unsigned int)stm_buffer_size(pBody));
+                        "[Updater] Expected %s bytes, received %u bytes.\n",
+                        _FormatUInt64(sSize, elem->size), (unsigned int)stm_buffer_size(pBody));
                 }
                 else
                 {
@@ -6837,7 +6854,8 @@ _ProcessUIEvent(
             {
                 size_t i;
                 SVarTable *pTable = NULL;
-                size_t dGroupCount = 0;
+                char sCount[21];
+                unsigned int dGroupCount = 0;
 
                 assert(pUserData);
                 assert(dNumArgs == 1);
@@ -6846,7 +6864,7 @@ _ProcessUIEvent(
                 /* Idea: Process multidata lua table as argument */
                 pTable = (SVarTable *)SVAR_GET_LUATABLE(pUserData[0]);
 
-                _al_printf(pApp, "[Launcher] Processing %zu groups\n", pTable->dCount);
+                _al_printf(pApp, "[Launcher] Processing %s groups\n", _FormatUInt64(sCount, pTable->dCount));
 
                 /* Process each group */
                 for (i = 0; i < pTable->dCount && i < APP_MAX_ELEMENTS; ++i)
@@ -6854,7 +6872,7 @@ _ProcessUIEvent(
                     SVarTable *pGroupTable;
                     const char *sGroupInfo = NULL;
                     size_t k;
-                    size_t dOptionIndex = 0;
+                    unsigned int dOptionIndex = 0;
 
                     if (pTable->pEntries[i].tValue.eType != CTYPE_LUATABLE)
                     {
@@ -6946,8 +6964,8 @@ _ProcessUIEvent(
                                 pApp->tGUITweaker[i].sImagePath[dOptionIndex] = str_c(sImagePath);
                             }
 
-                            _al_printf(pApp, "[Launcher] Group %zu - Option %zu: %s, Asset: %s\n",
-                                        i + 1, dOptionIndex + 1,
+                            _al_printf(pApp, "[Launcher] Group %u - Option %u: %s, Asset: %s\n",
+                                        (unsigned int)i + 1, dOptionIndex + 1,
                                         sOptionName ? sOptionName : "Unknown",
                                         sImagePath ? sImagePath : "No image");
 
@@ -6955,10 +6973,10 @@ _ProcessUIEvent(
                         }
                     }
 
-                    pApp->tGUITweaker[i].dMaxOptions = (unsigned int)dOptionIndex;
+                    pApp->tGUITweaker[i].dMaxOptions = dOptionIndex;
 
-                    _al_printf(pApp, "[Launcher] Group %zu Info: %s (%zu options)\n",
-                                i + 1,
+                    _al_printf(pApp, "[Launcher] Group %u Info: %s (%u options)\n",
+                                (unsigned int)i + 1,
                                 sGroupInfo ? sGroupInfo : "No description",
                                 dOptionIndex);
 
@@ -6967,7 +6985,7 @@ _ProcessUIEvent(
 
                 /* Set the current page to first group */
                 pApp->dPage     = 0;
-                pApp->dPageMax  = (unsigned int)dGroupCount;
+                pApp->dPageMax  = dGroupCount;
                 for(i = 0; i < APP_MAX_ELEMENTS; i++)
                 {
                     pApp->tGUITweaker[i].dSelectedOption    = 0;
@@ -6979,7 +6997,7 @@ _ProcessUIEvent(
                     str_upd(&pApp->pWidgets->pString, tc(pApp->tGUITweaker[0].sImagePath[0]));
                 }
 
-                _al_printf(pApp, "[Launcher] Total groups processed: %zu\n", dGroupCount);
+                _al_printf(pApp, "[Launcher] Total groups processed: %u\n", dGroupCount);
 
                 /* Show modal dialog */
                 dModalRetVal = _Nappgui_ShowModal(
@@ -7386,7 +7404,7 @@ _ProcessUIEvent(
 
 #ifdef __DEBUG__
                             _al_printf(pApp,
-                                "[Launcher] Tool %zu: id=%u title='%s' icon='%s' iconDark='%s' onClick='%d'\n",
+                                "[Launcher] Tool %u: id=%u title='%s' icon='%s' iconDark='%s' onClick='%d'\n",
                                 dToolCount,
                                 (unsigned)pDst->dID,
                                 pDst->sTitle    ? tc(pDst->sTitle) : "(null)",

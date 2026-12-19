@@ -1,5 +1,5 @@
-// Setup runs this embedded helper once under UAC. Only the original installer
-// user's SID receives access, even when a different administrator approves.
+/* Setup runs this embedded helper once under UAC. Only the original installer */
+/* user's SID receives access, even when a different administrator approves. */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <aclapi.h>
@@ -32,14 +32,15 @@ static DWORD InstallerUser(DWORD pid, PTOKEN_USER *user)
 
 static DWORD CreateInstallFolder(LPCWSTR path, PSID sid)
 {
-    // Never change permissions on an existing directory or its children.
-    // Give the new directory an explicit user ACE plus inherited parent ACLs.
+    /* Never change permissions on an existing directory or its children. */
+    /* Give the new directory an explicit user ACE plus inherited parent ACLs. */
     SECURITY_DESCRIPTOR descriptor;
-    SECURITY_ATTRIBUTES attributes = {sizeof(attributes), &descriptor, FALSE};
+    SECURITY_ATTRIBUTES attributes = {sizeof(attributes), NULL, FALSE};
     EXPLICIT_ACCESSW entry = {0};
     PACL acl = NULL;
     DWORD error;
 
+    attributes.lpSecurityDescriptor = &descriptor;
     entry.grfAccessPermissions = FILE_GENERIC_READ | FILE_GENERIC_WRITE | FILE_GENERIC_EXECUTE | DELETE;
     entry.grfAccessMode = GRANT_ACCESS;
     entry.grfInheritance = SUB_CONTAINERS_AND_OBJECTS_INHERIT;

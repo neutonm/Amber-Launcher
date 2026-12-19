@@ -33,7 +33,7 @@ static int
 _CreateDirectories(const char *path) 
 {
     char temp[MAX_PATH_LEN];
-    size_t len;
+    size_t len, i;
     int status = 0;
 
     /* Copy the path to a temporary buffer */
@@ -41,10 +41,10 @@ _CreateDirectories(const char *path)
     temp[sizeof(temp) - 1] = '\0';
 
     len = strlen(temp);
-    if (temp[len - 1] == '/')
-        temp[len - 1] = '\0';
+    if (len > 0 && temp[len - 1] == '/')
+        temp[--len] = '\0';
 
-    for (size_t i = 1; i < strlen(temp); i++) {
+    for (i = 1; i < len; i++) {
         if (temp[i] == '/') {
             temp[i] = '\0';
             /* Check if the directory exists */
