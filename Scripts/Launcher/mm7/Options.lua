@@ -4,6 +4,7 @@ local options = {
     "windowmode",
     "rendermode",
     "languagecore",
+    "laa",
     "ui",
     "strafe",
     "standardstrafe",

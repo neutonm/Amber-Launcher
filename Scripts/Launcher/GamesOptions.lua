@@ -171,6 +171,65 @@ GAME_OPTIONS = {
         UIWIDGET.EDIT, "TurnBasedSpeed", "1")
 }
 
+local function _ReadLAA(context)
+
+    return _EnabledByDefault(context:Get("project", "Settings", "LargeAddressAware", "1"))
+end
+
+local function _ApplyLAA(value)
+
+    local path = FS.PathResolveCaseInsensitive(GAME_DESTINATION_PATH, GAME_EXECUTABLE_NAME)
+    if not path then return true end
+    local backup = FS.PathJoin(GAME_DESTINATION_PATH, "mm7.bak.exe")
+    if not AL.SetLargeAddressAware or not AL.SetLargeAddressAware(path, backup, value == 1) then
+        AL_print("[Game] Failed to set Large Address Aware: "..path)
+        return false
+    end
+    return true
+end
+
+local function _SupportsLAA(gameID)
+
+    return gameID == MODID.MM7 or gameID == MODID.AMBER or gameID == MODID.AMBERBETA
+end
+
+local function _SyncLAA()
+
+    if not _SupportsLAA(GAME_MOD_ID) then return end
+    local context = AL_ConfigContext()
+    local value = _ReadLAA(context)
+    context:Close(false)
+    return _ApplyLAA(value)
+end
+
+GAME_OPTIONS.laa = {
+    id       = "laa",
+    section  = "General",
+    title    = "Large Address Aware (4 GB):",
+    type     = UIWIDGET.CHECKBOX,
+    default  = 1,
+    read     = _ReadLAA,
+    callback = function(option, context)
+        return _ApplyLAA(option.value) and context:Set("project", "Settings", "LargeAddressAware", option.value)
+    end
+}
+
+function events.GameActivated(gameID)
+    if _SupportsLAA(gameID) then AL.CommandAdd("LargeAddressAware", _SyncLAA, -30) end
+end
+
+function events.GameDeactivated(gameID)
+    if _SupportsLAA(gameID) then AL.CommandRemove("LargeAddressAware") end
+end
+
+function events.AfterUpdate()
+    _SyncLAA()
+end
+
+function events.PlayGame()
+    _SyncLAA()
+end
+
 -- These bindings are shared by all games using MM7's registry key.
 -- Registry name, Modern key, Classical key, label.
 local bindings = {

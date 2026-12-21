@@ -5,6 +5,7 @@ local options = {
     "rendermode",
     "languagecore",
     "languagemod",
+    "laa",
     "ui",
     "strafe",
     "standardstrafe",
