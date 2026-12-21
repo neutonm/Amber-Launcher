@@ -143,6 +143,8 @@ end
 local function _WidgetValue(option, value)
     if option.type == UIWIDGET.CHECKBOX then
         if type(value) == "boolean" then return value and 1 or 0 end
+    elseif option.type == UIWIDGET.KEY then
+        if AL_ValidateOptionValue(option, value) then return value end
     elseif option.type == UIWIDGET.EDIT then
         if type(value) == "string" then return value end
     elseif option.type == UIWIDGET.LISTBOX then
@@ -167,7 +169,7 @@ end
 local function _RuntimeValue(option, value)
     if option.type == UIWIDGET.LINE then return nil end
     if option.type == UIWIDGET.CHECKBOX then return value == 1 end
-    if option.type == UIWIDGET.EDIT then return value end
+    if option.type == UIWIDGET.EDIT or option.type == UIWIDGET.KEY then return value end
     local choices = option.values or option.optTitle
     if option.type == UIWIDGET.LISTBOX then
         local selected = {}
