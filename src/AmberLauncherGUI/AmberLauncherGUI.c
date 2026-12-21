@@ -1360,11 +1360,15 @@ _Panel_TweakerOptionsSelector(AppGUI *pApp)
         if (!str_empty(pTweaker->sImageTitle[i]))
         {
             layout_button(pLayoutMain, pButtonOpt[i], i,0);
-            layout_hsize(pLayoutMain, i, 150);
+            if (pTweaker->dMaxOptions <= 2)
+                layout_hsize(pLayoutMain, i, 150);
+            else if (i > 0)
+                layout_hmargin(pLayoutMain, i - 1, 15);
             layout_halign(pLayoutMain, i, 0, ekLEFT);
         }
     }
-    layout_hmargin(pLayoutMain, 0, 5);
+    if (pTweaker->dMaxOptions <= 2)
+        layout_hmargin(pLayoutMain, 0, 5);
     layout_margin4(pLayoutMain, 5, 10, 10, 10);
     layout_skcolor(pLayoutMain, gui_line_color());
 
@@ -2006,6 +2010,33 @@ _Option_Choice(const GUIOptElement *pElem)
 }
 
 static void
+_Options_WindowSize(GUIOptions *pOptions)
+{
+    /* Windowed is the third entry in the shared window mode popup. */
+    if (pOptions->pWindowMode)
+    {
+        bool_t bWindowed = popup_get_selected(pOptions->pWindowMode) == 2;
+        if (pOptions->pWindowWidth)
+            cell_enabled(layout_cell(pOptions->pWindowWidth, 1, 0), bWindowed);
+        if (pOptions->pWindowHeight)
+            cell_enabled(layout_cell(pOptions->pWindowHeight, 1, 0), bWindowed);
+    }
+}
+
+static void
+_Callback_WindowSize(GUIOptions *pOptions, Event *e)
+{
+    /* Auto needs a fixed opposite dimension. The first numeric presets are 640 and 480. */
+    if (pOptions->pWindowWidth && pOptions->pWindowHeight)
+    {
+        PopUp *pWidth = layout_get_popup(pOptions->pWindowWidth, 1, 0);
+        PopUp *pHeight = layout_get_popup(pOptions->pWindowHeight, 1, 0);
+        if (popup_get_selected(pWidth) == 0 && popup_get_selected(pHeight) == 0)
+            popup_selected(event_sender(e, PopUp) == pWidth ? pHeight : pWidth, 1);
+    }
+}
+
+static void
 _Options_Update(GUIOptions *pOptions)
 {
     unsigned int i;
@@ -2027,6 +2058,7 @@ _Options_Update(GUIOptions *pOptions)
             break;
         }
     }
+    _Options_WindowSize(pOptions);
     cell_enabled(pOptions->pAccept, bChanged);
 }
 
@@ -2202,6 +2234,16 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions, unsigned int dFirst, unsigne
                     popup_tooltip(pPopup, sTooltip);
                     layout_popup(pLayoutLabelRow, pPopup, 1, 0);
                     layout_hsize(pLayoutLabelRow, 1, 192.f);
+                    if (str_equ(pElem->sKeyID, "windowmode"))
+                        pOptions->pWindowMode = pPopup;
+                    else if (str_equ(pElem->sKeyID, "windowwidth") || str_equ(pElem->sKeyID, "windowheight"))
+                    {
+                        if (str_equ(pElem->sKeyID, "windowwidth"))
+                            pOptions->pWindowWidth = pLayoutLabelRow;
+                        else
+                            pOptions->pWindowHeight = pLayoutLabelRow;
+                        popup_OnSelect(pPopup, listener(pOptions, _Callback_WindowSize, GUIOptions));
+                    }
 
                     dRow++;
                 }
@@ -2404,6 +2446,7 @@ Panel_GetModalOptions(GUIOptions *pOptions)
     layout_button(pLayoutButtons, pButtonAccept, 3, 0);
     pOptions->pAccept = layout_cell(pLayoutButtons, 3, 0);
     cell_enabled(pOptions->pAccept, FALSE);
+    _Options_WindowSize(pOptions);
     
     /* Layout: Main */
     layout_margin(pLayoutMain, LAYOUT_DEFAULT_MARGIN);
@@ -6869,132 +6912,73 @@ _ProcessUIEvent(
                 /* Process each group */
                 for (i = 0; i < pTable->dCount && i < APP_MAX_ELEMENTS; ++i)
                 {
-                    SVarTable *pGroupTable;
-                    const char *sGroupInfo = NULL;
-                    size_t k;
-                    unsigned int dOptionIndex = 0;
+                    const SVar *pGroup = _SVar_Index(pTable, i + 1);
+                    const SVarTable *pGroupTable;
+                    const SVar *pInfo, *pTag, *pDefault;
+                    GUITweaker *pStep = &pApp->tGUITweaker[i];
+                    unsigned int k;
 
-                    if (pTable->pEntries[i].tValue.eType != CTYPE_LUATABLE)
-                    {
-                        continue;
-                    }
+                    if (!pGroup || pGroup->eType != CTYPE_LUATABLE)
+                        break;
 
-                    pGroupTable = (SVarTable *)SVAR_GET_LUATABLE(pTable->pEntries[i].tValue);
-
-                    /* Clear any existing data for this tweaker group */
-                    if (pApp->tGUITweaker[i].sTweakerInfo)
-                    {
-                        str_destroy(&pApp->tGUITweaker[i].sTweakerInfo);
-                        pApp->tGUITweaker[i].sTweakerInfo = NULL;
-                    }
-                    if (pApp->tGUITweaker[i].sTag)
-                    {
-                        str_destroy(&pApp->tGUITweaker[i].sTag);
-                        pApp->tGUITweaker[i].sTag = NULL;
-                    }
-
+                    pGroupTable = (const SVarTable*)SVAR_GET_LUATABLE(*pGroup);
+                    pInfo = _SVar_Field(pGroupTable, "info");
+                    pTag = _SVar_Field(pGroupTable, "tag");
+                    pDefault = _SVar_Field(pGroupTable, "default");
+                    str_destopt(&pStep->sTweakerInfo);
+                    str_destopt(&pStep->sTag);
+                    pStep->sTweakerInfo = str_c(pInfo && SVAR_IS_CONSTCHAR(*pInfo) ? SVAR_GET_CONSTCHAR(*pInfo) : "");
+                    pStep->sTag = str_c(pTag && SVAR_IS_CONSTCHAR(*pTag) ? SVAR_GET_CONSTCHAR(*pTag) : "");
                     for (k = 0; k < APP_MAX_ELEMENTS; ++k)
                     {
-                        if (pApp->tGUITweaker[i].sImageTitle[k])
-                        {
-                            str_destroy(&pApp->tGUITweaker[i].sImageTitle[k]);
-                            pApp->tGUITweaker[i].sImageTitle[k] = NULL;
-                        }
-                        if (pApp->tGUITweaker[i].sImagePath[k])
-                        {
-                            str_destroy(&pApp->tGUITweaker[i].sImagePath[k]);
-                            pApp->tGUITweaker[i].sImagePath[k] = NULL;
-                        }
+                        str_destopt(&pStep->sImageTitle[k]);
+                        str_destopt(&pStep->sImagePath[k]);
                     }
 
-                    /* Extract group info and options */
-                    for (k = 0; k < pGroupTable->dCount; ++k)
+                    /* Lua's iteration order is unspecified. Keep the displayed choices
+                       in array order so the selected index matches the Lua callback. */
+                    for (k = 0; k < APP_MAX_ELEMENTS; ++k)
                     {
-                        if (pGroupTable->pEntries[k].tValue.eType == CTYPE_CONST_CHAR)
-                        {
-                            const char *sKey = SVAR_GET_CONSTCHAR(pGroupTable->pEntries[k].tKey);
+                        const SVar *pOption = _SVar_Index(pGroupTable, k + 1);
+                        const SVarTable *pOptionTable;
+                        const SVar *pName, *pImage;
+                        if (!pOption || pOption->eType != CTYPE_LUATABLE)
+                            break;
+                        pOptionTable = (const SVarTable*)SVAR_GET_LUATABLE(*pOption);
+                        pName = _SVar_Field(pOptionTable, "optionName");
+                        pImage = _SVar_Field(pOptionTable, "imagePath");
+                        if (pName && SVAR_IS_CONSTCHAR(*pName))
+                            pStep->sImageTitle[k] = str_c(SVAR_GET_CONSTCHAR(*pName));
+                        if (pImage && SVAR_IS_CONSTCHAR(*pImage))
+                            pStep->sImagePath[k] = str_c(SVAR_GET_CONSTCHAR(*pImage));
 
-                            if (strcmp(sKey, "info") == 0)
-                            {
-                                sGroupInfo = SVAR_GET_CONSTCHAR(pGroupTable->pEntries[k].tValue);
-                                pApp->tGUITweaker[i].sTweakerInfo = str_c(sGroupInfo);
-                            }
-                            else if (strcmp(sKey, "tag") == 0)
-                            {
-                                const char *sTagName = SVAR_GET_CONSTCHAR(pGroupTable->pEntries[k].tValue);
-                                pApp->tGUITweaker[i].sTag = str_c(sTagName);
-                            }
-                        }
-                        else if (pGroupTable->pEntries[k].tValue.eType == CTYPE_LUATABLE)
-                        {
-                            SVarTable *pOptionTable;
-                            const char *sOptionName = NULL;
-                            const char *sImagePath = NULL;
-                            size_t m;
-
-                            if (dOptionIndex >= APP_MAX_ELEMENTS)
-                            {
-                                continue;
-                            }
-
-                            pOptionTable = (SVarTable *)SVAR_GET_LUATABLE(pGroupTable->pEntries[k].tValue);
-
-                            /* Extract option details */
-                            for (m = 0; m < pOptionTable->dCount; ++m)
-                            {
-                                const char *sKey = SVAR_GET_CONSTCHAR(pOptionTable->pEntries[m].tKey);
-
-                                if (strcmp(sKey, "optionName") == 0)
-                                {
-                                    sOptionName = SVAR_GET_CONSTCHAR(pOptionTable->pEntries[m].tValue);
-                                }
-                                else if (strcmp(sKey, "imagePath") == 0)
-                                {
-                                    sImagePath = SVAR_GET_CONSTCHAR(pOptionTable->pEntries[m].tValue);
-                                }
-                            }
-
-                            /* Store option in current group's tweaker */
-                            if (sOptionName)
-                            {
-                                pApp->tGUITweaker[i].sImageTitle[dOptionIndex] = str_c(sOptionName);
-                            }
-                            if (sImagePath)
-                            {
-                                pApp->tGUITweaker[i].sImagePath[dOptionIndex] = str_c(sImagePath);
-                            }
-
-                            _al_printf(pApp, "[Launcher] Group %u - Option %u: %s, Asset: %s\n",
-                                        (unsigned int)i + 1, dOptionIndex + 1,
-                                        sOptionName ? sOptionName : "Unknown",
-                                        sImagePath ? sImagePath : "No image");
-
-                            dOptionIndex++;
-                        }
+                        _al_printf(pApp, "[Launcher] Group %u - Option %u: %s, Asset: %s\n",
+                                   (unsigned int)i + 1, k + 1,
+                                   pStep->sImageTitle[k] ? tc(pStep->sImageTitle[k]) : "Unknown",
+                                   pStep->sImagePath[k] ? tc(pStep->sImagePath[k]) : "No image");
                     }
-
-                    pApp->tGUITweaker[i].dMaxOptions = dOptionIndex;
+                    pStep->dMaxOptions = k;
+                    pStep->dSelectedOption = 0;
+                    if (pDefault && SVAR_IS_DOUBLE(*pDefault) &&
+                        SVAR_GET_DOUBLE(*pDefault) >= 0 && SVAR_GET_DOUBLE(*pDefault) < k)
+                        pStep->dSelectedOption = (unsigned int)SVAR_GET_DOUBLE(*pDefault);
 
                     _al_printf(pApp, "[Launcher] Group %u Info: %s (%u options)\n",
-                                (unsigned int)i + 1,
-                                sGroupInfo ? sGroupInfo : "No description",
-                                dOptionIndex);
-
+                               (unsigned int)i + 1, tc(pStep->sTweakerInfo), k);
                     dGroupCount++;
                 }
 
                 /* Set the current page to first group */
                 pApp->dPage     = 0;
                 pApp->dPageMax  = dGroupCount;
-                for(i = 0; i < APP_MAX_ELEMENTS; i++)
-                {
-                    pApp->tGUITweaker[i].dSelectedOption    = 0;
-                }
 
-                /* Set initial image to first option of first group if available */
-                if (dGroupCount > 0 && pApp->tGUITweaker[0].sImagePath[0])
+                str_destopt(&pApp->pWidgets->pString);
+                pApp->pWidgets->pString = NULL;
+                if (dGroupCount > 0)
                 {
-                    str_upd(&pApp->pWidgets->pString, tc(pApp->tGUITweaker[0].sImagePath[0]));
+                    const GUITweaker *pFirst = &pApp->tGUITweaker[0];
+                    if (pFirst->sImagePath[pFirst->dSelectedOption])
+                        pApp->pWidgets->pString = str_copy(pFirst->sImagePath[pFirst->dSelectedOption]);
                 }
 
                 _al_printf(pApp, "[Launcher] Total groups processed: %u\n", dGroupCount);

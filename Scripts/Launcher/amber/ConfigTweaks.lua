@@ -3,6 +3,11 @@
 
 local _TweakerWizardEntries = {
     {
+        tag = "windowmode",
+        default = 1,
+        {}, {}, {}
+    },
+    {
         tag = "keyboard",
         { imagePath = "Data/Launcher/Assets/tweak-mm7-modern.png" },
         { imagePath = "Data/Launcher/Assets/tweak-mm7-classical.png" }
@@ -51,6 +56,11 @@ local function _ConfigTweaks()
 
     local uiResponse = AL.UICall(UIEVENT.MODAL_TWEAKER, AL_TweakerText(_TweakerWizardEntries))
     if not uiResponse or uiResponse.status ~= true then
+        AL.INIClose(ini)
+        return false
+    end
+
+    if not AL_ApplyDisplaySettings(ini, uiResponse) then
         AL.INIClose(ini)
         return false
     end

@@ -94,7 +94,7 @@ end
 function AL_TweakerText(entries)
     local result = {}
     for _, entry in ipairs(entries) do
-        local item = {tag = entry.tag, info = AL_Text("game", "wizard."..entry.tag..".info", entry.info)}
+        local item = {tag = entry.tag, default = entry.default, info = AL_Text("game", "wizard."..entry.tag..".info", entry.info)}
         for i, option in ipairs(entry) do
             item[i] = {imagePath = option.imagePath,
                 optionName = AL_Text("game", "wizard."..entry.tag..".choice."..i, option.optionName)}

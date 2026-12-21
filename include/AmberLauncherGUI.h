@@ -160,6 +160,9 @@ typedef struct _GUIOptions
     unsigned int        dSectionCount;
     unsigned int        dTabCount;
     Panel              *pPages;
+    PopUp              *pWindowMode;
+    Layout             *pWindowWidth;
+    Layout             *pWindowHeight;
     Cell               *pAccept;
     bool_t              bChanged;
 } GUIOptions;

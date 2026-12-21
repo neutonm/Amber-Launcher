@@ -4,8 +4,8 @@
 local _TweakerWizardEntries = {
     {
         tag = "windowmode",
-        {},
-        {}
+        default = 1,
+        {}, {}, {}
     },
     {
         tag = "rendermode",
@@ -59,12 +59,7 @@ local function _ConfigTweaks()
         return false
     end
 
-    local registry = {startinwindow = uiResponse.windowmode}
-    if uiResponse.rendermode ~= nil then
-        registry["2dacceloff"] = uiResponse.rendermode
-        registry["Use D3D"]    = uiResponse.rendermode
-    end
-    if not AL_SetGameRegistryValues(registry) then
+    if not AL_ApplyDisplaySettings(ini, uiResponse) then
         AL.INIClose(ini)
         return false
     end

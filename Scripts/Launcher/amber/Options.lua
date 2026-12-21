@@ -2,6 +2,8 @@
 
 local options = {
     "windowmode",
+    "windowwidth",
+    "windowheight",
     "rendermode",
     "languagecore",
     "languagemod",
@@ -12,6 +14,8 @@ local options = {
     "mouselook",
     "mouselookstart",
     "mouselookcaps",
+    "rendermaxwidth",
+    "rendermaxheight",
     "tviewdist",
     "treehints",
     "quicksave",

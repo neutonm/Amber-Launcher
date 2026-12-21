@@ -79,21 +79,101 @@ local function _MouseLookStartup(value)
     return tonumber(value) == 1 and 0 or 1
 end
 
+local FULLSCREEN, BORDERLESS, WINDOWED = 0, 1, 2
+
+-- GrayFace uses 2 for its alternate borderless taskbar workaround.
+local function _WindowSettings(mode, current)
+    if mode == WINDOWED then return 1, nil end
+    if mode == FULLSCREEN then return 0, "0" end
+    assert(mode == BORDERLESS, "Invalid window mode")
+    return 0, tonumber(current) == 2 and "2" or "1"
+end
+
+-- The wizard already has mm7.ini open. Keep its edits on that same handle.
+function AL_ApplyDisplaySettings(ini, response)
+    local windowed, borderless = _WindowSettings(response.windowmode,
+        AL.INIGet(ini, "Settings", "BorderlessFullscreen"))
+    if borderless and not AL.INISet(ini, "Settings", "BorderlessFullscreen", borderless) then
+        return false
+    end
+    local registry = {startinwindow = windowed}
+    if response.rendermode ~= nil then
+        registry["2dacceloff"] = response.rendermode
+        registry["Use D3D"] = response.rendermode
+    end
+    return AL_SetGameRegistryValues(registry)
+end
+
+local widths = {640, 800, 1024, 1152, 1280, 1366, 1440, 1600, 1680, 1920, 2048, 2560, 3440, 3840}
+local heights = {480, 600, 720, 768, 800, 864, 900, 1024, 1050, 1080, 1200, 1440, 1600, 2160}
+
+local function _Dimension(section, title, key, presets, fallback, allowAuto)
+    local labels = allowAuto and {"Auto"} or {}
+    local indices = allowAuto and {[-1] = 0} or {}
+    for _, pixels in ipairs(presets) do
+        indices[pixels] = #labels
+        labels[#labels + 1] = tostring(pixels)
+    end
+
+    local function current(context)
+        local value = tonumber(context:Get("game", "Settings", key, tostring(fallback)))
+        if not value or value % 1 ~= 0 or (allowAuto and value < 1 and value ~= -1) then
+            return fallback
+        end
+        return value
+    end
+
+    return {
+        id       = key:lower(),
+        section  = section,
+        title    = title,
+        type     = UIWIDGET.POPUP,
+        default  = indices[fallback],
+        optTitle = function(context)
+            local value = current(context)
+            if indices[value] then return labels end
+            -- Keep a custom value selectable without changing the shared preset list.
+            local choices = {}
+            for i, label in ipairs(labels) do choices[i] = label end
+            choices[#choices + 1] = tostring(value)
+            return choices
+        end,
+        read     = function(context)
+            return indices[current(context)] or #labels
+        end,
+        callback = function(option, context)
+            local value = allowAuto and option.value == 0 and "-1" or option.optTitle[option.value + 1]
+            return context:Set("game", "Settings", key, value)
+        end
+    }
+end
+
 GAME_OPTIONS = {
     windowmode         = {
         id       = "windowmode",
         section  = "General",
         title    = "Window Mode:",
-        default  = 0,
-        type     = UIWIDGET.RADIO,
-        optTitle = {"Fullscreen", "Windowed"},
+        default  = BORDERLESS,
+        type     = UIWIDGET.POPUP,
+        optTitle = {"Fullscreen", "Borderless Fullscreen", "Windowed"},
         read     = function(context)
-            return tonumber(context:Get("project", "Registry", "startinwindow", "0")) == 1 and 1 or 0
+            if tonumber(context:Get("project", "Registry", "startinwindow", "0")) == 1 then
+                return WINDOWED
+            end
+            return tonumber(context:Get("game", "Settings", "BorderlessFullscreen", "1")) == 0
+                and FULLSCREEN or BORDERLESS
         end,
         callback = function(option, context)
-            return AL_SetGameRegistryValues({startinwindow = option.value}, context)
+            local windowed, borderless = _WindowSettings(option.value,
+                context:Get("game", "Settings", "BorderlessFullscreen", "1"))
+            if borderless and not context:Set("game", "Settings", "BorderlessFullscreen", borderless) then
+                return false
+            end
+            return AL_SetGameRegistryValues({startinwindow = windowed}, context)
         end
     },
+    windowwidth        = _Dimension("General", "Window Width (px):", "WindowWidth", widths, -1, true),
+    windowheight       = _Dimension("General", "Window Height (px):", "WindowHeight", heights, 480, true),
     rendermode         = {
         id       = "rendermode",
         section  = "General",
@@ -128,6 +208,8 @@ GAME_OPTIONS = {
         UIWIDGET.KEY, "QuickSavesKey", "116", nil, tonumber),
     quickload          = _GameINI("quickload", "Controls", "Quick Load:",
         UIWIDGET.KEY, "QuickLoadKey", "119", nil, tonumber),
+    rendermaxwidth     = _Dimension("Tweaks", "Max Render Width (px):", "RenderMaxWidth", widths, 1920),
+    rendermaxheight    = _Dimension("Tweaks", "Max Render Height (px):", "RenderMaxHeight", heights, 1080),
     tviewdist          = _GameINI("tviewdist", "Tweaks", "View Distance:",
         UIWIDGET.EDIT, "ViewDistanceD3D", "16000"),
     treehints          = _GameINI("treehints", "Tweaks", "Decoration Hints:",
