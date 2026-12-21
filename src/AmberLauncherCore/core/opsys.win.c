@@ -275,15 +275,60 @@ AmberLauncher_ProcessClose(SProcess *pProcess)
     CloseHandle(pProcess->pHandle);
 }
 
-static const char gameRegistryPath[] = "Software\\New World Computing\\Might and Magic VII\\1.0";
+#define MM7_KEY "New World Computing\\Might and Magic VII\\1.0"
+static const char gameRegistryPath[] = "Software\\" MM7_KEY;
+/* Legacy 32-bit MM7 and MM7Setup can see per-user overrides that the
+ * 64-bit launcher doesn't see through HKLM, even after setup grants access. */
+static const char virtualGamePath[] =
+    "Software\\Classes\\VirtualStore\\MACHINE\\SOFTWARE\\WOW6432Node\\" MM7_KEY;
 
-CAPI void
-AmberLauncher_ReadGameBindings(GameBindingVisitor visit, void *context)
+static int WriteGameValue(const char *name, DWORD type, const BYTE *data, DWORD size)
+{
+    HKEY handle;
+    LONG result = RegOpenKeyExA(HKEY_LOCAL_MACHINE, gameRegistryPath, 0,
+                                KEY_SET_VALUE | KEY_WOW64_32KEY, &handle);
+    if (result == ERROR_FILE_NOT_FOUND)
+        result = RegCreateKeyExA(HKEY_LOCAL_MACHINE, gameRegistryPath, 0, NULL, 0,
+                                 KEY_SET_VALUE | KEY_WOW64_32KEY, NULL, &handle, NULL);
+    if (result == ERROR_SUCCESS)
+    {
+        result = RegSetValueExA(handle, name, 0, type, data, size);
+        RegCloseKey(handle);
+    }
+    if (result != ERROR_SUCCESS)
+    {
+        fprintf(stderr, "[Launcher] Cannot write MM7 HKLM value '%s': %ld\n", name, result);
+        return 1;
+    }
+
+    /* Keep existing overrides in sync without creating new ones. */
+    result = RegOpenKeyExA(HKEY_CURRENT_USER, virtualGamePath, 0,
+                           KEY_QUERY_VALUE | KEY_SET_VALUE, &handle);
+    if (result == ERROR_FILE_NOT_FOUND) return 0;
+    if (result == ERROR_SUCCESS)
+    {
+        result = RegQueryValueExA(handle, name, NULL, NULL, NULL, NULL);
+        if (result == ERROR_SUCCESS)
+        {
+            result = RegSetValueExA(handle, name, 0, type, data, size);
+            if (result == ERROR_SUCCESS)
+                fprintf(stderr, "[Launcher] Updated MM7 VirtualStore value '%s'.\n", name);
+        }
+        else if (result == ERROR_FILE_NOT_FOUND)
+            result = ERROR_SUCCESS;
+        RegCloseKey(handle);
+    }
+    if (result != ERROR_SUCCESS)
+        fprintf(stderr, "[Launcher] Cannot sync MM7 VirtualStore value '%s': %ld\n", name, result);
+    return result != ERROR_SUCCESS;
+}
+
+static void ReadBindings(HKEY root, const char *path, REGSAM view,
+                         GameBindingVisitor visit, void *context)
 {
     HKEY handle;
     DWORD i;
-    if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, gameRegistryPath, 0,
-                      KEY_QUERY_VALUE | KEY_WOW64_32KEY, &handle) != ERROR_SUCCESS)
+    if (RegOpenKeyExA(root, path, 0, KEY_QUERY_VALUE | view, &handle) != ERROR_SUCCESS)
         return;
     for (i = 0; ; ++i)
     {
@@ -301,119 +346,48 @@ AmberLauncher_ReadGameBindings(GameBindingVisitor visit, void *context)
     RegCloseKey(handle);
 }
 
+CAPI void
+AmberLauncher_ReadGameBindings(GameBindingVisitor visit, void *context)
+{
+    ReadBindings(HKEY_LOCAL_MACHINE, gameRegistryPath, KEY_WOW64_32KEY, visit, context);
+    ReadBindings(HKEY_CURRENT_USER, virtualGamePath, 0, visit, context);
+}
+
 CAPI int
 AmberLauncher_WriteGameBinding(const char *name, const char *key)
 {
-    HKEY handle;
-    LONG result = RegCreateKeyExA(HKEY_LOCAL_MACHINE, gameRegistryPath, 0, NULL, 0,
-                                  KEY_SET_VALUE | KEY_WOW64_32KEY, NULL, &handle, NULL);
-    if (result != ERROR_SUCCESS) return 1;
-    result = RegSetValueExA(handle, name, 0, REG_SZ, (const BYTE*)key, (DWORD)strlen(key) + 1);
-    RegCloseKey(handle);
-    return result != ERROR_SUCCESS;
+    return WriteGameValue(name, REG_SZ, (const BYTE*)key, (DWORD)strlen(key) + 1);
 }
 
 CAPI int
 AmberLauncher_SetRegistryKey(const char* sValueName, uint32 dValueData)
 {
-    HKEY hKey;
-    const char* subKey = "Software\\New World Computing\\Might and Magic VII\\1.0";
-    LONG result;
-
-    result = RegCreateKeyExA(HKEY_LOCAL_MACHINE, subKey, 0, NULL, 0,
-        KEY_SET_VALUE | KEY_WOW64_32KEY, NULL, &hKey, NULL);
-    if (result != ERROR_SUCCESS)
-    {
-        fprintf(stderr, "[Launcher] Cannot open game registry key: %ld\n", result);
-        return 1;
-    }
-
-    result = RegSetValueExA(
-        hKey,
-        sValueName,
-        0,
-        REG_DWORD,
-        (const BYTE*)&dValueData,
-        sizeof(DWORD)
-    );
-
-    if (result != ERROR_SUCCESS) 
-    {
-        fprintf(
-            stderr, 
-            "[Launcher] Error setting registry value '%s': %ld\n",
-            sValueName, 
-            result
-        );
-
-        RegCloseKey(hKey);
-        return 1;
-    }
-
-    fprintf(stderr, "[Launcher] Registry value '%s' changed successfully.\n", sValueName);
-
-    RegCloseKey(hKey);
-    return 0;
+    return WriteGameValue(sValueName, REG_DWORD, (const BYTE*)&dValueData, sizeof(DWORD));
 }
 
 CAPI int
 AmberLauncher_GetRegistryKey(const char* sValueName, uint32* pValueData)
 {
-    HKEY hKey;
-    const char* subKey = "Software\\New World Computing\\Might and Magic VII\\1.0";
-    DWORD dataType = REG_DWORD;
-    DWORD dataSize = sizeof(DWORD);
-    DWORD valueData = 0;
-    LONG result;
-
-    result = RegOpenKeyExA(
-        HKEY_LOCAL_MACHINE,
-        subKey,
-        0,
-        KEY_QUERY_VALUE,
-        &hKey
-    );
-
-    if (result != ERROR_SUCCESS) 
+    DWORD dataType, valueData;
+    DWORD dataSize = sizeof(valueData);
+    LONG result = RegGetValueA(HKEY_CURRENT_USER, virtualGamePath, sValueName,
+                               RRF_RT_REG_DWORD, &dataType, &valueData, &dataSize);
+    if (result == ERROR_FILE_NOT_FOUND)
     {
-        fprintf(stderr, "[Launcher] Failed to open 64-bit registry key, trying 32-bit view: %ld\n", result);
-        
-        /* Try opening the 32-bit view if 64-bit access fails */
-        result = RegOpenKeyExA(
-            HKEY_LOCAL_MACHINE,
-            subKey,
-            0,
-            KEY_QUERY_VALUE | KEY_WOW64_32KEY,
-            &hKey
-        );
-
-        if (result != ERROR_SUCCESS) 
-        {
-            fprintf(stderr, "[Launcher] Error opening 32-bit registry key: %ld\n", result);
-            return 1; 
-        }
+        dataSize = sizeof(valueData);
+        result = RegGetValueA(HKEY_LOCAL_MACHINE, gameRegistryPath, sValueName,
+                              RRF_RT_REG_DWORD | RRF_SUBKEY_WOW6432KEY,
+                              &dataType, &valueData, &dataSize);
     }
-
-    result = RegQueryValueExA(
-        hKey,
-        sValueName,
-        NULL,
-        &dataType,
-        (LPBYTE)&valueData,
-        &dataSize
-    );
-
-    if (result != ERROR_SUCCESS) 
+    if (result != ERROR_SUCCESS)
     {
         fprintf(stderr, "[Launcher] Error querying registry value '%s': %ld\n", sValueName, result);
-        RegCloseKey(hKey);
         return 1;
     }
 
     if (dataType != REG_DWORD || dataSize != sizeof(DWORD)) 
     {
         fprintf(stderr, "[Launcher] Registry value '%s' has unexpected type or size.\n", sValueName);
-        RegCloseKey(hKey);
         return 1;
     }
 
@@ -421,7 +395,6 @@ AmberLauncher_GetRegistryKey(const char* sValueName, uint32* pValueData)
 
     fprintf(stderr, "[Launcher] Registry value '%s' retrieved successfully: %lu.\n", sValueName, valueData);
 
-    RegCloseKey(hKey);
     return 0;
 }
 
