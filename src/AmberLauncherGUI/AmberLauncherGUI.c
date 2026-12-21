@@ -1344,16 +1344,6 @@ _Panel_TweakerOptionsSelector(AppGUI *pApp)
         }
     }
 
-    /* Set active button */
-    if (pTweaker->sImageTitle[pTweaker->dSelectedOption])
-    {
-        button_state(pButtonOpt[pTweaker->dSelectedOption], ekGUI_ON);
-    }
-    else if (pTweaker->sImageTitle[0])
-    {
-        button_state(pButtonOpt[0], ekGUI_ON);
-    }
-
     /* Layout: Selector */
     for (i = 0; i < pTweaker->dMaxOptions; i++)
     {
@@ -1382,6 +1372,11 @@ _Panel_TweakerOptionsSelector(AppGUI *pApp)
 
     /* Panel: Main */
     panel_layout(pPanelMain, pLayoutMain);
+
+    /* Select after layout so NAppGUI can update the whole radio group. */
+    if (pTweaker->dSelectedOption < pTweaker->dMaxOptions &&
+        !str_empty(pTweaker->sImageTitle[pTweaker->dSelectedOption]))
+        button_state(pButtonOpt[pTweaker->dSelectedOption], ekGUI_ON);
 
     return pPanelMain;
 }

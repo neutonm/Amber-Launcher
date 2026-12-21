@@ -9,31 +9,37 @@ local _TweakerWizardEntries = {
     },
     {
         tag = "keyboard",
+        default = 0,
         { imagePath = "Data/Launcher/Assets/tweak-mm7-modern.png" },
         { imagePath = "Data/Launcher/Assets/tweak-mm7-classical.png" }
     },
     {
         tag = "strafe",
+        default = 0,
         { imagePath = "Data/Launcher/Assets/tweak-mm7-strafe-a.gif" },
         { imagePath = "Data/Launcher/Assets/tweak-mm7-strafe-b.gif" },
     },
     {
         tag = "gui",
+        default = 0,
         { imagePath = "Data/Launcher/Assets/tweak-mm7-gui-a.jpg" },
         { imagePath = "Data/Launcher/Assets/tweak-mm7-gui-b.jpg" }
     },
     {
         tag = "david",
+        default = 1,
         { imagePath = "Data/Launcher/Assets/tweak-mm7-daveher-a.jpg" },
         { imagePath = "Data/Launcher/Assets/tweak-mm7-daveher-b.jpg" }
     },
     {
         tag = "mapicons",
+        default = 0,
         { imagePath = "Data/Launcher/Assets/tweak-amber-mapicons-a.jpg" },
         { imagePath = "Data/Launcher/Assets/tweak-amber-mapicons-b.jpg" }
     },
     {
         tag = "desktoplink",
+        default = 0,
         {},
         {}
     }
