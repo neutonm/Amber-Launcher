@@ -50,7 +50,7 @@ return {
     ["wizard.rendermode.choice.2"]  = "Hardware",
     ["wizard.keyboard.choice.1"]    = "Modern",
     ["wizard.keyboard.choice.2"]    = "Klassisch",
-    ["wizard.keyboard.info"]        = "Wähle eine Tastaturbelegung. Sie ersetzt die bisherige Belegung im Spiel.\nModern verwendet WASD mit Mausblick, Klassisch die Pfeiltasten ohne Mausblick.",
+    ["wizard.keyboard.info"]        = "Wähle eine Tastaturbelegung. Sie ersetzt die bisherige Belegung im Spiel.\nDer Mausblick ist beim Start mit „Modern“ (WASD) an und mit „Klassisch“ (Pfeiltasten) aus. Du kannst ihn jederzeit umschalten.",
     ["wizard.strafe.choice.1"]      = "Seitwärts bewegen",
     ["wizard.strafe.choice.2"]      = "Drehen",
     ["wizard.strafe.info"]          = "Ändert die Funktion der Links- und Rechts-Tasten im Spiel:\n * Seitwärts bewegen: Bewegt die Spielfigur nach links oder rechts, ohne die Blickrichtung zu ändern.\n * Drehen: Dreht die Blickrichtung nach links oder rechts.",

@@ -50,7 +50,7 @@ return {
     ["wizard.rendermode.choice.2"]  = "Hardware",
     ["wizard.keyboard.choice.1"]    = "Moderna",
     ["wizard.keyboard.choice.2"]    = "Clásica",
-    ["wizard.keyboard.info"]        = "Elige una distribución de teclado. Sustituirá las teclas asignadas en el juego.\nLa moderna usa WASD y vista con el ratón. La clásica usa las flechas sin vista con el ratón.",
+    ["wizard.keyboard.info"]        = "Elige una distribución de teclado. Sustituirá las teclas asignadas en el juego.\nLa vista con el ratón se inicia activada en Moderna (WASD) y desactivada en Clásica (flechas). Puedes alternarla en ambas.",
     ["wizard.strafe.choice.1"]      = "Desplazamiento lateral",
     ["wizard.strafe.choice.2"]      = "Giro",
     ["wizard.strafe.info"]          = "Cambia la función de las teclas Izquierda y Derecha dentro del juego:\n * Desplazamiento lateral: mueve al personaje a la izquierda o a la derecha sin cambiar su orientación.\n * Giro: gira la vista a la izquierda o a la derecha.",

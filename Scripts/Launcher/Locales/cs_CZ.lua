@@ -50,7 +50,7 @@ return {
     ["wizard.rendermode.choice.2"]  = "Hardwarový",
     ["wizard.keyboard.choice.1"]    = "Moderní",
     ["wizard.keyboard.choice.2"]    = "Klasické",
-    ["wizard.keyboard.info"]        = "Vyberte rozložení kláves. Nahradí stávající přiřazení ve hře.\nModerní používá WASD a rozhlížení myší. Klasické používá šipky bez rozhlížení myší.",
+    ["wizard.keyboard.info"]        = "Vyberte rozložení kláves. Nahradí stávající přiřazení ve hře.\nRozhlížení myší je při spuštění u moderního rozložení (WASD) zapnuté a u klasického (šipky) vypnuté. V obou ho lze přepínat.",
     ["wizard.strafe.choice.1"]      = "Pohyb do strany",
     ["wizard.strafe.choice.2"]      = "Otáčení",
     ["wizard.strafe.info"]          = "Mění funkci kláves Vlevo a Vpravo ve hře:\n * Pohyb do strany: posouvá postavu doleva nebo doprava beze změny směru pohledu.\n * Otáčení: otáčí pohled doleva nebo doprava.",

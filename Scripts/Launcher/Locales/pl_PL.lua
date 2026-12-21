@@ -50,7 +50,7 @@ return {
     ["wizard.rendermode.choice.2"]  = "Sprzętowy",
     ["wizard.keyboard.choice.1"]    = "Nowoczesny",
     ["wizard.keyboard.choice.2"]    = "Klasyczny",
-    ["wizard.keyboard.info"]        = "Wybierz układ klawiszy. Zastąpi on obecne przypisania w grze.\nNowoczesny używa WASD i rozglądania się myszą. Klasyczny używa strzałek bez rozglądania się myszą.",
+    ["wizard.keyboard.info"]        = "Wybierz układ klawiszy. Zastąpi on obecne przypisania w grze.\nRozglądanie się myszą jest na starcie włączone w układzie nowoczesnym (WASD), a wyłączone w klasycznym (strzałki). Można je przełączać w obu.",
     ["wizard.strafe.choice.1"]      = "Ruch w bok",
     ["wizard.strafe.choice.2"]      = "Obrót",
     ["wizard.strafe.info"]          = "Zmienia działanie klawiszy W lewo i W prawo w grze:\n * Ruch w bok: przesuwa postać w lewo lub w prawo bez zmiany kierunku patrzenia.\n * Obrót: obraca widok w lewo lub w prawo.",

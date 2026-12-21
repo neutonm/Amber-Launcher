@@ -50,7 +50,7 @@ return {
     ["wizard.rendermode.choice.2"]  = "Hardware",
     ["wizard.keyboard.choice.1"]    = "Moderna",
     ["wizard.keyboard.choice.2"]    = "Classica",
-    ["wizard.keyboard.info"]        = "Scegli una configurazione per sostituire i tasti attuali del gioco.\nLa moderna usa WASD e la visuale con il mouse. La classica usa le frecce senza visuale con il mouse.",
+    ["wizard.keyboard.info"]        = "Scegli una configurazione per sostituire i tasti attuali del gioco.\nAll’avvio la visuale con il mouse è attiva con Moderna (WASD) e disattivata con Classica (frecce). Puoi cambiarla in gioco.",
     ["wizard.strafe.choice.1"]      = "Spostamento laterale",
     ["wizard.strafe.choice.2"]      = "Rotazione",
     ["wizard.strafe.info"]          = "Cambia la funzione dei tasti Sinistra e Destra nel gioco:\n * Spostamento laterale: sposta il personaggio a sinistra o a destra senza modificarne l'orientamento.\n * Rotazione: ruota la visuale a sinistra o a destra.",

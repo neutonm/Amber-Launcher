@@ -50,7 +50,7 @@ return {
     ["wizard.rendermode.choice.2"]  = "Hardveres",
     ["wizard.keyboard.choice.1"]    = "Modern",
     ["wizard.keyboard.choice.2"]    = "Klasszikus",
-    ["wizard.keyboard.info"]        = "Válassz billentyűkiosztást. Ez felülírja a játék jelenlegi kiosztását.\nModern – WASD és körülnézés egérrel. Klasszikus – nyílbillentyűk, egérnézet nélkül.",
+    ["wizard.keyboard.info"]        = "Válassz billentyűkiosztást. Ez felülírja a játék jelenlegi kiosztását.\nAz egérrel való körülnézés indításkor modern kiosztásnál (WASD) be van kapcsolva, klasszikusnál (nyilak) ki. Mindkét esetben kapcsolható.",
     ["wizard.strafe.choice.1"]      = "Oldalazás",
     ["wizard.strafe.choice.2"]      = "Fordulás",
     ["wizard.strafe.info"]          = "Megváltoztatja a Balra és Jobbra billentyűk működését a játékban:\n * Oldalazás: balra vagy jobbra mozgatja a karaktert a nézési irány megváltoztatása nélkül.\n * Fordulás: balra vagy jobbra fordítja a nézetet.",

@@ -272,9 +272,9 @@ function AL_ApplyKeyboardLayout(ini, choice, strafe)
     local classical = choice == 1
     -- Mouse look otherwise forces strafing even when the player selects Turn.
     if not AL.INISet(ini, "Settings", "AlwaysStrafe", tostring(1 - strafe)) or
-       not AL.INISet(ini, "Settings", "StandardStrafe", not classical and strafe == 1 and "1" or "0") or
-       not AL.INISet(ini, "Settings", "MouseLook", classical and "0" or "1") or
-       not AL.INISet(ini, "Settings", "MouseLookUseAltMode", "0") then return false end
+       not AL.INISet(ini, "Settings", "StandardStrafe", strafe == 1 and "1" or "0") or
+       not AL.INISet(ini, "Settings", "MouseLook", "1") or
+       not AL.INISet(ini, "Settings", "MouseLookUseAltMode", classical and "1" or "0") then return false end
 
     local current = AL.GetGameBindings()
     for _, binding in ipairs(bindings) do
@@ -294,7 +294,7 @@ local function _LayoutDefault(context)
 end
 
 GAME_OPTIONS.strafe.default = _LayoutDefault
-GAME_OPTIONS.mouselook.default = _LayoutDefault
+GAME_OPTIONS.mouselookstart.default = _LayoutDefault
 
 function AL_RegisterGameBindings()
     AL_RegisterOptionLine("gameKeysLine", "Controls")

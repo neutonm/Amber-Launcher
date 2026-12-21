@@ -50,7 +50,7 @@ return {
     ["wizard.rendermode.choice.2"]  = "Hardware",
     ["wizard.keyboard.choice.1"]    = "Modern",
     ["wizard.keyboard.choice.2"]    = "Classical",
-    ["wizard.keyboard.info"]        = "Choose a keyboard layout. This replaces your current game bindings.\nModern uses WASD with mouse look. Classical uses the arrow keys without mouse look.",
+    ["wizard.keyboard.info"]        = "Choose a keyboard layout. This replaces your current game bindings.\nMouse look starts on for Modern (WASD) and off for Classical (arrow keys). You can toggle it in either layout.",
     ["wizard.strafe.choice.1"]      = "Strafe",
     ["wizard.strafe.choice.2"]      = "Turn",
     ["wizard.strafe.info"]          = "Toggle to change how the Left and Right buttons function in-game:\n * Strafe: Buttons move your character sideways (left/right) without changing orientation.\n * Turn: Buttons rotate your character's viewpoint to the left or right.",

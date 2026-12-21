@@ -50,7 +50,7 @@ return {
     ["wizard.rendermode.choice.2"]  = "Matériel",
     ["wizard.keyboard.choice.1"]    = "Moderne",
     ["wizard.keyboard.choice.2"]    = "Classique",
-    ["wizard.keyboard.info"]        = "Choisissez une configuration qui remplacera les touches actuelles du jeu.\nModerne utilise WASD avec la vue à la souris. Classique utilise les flèches sans la vue à la souris.",
+    ["wizard.keyboard.info"]        = "Choisissez une configuration qui remplacera les touches actuelles du jeu.\nAu démarrage, la vue à la souris est activée en mode moderne (WASD) et désactivée en mode classique (flèches). Vous pouvez la basculer en jeu.",
     ["wizard.strafe.choice.1"]      = "Déplacement latéral",
     ["wizard.strafe.choice.2"]      = "Rotation",
     ["wizard.strafe.info"]          = "Modifie le fonctionnement des touches Gauche et Droite dans le jeu :\n * Déplacement latéral : déplace le personnage vers la gauche ou la droite sans changer son orientation.\n * Rotation : tourne la vue vers la gauche ou la droite.",
