@@ -1,4 +1,5 @@
 #include "UpdateFiles.h"
+#include "LauncherLog.h"
 #include "core/core.hxx"
 #include <core/stdint.h>
 #include "core/hfile.h"
@@ -276,6 +277,7 @@ static struct
     uint32_t            dCooldownSeconds;
     uint32_t            dConfigTimeoutMS;
     bool_t              bConfigured;
+    bool_t              bUpdateFailed;
 } _tUpdater;
 
 /******************************************************************************
@@ -482,6 +484,9 @@ _AutoUpdate_CheckVersions(
 
 static void
 _AutoUpdate_LogModVersion(AppGUI *pApp, const char *sLabel, int32_t dVersion);
+
+static void
+_AutoUpdate_RecordFailure(void);
 
 static uint32_t
 _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GUIUpdateCheck *pCheck);
@@ -3908,6 +3913,15 @@ _Locale_Check(AppGUI *pApp, InetUpdaterSession *pSession, const GUIUpdateCheck *
     }
 }
 
+static void
+_AutoUpdate_RecordFailure(void)
+{
+    /* Startup checks and manual downloads can overlap. */
+    bmutex_lock(_tUpdater.pMutex);
+    _tUpdater.bUpdateFailed = TRUE;
+    bmutex_unlock(_tUpdater.pMutex);
+}
+
 static uint32_t
 _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GUIUpdateCheck *pCheck)
 {
@@ -4439,6 +4453,10 @@ _Download_End(GUIDownload *pDownload, const uint32_t dResult)
     _Download_Update(pDownload);
     pDownload->bDone = TRUE;
     pDownload->bSuccess = dResult != 0 && !bCancelled;
+    if (!bCancelled && !pDownload->bSuccess)
+    {
+        _AutoUpdate_RecordFailure();
+    }
     if (pDownload->sRevision != NULL)
     {
         _al_printf(pOutput->pApp, "[Mods] Download %s: %s\n", pDownload->sManifest,
@@ -4705,6 +4723,7 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
                     _al_printf(pApp, "[Updater] Could not install update: %s. Rolling back.\n", sFailedPath);
                 if (!UpdateFiles_Recover())
                 {
+                    _AutoUpdate_RecordFailure();
                     _al_printf(pApp, "[Updater] Rollback incomplete. Close the game and restart the launcher.\n");
                 }
             }
@@ -4739,6 +4758,7 @@ _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUI
     InetUpdaterSession tSession = {0};
     GUIUpdateCheck     tCheck = {0};
     uint32_t           dResult;
+    bool_t             bFailed;
 
     tSession.pApp = pApp;
 
@@ -4755,27 +4775,39 @@ _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUI
     {
         dResult = UPDATE_CHECK_FAILED;
     }
+    bFailed = (dResult & (UPDATE_CHECK_FAILED | UPDATE_CHECK_PARTIAL)) != 0;
     if (bDownload)
     {
+        bool_t bAvailable = (dResult & UPDATE_CHECK_AVAILABLE) != 0;
         if (UpdateFiles_Lock())
         {
             if (!UpdateFiles_Recover())
             {
+                bFailed = TRUE;
                 _al_printf(pApp, "[Updater] Could not recover the previous update. Close the game and restart the launcher.\n");
                 dResult = 0;
             }
             else
             {
-                dResult = !tSession.bStopped && (dResult & UPDATE_CHECK_AVAILABLE) &&
+                dResult = bAvailable &&
                     _AutoUpdate_Update(pApp, &tSession, bForceDownload, pCheck) ? 1 : 0;
+                if (bAvailable && (!dResult || pApp->bUpdaterModSkipped))
+                {
+                    bFailed = TRUE;
+                }
             }
             UpdateFiles_Unlock();
         }
         else
         {
+            bFailed = TRUE;
             _al_printf(pApp, "[Updater] Could not lock the installation for update.\n");
             dResult = 0;
         }
+    }
+    if (bFailed && !_Operation_Cancelled(tSession.pCancelOperation))
+    {
+        _AutoUpdate_RecordFailure();
     }
     while (tSession.pLocales != NULL)
     {
@@ -6023,7 +6055,7 @@ _al_printf(AppGUI *pApp, const char* fmt, ...)
     bstd_vsprintf(buffer, sizeof(buffer), fmt, args);
     va_end(args);
 
-    bstd_printf("%s", buffer);
+    fputs(buffer, stdout);
     if (pApp == NULL)
     {
         return;
@@ -6321,6 +6353,15 @@ _Nappgui_Start(void)
     gdk_set_program_class(sAppID);
 #endif
 
+    if (UpdateFiles_EnsureDirectory(AL_LOG_DIR))
+    {
+        LauncherLog_Start();
+    }
+    else
+    {
+        fprintf(stderr, "[Launcher] Cannot create " AL_LOG_DIR ".\n");
+    }
+
     if (hfile_dir(".al-update") || hfile_dir(".al-update-done"))
     {
         if (!UpdateFiles_Lock() || !UpdateFiles_Recover())
@@ -6567,6 +6608,7 @@ _Nappgui_End(AppGUI **pApp)
     /* Finalize */
     AppCore_free(&(*pApp)->pAppCore);
     heap_delete(pApp, AppGUI);
+    LauncherLog_Finish(_tUpdater.bUpdateFailed);
     if (bRestart)
         UpdateFiles_Restart(sGame);
 }

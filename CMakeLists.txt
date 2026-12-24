@@ -376,7 +376,7 @@ install(FILES
     DESTINATION .)
 
 # Extra folders
-install(DIRECTORY ${CMAKE_SOURCE_DIR}/Data     DESTINATION .)
+install(DIRECTORY ${CMAKE_SOURCE_DIR}/Data     DESTINATION . PATTERN "Launcher/Logs" EXCLUDE)
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/Scripts  DESTINATION .)
 
 # ------------------------------------------------------------------------------

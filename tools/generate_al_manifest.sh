@@ -40,6 +40,7 @@ cd "$root_dir"
 } | LC_ALL=C sort -z | while IFS= read -r -d '' rel; do
     # Localisation is distributed independently. Bundled ZIPs are offline fallbacks.
     case "$rel" in
+        Data/Launcher/Logs/*) continue ;;
         Data/Launcher/Localisation/*|Data/Launcher/Archives/mm7_core-*.zip) continue ;;
         Data/Launcher/Archives/mm7_shared-*.zip|Data/Launcher/Archives/amber_mod-*.zip) continue ;;
     esac

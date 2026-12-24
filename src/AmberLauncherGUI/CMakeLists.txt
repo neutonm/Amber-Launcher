@@ -5,7 +5,12 @@ set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME NAppGUIDesktop)
 nap_desktop_app(AmberLauncherGUI "AmberLauncher" NRC_EMBEDDED)
 set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "${saved_install_component}")
 unset(saved_install_component)
-target_sources(AmberLauncherGUI PRIVATE UpdateFiles.c)
+target_sources(AmberLauncherGUI PRIVATE
+    UpdateFiles.c
+    LauncherLog.c
+    LauncherLog.unix.c
+    LauncherLog.win.c
+)
 target_include_directories(AmberLauncherGUI PRIVATE
     ${PROJECT_SOURCE_DIR}/include
 )
