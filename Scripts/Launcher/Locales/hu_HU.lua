@@ -168,6 +168,7 @@ return {
     ["updater.success"]             = "A frissítés sikerült!",
     ["updater.localeFailed"]        = "Nem sikerült teljesen alkalmazni a mod kiválasztott fordítását.",
     ["updater.modSkipped"]          = "Figyelem: a mod jegyzékfájlja nem volt elérhető, ezért a mod frissítése kimaradt.",
+    ["updater.newMods"]             = "Új modok érhetők el: %s. Kapcsold be őket a Modok menüben.",
     ["updater.restart"]             = "Az indító most újraindul…",
     ["updater.restartOnClose"]      = "A módosítások érvényesítéséhez indítsd újra az indítót.",
     ["mods.settings.read"]          = "Nem sikerült beolvasni a mod beállításait.",

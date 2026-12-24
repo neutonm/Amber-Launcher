@@ -168,6 +168,7 @@ return {
     ["updater.success"]             = "¡Actualización completada!",
     ["updater.localeFailed"]        = "No se pudo terminar de aplicar la traducción seleccionada del mod.",
     ["updater.modSkipped"]          = "Aviso: el manifiesto del mod no estaba disponible, por lo que se omitió su actualización.",
+    ["updater.newMods"]             = "Hay nuevos mods disponibles: %s. Actívalos en Mods.",
     ["updater.restart"]             = "El lanzador se reiniciará ahora…",
     ["updater.restartOnClose"]      = "Reinicia el lanzador para que los cambios surtan efecto.",
     ["mods.settings.read"]          = "No se puede leer la configuración del mod.",

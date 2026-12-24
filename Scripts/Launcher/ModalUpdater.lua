@@ -2,6 +2,7 @@
 -- DESCRIPTION: Launcher / Mod Updater script
 
 local _oldMods = {}
+local _newMods = {}
 local _localeFailed
 
 local function _isVersionNewer(vNew, vOld)
@@ -24,6 +25,9 @@ local function _UpdateMods()
 
     for _, m in ipairs(newMods) do
         local prev = oldById[m.id]
+        if not prev then
+            _newMods[#_newMods + 1] = AL_Text(m.root, "name", m.name or m.id)
+        end
         if prev and prev.version and m.version and
             _isVersionNewer(m.version, prev.version) and AL_IsModActive(m.id) then
             AL_print(string.format(
@@ -43,6 +47,9 @@ function AL_ShowUpdateSuccess(modSkipped, launcherUpdated, autoConfig)
     end
     if modSkipped then
         message = message.."\n\n"..AL_Text("launcher", "updater.modSkipped")
+    end
+    if #_newMods > 0 then
+        message = message.."\n\n"..AL_Text("launcher", "updater.newMods"):format(table.concat(_newMods, ", "))
     end
     if launcherUpdated then
         local key = autoConfig and "updater.restart" or "updater.restartOnClose"
@@ -71,6 +78,7 @@ end
 function events.BeforeUpdate(gameUpdate)
 
     _oldMods = AL_ScanMods()
+    _newMods = {}
     _localeFailed = false
 end
 

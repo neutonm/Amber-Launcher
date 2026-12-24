@@ -168,6 +168,7 @@ return {
     ["updater.success"]             = "Update successful!",
     ["updater.localeFailed"]        = "Could not finish applying the selected mod translation.",
     ["updater.modSkipped"]          = "Warning: the mod manifest was unavailable, so the mod update was skipped.",
+    ["updater.newMods"]             = "New mods are available: %s. Enable them in Mods.",
     ["updater.restart"]             = "The launcher will restart now…",
     ["updater.restartOnClose"]      = "Restart the launcher for the changes to take effect.",
     ["mods.settings.read"]          = "Cannot read mod settings.",

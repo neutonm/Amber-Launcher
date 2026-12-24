@@ -168,6 +168,7 @@ return {
     ["updater.success"]             = "Aktualizacja zakończona pomyślnie!",
     ["updater.localeFailed"]        = "Nie udało się w pełni zastosować wybranego tłumaczenia moda.",
     ["updater.modSkipped"]          = "Uwaga: manifest moda był niedostępny, więc pominięto jego aktualizację.",
+    ["updater.newMods"]             = "Dostępne są nowe mody: %s. Włącz je w sekcji Mody.",
     ["updater.restart"]             = "Launcher zostanie teraz uruchomiony ponownie…",
     ["updater.restartOnClose"]      = "Uruchom launcher ponownie, aby zmiany zostały zastosowane.",
     ["mods.settings.read"]          = "Nie można odczytać ustawień moda.",

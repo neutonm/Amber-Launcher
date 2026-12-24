@@ -168,6 +168,7 @@ return {
     ["updater.success"]             = "Update erfolgreich!",
     ["updater.localeFailed"]        = "Die gewählte Mod-Übersetzung konnte nicht vollständig angewendet werden.",
     ["updater.modSkipped"]          = "Warnung: Das Mod-Manifest war nicht verfügbar. Das Mod-Update wurde übersprungen.",
+    ["updater.newMods"]             = "Neue Mods verfügbar: %s. Aktiviere sie unter Mods.",
     ["updater.restart"]             = "Der Launcher wird jetzt neu gestartet…",
     ["updater.restartOnClose"]      = "Starte den Launcher neu, damit die Änderungen wirksam werden.",
     ["mods.settings.read"]          = "Die Mod-Einstellungen konnten nicht gelesen werden.",
