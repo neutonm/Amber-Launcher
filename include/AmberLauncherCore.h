@@ -65,6 +65,26 @@ AmberLauncher_ProcessUISideButton(struct AppCore *pApp, unsigned int dButtonTag)
 extern CAPI CBOOL
 AmberLauncher_ExecuteSVarLuaFunction(struct AppCore *pApp, const SVar *pVar);
 
+/**
+ * @relatedalso AmberLauncher
+ * @brief       Hashes a file and reports the cumulative byte count after each buffer.
+ *
+ * @param       sPath       Local file path.
+ * @param       fnProgress  Optional synchronous progress callback.
+ * @param       pContext    Caller state passed to the callback.
+ * @return      Hex digest to free with free(), or NULL on failure.
+ */
+extern char *
+AmberLauncher_SHA256_HashFileProgress(const char *sPath,
+    void (*fnProgress)(void *pContext, uint64 dBytes), void *pContext);
+
+/**
+ * @relatedalso AmberLauncher
+ * @brief       Hashes a file without reporting progress.
+ *
+ * @param       sPath  Local file path.
+ * @return      Hex digest to free with free(), or NULL on failure.
+ */
 extern char *
 AmberLauncher_SHA256_HashFile(const char *sPath);
 

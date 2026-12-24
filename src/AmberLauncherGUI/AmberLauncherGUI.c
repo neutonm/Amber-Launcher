@@ -190,7 +190,9 @@ typedef struct GUIOperation
     Label              *pFilePath;
     Label              *pFileBytes;
     String             *sPendingPath;
-    uint64_t            dVerifiedBytes;
+    uint64_t            dProcessedBytes;
+    uint64_t            dDownloadStart;
+    uint32_t            dDisplayedSeconds;
     uint64_t            dTotalBytes;
     bool_t              bProgressChanged;
     bool_t              bCancelled;
@@ -243,6 +245,12 @@ typedef struct
     uint64_t            dVerifiedBytes;
     uint64_t            dTotalBytes;
 } InetUpdaterSession;
+
+typedef struct
+{
+    InetUpdaterSession *pSession;
+    uint64_t            dFileSize;
+} FileVerification;
 
 typedef struct
 {
@@ -448,8 +456,8 @@ _AutoUpdate_SetCooldown(InetUpdaterSession *pSession, uint32_t dStatus, const ch
  * @brief       Creates the file details row above the progress bar.
  *
  * @param       bar    Overall progress bar.
- * @param       path   Receives the local path label.
- * @param       bytes  Receives the verified byte count label.
+ * @param       path   Receives the filename label.
+ * @param       bytes  Receives the processed byte count label.
  * @return      Layout containing the file details and progress bar.
  */
 static Layout *
@@ -481,8 +489,39 @@ _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GU
 static String *
 _AutoUpdate_FileURL(const char *sManifestURL, const char *sPath);
 
+/**
+ * @relatedalso InetUpdaterSession
+ * @brief       Publishes completed bytes plus the current verification offset.
+ *
+ * @param       pSession  Active update.
+ * @param       dOffset   Bytes processed in the current file.
+ */
+static void
+_AutoUpdate_Progress(InetUpdaterSession *pSession, uint64_t dOffset);
+
+/**
+ * @relatedalso FileVerification
+ * @brief       Reports partial progress until the digest has been checked.
+ *
+ * @param       pContext  Current verification.
+ * @param       dBytes    Bytes hashed so far.
+ */
+static void
+_AutoUpdate_HashProgress(void *pContext, uint64 dBytes);
+
+/**
+ * @relatedalso InetUpdaterSession
+ * @brief       Checks the file size and digest, optionally reporting verification.
+ *
+ * @param       sPath     File to read, including a possible staging directory.
+ * @param       pFile     Expected manifest entry.
+ * @param       pSession  Active update, or NULL for a silent check.
+ * @param       sLocal    Destination shown in the log.
+ * @return      TRUE when the file matches the manifest.
+ */
 static bool_t
-_AutoUpdate_FileMatches(const char *sPath, const InetUpdaterFile *pFile);
+_AutoUpdate_FileMatches(const char *sPath, const InetUpdaterFile *pFile,
+    InetUpdaterSession *pSession, const char *sLocal);
 
 /**
  * @relatedalso InetUpdaterSession
@@ -3188,10 +3227,12 @@ _FileProgress(Progress *bar, Label **path, Label **bytes)
 
     label_width(*path, 1.f);
     label_trim(*path, ekELLIPBEGIN);
-    label_size_text(*bytes, "(8888.8 / 8888.8 MB)");
+    label_size_text(*bytes, "88:88  (8888.8 / 8888.8 MB)");
     label_align(*bytes, ekRIGHT);
     layout_label(row, *path, 0, 0);
     layout_label(row, *bytes, 1, 0);
+    layout_halign(row, 0, 0, ekJUSTIFY);
+    layout_halign(row, 1, 0, ekJUSTIFY);
     layout_hexpand(row, 0);
     layout_hmargin(row, 0, 8.f);
     layout_layout(layout, row, 0, 0);
@@ -3807,8 +3848,8 @@ _Locale_Current(const LocaleUpdate *pLocale)
     if (bCurrent)
     {
         arrst_foreach(file, pLocale->pManifest->files, InetUpdaterFile)
-            String *sPath = str_cpath("%s/%s", tc(pLocale->sDestination), tc(file->path));
-            bCurrent = _AutoUpdate_FileMatches(tc(sPath), file);
+            String *sPath   = str_cpath("%s/%s", tc(pLocale->sDestination), tc(file->path));
+            bCurrent        = _AutoUpdate_FileMatches(tc(sPath), file, NULL, NULL);
             str_destroy(&sPath);
             if (!bCurrent)
                 break;
@@ -3992,20 +4033,71 @@ _AutoUpdate_FileURL(const char *sManifestURL, const char *sPath)
     return sURL;
 }
 
-static bool_t
-_AutoUpdate_FileMatches(const char *sPath, const InetUpdaterFile *pFile)
+static void
+_AutoUpdate_Progress(InetUpdaterSession *pSession, uint64_t dOffset)
 {
-    uint64_t dSize;
-    char *sHash;
-    bool_t bMatches;
+    GUIOperation *pOperation = pSession->pCancelOperation;
+    uint64_t      dProcessed = pSession->dVerifiedBytes + dOffset;
+    real32_t      fProgress  = pSession->dTotalBytes != 0 ?
+        (real32_t)((double)dProcessed / (double)pSession->dTotalBytes) : 1.f;
+
+    if (pOperation != NULL)
+    {
+        bmutex_lock(pOperation->pMutex);
+        pOperation->dProcessedBytes  = dProcessed;
+        pOperation->fProgress        = fProgress;
+        pOperation->bProgressChanged = TRUE;
+        bmutex_unlock(pOperation->pMutex);
+    }
+    else
+    {
+        _Operation_Progress(pSession->pApp, fProgress);
+    }
+}
+
+static void
+_AutoUpdate_HashProgress(void *pContext, uint64 dBytes)
+{
+    FileVerification *pCheck = pContext;
+
+    /* Only the caller can commit the final buffer after a matching digest. */
+    if (dBytes < pCheck->dFileSize)
+    {
+        _AutoUpdate_Progress(pCheck->pSession, dBytes);
+    }
+}
+
+static bool_t
+_AutoUpdate_FileMatches(const char *sPath, const InetUpdaterFile *pFile,
+    InetUpdaterSession *pSession, const char *sLocal)
+{
+    FileVerification tCheck;
+    uint64_t         dSize;
+    char            *sHash;
+    bool_t           bMatches;
 
     if (!bfile_lstat(sPath, NULL, &dSize, NULL, NULL) || dSize != pFile->size)
     {
         return FALSE;
     }
-    sHash = AmberLauncher_SHA256_HashFile(sPath);
+    if (pSession != NULL)
+    {
+        _Transfer_Log(pSession->pApp, pSession->pOutput, "[Updater] Verifying %s (%.1f %s)...\n", sLocal,
+            (double)dSize / (dSize < 1000000 ? 1000. : 1000000.), dSize < 1000000 ? "KB" : "MB");
+        tCheck.pSession  = pSession;
+        tCheck.dFileSize = dSize;
+        sHash            = AmberLauncher_SHA256_HashFileProgress(sPath, _AutoUpdate_HashProgress, &tCheck);
+    }
+    else
+    {
+        sHash = AmberLauncher_SHA256_HashFile(sPath);
+    }
     bMatches = sHash != NULL && str_equ_nocase(tc(pFile->sha256), sHash);
     free(sHash);
+    if (!bMatches && pSession != NULL)
+    {
+        _AutoUpdate_Progress(pSession, 0);
+    }
     return bMatches;
 }
 
@@ -4105,7 +4197,6 @@ _AutoUpdate_Update_DownloadFiles(
         String *sParent = NULL;
         const char *sFailure = NULL;
         bool_t bSuccess = !_Operation_Cancelled(pSession->pCancelOperation);
-        real32_t fProgress;
 
         if (bSuccess && pOperation != NULL)
         {
@@ -4116,10 +4207,10 @@ _AutoUpdate_Update_DownloadFiles(
             bmutex_unlock(pOperation->pMutex);
         }
 
-        if (bSuccess && (bForceDownload || (!_AutoUpdate_FileMatches(tc(sLocal), elem) &&
+        if (bSuccess && (bForceDownload || (!_AutoUpdate_FileMatches(tc(sLocal), elem, pSession, tc(sLocal)) &&
             !(bGameFiles && _ConvertedTrackMatches(sDestination, elem)))))
         {
-            if (bForceDownload || !_AutoUpdate_FileMatches(tc(sTemporary), elem))
+            if (bForceDownload || !_AutoUpdate_FileMatches(tc(sTemporary), elem, pSession, tc(sLocal)))
             {
                 Stream *pBody, *pFile = NULL;
                 uint32_t dStatus = 0;
@@ -4127,7 +4218,22 @@ _AutoUpdate_Update_DownloadFiles(
 
                 _Transfer_Log(pApp, pSession->pOutput, "[Updater] Downloading %s (%.1f %s)...\n", tc(sLocal),
                     (double)elem->size / (elem->size < 1000000 ? 1000. : 1000000.), elem->size < 1000000 ? "KB" : "MB");
+                /* NAppGUI returns the complete body. Time the wait separately from hashing. */
+                if (pOperation != NULL)
+                {
+                    bmutex_lock(pOperation->pMutex);
+                    pOperation->dDownloadStart   = btime_now();
+                    pOperation->bProgressChanged = TRUE;
+                    bmutex_unlock(pOperation->pMutex);
+                }
                 pBody = _AutoUpdate_Get(pSession, tc(sLink), &dStatus, &eError);
+                if (pOperation != NULL)
+                {
+                    bmutex_lock(pOperation->pMutex);
+                    pOperation->dDownloadStart   = 0;
+                    pOperation->bProgressChanged = TRUE;
+                    bmutex_unlock(pOperation->pMutex);
+                }
                 bSuccess = pBody != NULL && eError == ekIOK && dStatus >= 200 && dStatus < 300;
                 if (!bSuccess)
                 {
@@ -4175,7 +4281,7 @@ _AutoUpdate_Update_DownloadFiles(
                 if (bSuccess)
                 {
                     sFailure = "Could not verify downloaded file";
-                    bSuccess = _AutoUpdate_FileMatches(tc(sTemporary), elem);
+                    bSuccess = _AutoUpdate_FileMatches(tc(sTemporary), elem, pSession, tc(sLocal));
                 }
             }
             bSuccess = bSuccess && !_Operation_Cancelled(pSession->pCancelOperation);
@@ -4212,20 +4318,7 @@ _AutoUpdate_Update_DownloadFiles(
             return FALSE;
         }
         pSession->dVerifiedBytes += elem->size;
-        fProgress = pSession->dTotalBytes != 0 ?
-            (real32_t)((double)pSession->dVerifiedBytes / (double)pSession->dTotalBytes) : 1.f;
-        if (pOperation != NULL)
-        {
-            bmutex_lock(pOperation->pMutex);
-            pOperation->dVerifiedBytes   = pSession->dVerifiedBytes;
-            pOperation->fProgress        = fProgress;
-            pOperation->bProgressChanged = TRUE;
-            bmutex_unlock(pOperation->pMutex);
-        }
-        else
-        {
-            _Operation_Progress(pApp, fProgress);
-        }
+        _AutoUpdate_Progress(pSession, 0);
     arrst_end()
     return !_Operation_Cancelled(pSession->pCancelOperation);
 }
@@ -5476,7 +5569,9 @@ _Operation_Update(GUIOperation *pOperation)
     bool_t    bProgressChanged;
     real32_t  fProgress;
     bool_t    bRequest;
-    uint64_t  dVerified;
+    uint64_t  dStart;
+    uint32_t  dSeconds = 0;
+    uint64_t  dProcessed;
     uint64_t  dTotal;
     String   *sPath;
 
@@ -5485,7 +5580,8 @@ _Operation_Update(GUIOperation *pOperation)
     pOperation->sLog             = NULL;
     bProgressChanged             = pOperation->bProgressChanged;
     fProgress                    = pOperation->fProgress;
-    dVerified                    = pOperation->dVerifiedBytes;
+    dStart                       = pOperation->dDownloadStart;
+    dProcessed                   = pOperation->dProcessedBytes;
     dTotal                       = pOperation->dTotalBytes;
     sPath                        = pOperation->sPendingPath;
     pOperation->sPendingPath     = NULL;
@@ -5510,16 +5606,33 @@ _Operation_Update(GUIOperation *pOperation)
     {
         progress_value(pOperation->pProgress, fProgress);
     }
-    if (bProgressChanged && pOperation->pFileBytes != NULL)
+    if (dStart != 0)
+    {
+        uint64_t dNow = btime_now();
+
+        if (dNow > dStart)
+        {
+            dSeconds = (uint32_t)((dNow - dStart) / 1000000);
+        }
+    }
+    if (pOperation->pFileBytes != NULL && (bProgressChanged || dSeconds != pOperation->dDisplayedSeconds))
     {
         double  dUnit  = dTotal < 1000000 ? 1000. : 1000000.;
-        String *sBytes = str_printf("(%.1f / %.1f %s)", (double)dVerified / dUnit,
+        String *sBytes = str_printf("(%.1f / %.1f %s)", (double)dProcessed / dUnit,
             (double)dTotal / dUnit, dUnit == 1000. ? "KB" : "MB");
 
         if (sPath != NULL)
         {
-            label_text(pOperation->pFilePath, tc(sPath));
+            label_text(pOperation->pFilePath, str_filename(tc(sPath)));
         }
+        if (dStart != 0)
+        {
+            String *sTimed = str_printf("%02u:%02u  %s", dSeconds / 60, dSeconds % 60, tc(sBytes));
+
+            str_destroy(&sBytes);
+            sBytes = sTimed;
+        }
+        pOperation->dDisplayedSeconds = dSeconds;
         label_text(pOperation->pFileBytes, tc(sBytes));
         str_destroy(&sBytes);
     }

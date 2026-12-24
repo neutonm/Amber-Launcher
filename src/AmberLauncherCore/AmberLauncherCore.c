@@ -1213,9 +1213,17 @@ AmberLauncher_Log(AppCore *pApp, const char *sFormat, ...)
 char *
 AmberLauncher_SHA256_HashFile(const char *sPath)
 {
+    return AmberLauncher_SHA256_HashFileProgress(sPath, NULL, NULL);
+}
+
+char *
+AmberLauncher_SHA256_HashFileProgress(const char *sPath,
+    void (*fnProgress)(void *pContext, uint64 dBytes), void *pContext)
+{
     FILE            *fp;
     unsigned char   sBuf[AL_SHA_BUF];
     size_t          dNread;
+    uint64          dBytes = 0;
     SHA256_Context  tCtx;
     unsigned char   sDigest[SHA256_HASH_SIZE];
     char            *sHex;
@@ -1237,6 +1245,11 @@ AmberLauncher_SHA256_HashFile(const char *sPath)
     while ((dNread = fread(sBuf, 1, AL_SHA_BUF, fp)) > 0) 
     {
         sha256_add_bytes(&tCtx, sBuf, dNread);
+        if (fnProgress != NULL)
+        {
+            dBytes += dNread;
+            fnProgress(pContext, dBytes);
+        }
     }
 
     if (ferror(fp))
@@ -1250,7 +1263,9 @@ AmberLauncher_SHA256_HashFile(const char *sPath)
 
     sHex = (char *)malloc(SHA256_HASH_SIZE * 2 + 1);
     if (sHex == NULL)
+    {
         return NULL;
+    }
 
     _SHA256toHex(sDigest, sHex);
     return sHex;
