@@ -4645,6 +4645,13 @@ Callback_OnWindowHotkeyF6(AppGUI* pApp, Event *e)
     unref(e);
 }
 
+static bool_t
+_UpdateCheck_Enabled(AppGUI *pApp)
+{
+    const SVar tCheck = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_CHECK_UPDATES");
+    return !SVAR_IS_BOOL(tCheck) || SVAR_GET_BOOL(tCheck);
+}
+
 void
 Callback_OnButtonConfigure(AppGUI *pApp, Event *e)
 {
@@ -4658,14 +4665,13 @@ Callback_OnButtonConfigure(AppGUI *pApp, Event *e)
 
     if (FLAG_HAS(dFlags, FLAG_PANEL_STATE_END))
     {
-        const SVar tCheck = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_CHECK_UPDATES");
         if (pApp->dConfigCheckDeadline != 0)
         {
             return;
         }
         pApp->bOfferUpdate = FALSE;
         ++pApp->dUpdateCheckGeneration;
-        pApp->bCheckUpdates = !SVAR_IS_BOOL(tCheck) || SVAR_GET_BOOL(tCheck);
+        pApp->bCheckUpdates = _UpdateCheck_Enabled(pApp);
         GUIThread_SchedulePanelSet(pApp, CPANEL_MAIN, FLAG_PANEL_NONE);
         return;
     }
@@ -5712,11 +5718,8 @@ _Nappgui_Update(AppGUI *pApp, const real64_t prtime, const real64_t crtime)
     }
     if (pApp->dStatusGameID != pApp->pAppCore->dActiveGameID)
     {
-        if (pApp->bOfferUpdate)
-        {
-            pApp->bCheckUpdates = FALSE;
-            pApp->bOfferUpdate = FALSE;
-        }
+        pApp->bCheckUpdates = pApp->pAppCore->dActiveGameID != 0 && _UpdateCheck_Enabled(pApp);
+        pApp->bOfferUpdate = FALSE;
         pApp->dConfigCheckDeadline = 0;
         pApp->dStatusGameID = pApp->pAppCore->dActiveGameID;
         ++pApp->dUpdateCheckGeneration;
@@ -6185,10 +6188,7 @@ _Nappgui_Start(void)
     AmberLauncher_Start(pApp->pAppCore);
     if (_tUpdater.pMutex == NULL)
         _AutoUpdate_InitLimiter(pApp);
-    {
-        const SVar tCheckUpdates = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "LAUNCHER_CHECK_UPDATES");
-        pApp->bCheckUpdates = !SVAR_IS_BOOL(tCheckUpdates) || SVAR_GET_BOOL(tCheckUpdates);
-    }
+    pApp->bCheckUpdates = _UpdateCheck_Enabled(pApp);
 
     /* Main Window */
     pPanel                  = _Panel_GetRoot(pApp);
