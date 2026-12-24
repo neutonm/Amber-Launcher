@@ -29,6 +29,7 @@ return {
                 "D:\\Games\\",
                 "D:\\GOG Galaxy\\Games\\",
                 "D:\\GOG Games\\",
+                "D:\\",
             }
         elseif OS_NAME == "Linux" then
             local homePath  = os.getenv("HOME")
