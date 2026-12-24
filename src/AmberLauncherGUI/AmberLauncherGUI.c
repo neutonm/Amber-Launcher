@@ -6058,6 +6058,20 @@ _Nappgui_Start(void)
 #ifdef _WIN32
     WCHAR sProbe[64];
     HANDLE hProbe;
+    static WCHAR sExecutable[32768];
+    DWORD dLength       = GetModuleFileNameW(NULL, sExecutable, 32768);
+    WCHAR *pSeparator   = dLength && dLength < 32768 ? wcsrchr(sExecutable, L'\\') : NULL;
+    if (pSeparator)
+    {
+        /* Keep the trailing separator for drive roots. */
+        pSeparator[1] = L'\0';
+    }
+    if (!pSeparator || !SetCurrentDirectoryW(sExecutable))
+    {
+        MessageBoxW(NULL, L"Cannot access the folder containing AmberLauncher.exe.",
+            L"AmberLauncher", MB_OK | MB_ICONERROR);
+        exit(EXIT_FAILURE);
+    }
     _Win32_SetupConsole();
     swprintf(sProbe, 64, L".al-write-%lu.tmp", GetCurrentProcessId());
     hProbe = CreateFileW(sProbe, GENERIC_WRITE | DELETE, 0, NULL, CREATE_NEW,
