@@ -26,8 +26,8 @@ return {
     install     = install,
 
     options = {
-        { id = "textures", title = "HD textures",       type = UIWIDGET.CHECKBOX, default = true },
-        { id = "water",    title = "HD water textures", type = UIWIDGET.CHECKBOX, default = true }
+        { id = "textures", title = "HD textures",       tooltip = "Use high-resolution scenery textures.", type = UIWIDGET.CHECKBOX, default = true },
+        { id = "water",    title = "HD water textures", tooltip = "Use high-resolution water textures.", type = UIWIDGET.CHECKBOX, default = true }
     },
 
     onApply = function(ctx)

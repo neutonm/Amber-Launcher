@@ -30,6 +30,7 @@ This mod refreshes world map by replacing the base texture with a icon-rich vers
     {
       id       = "markers",
       title    = "Map icons:",
+      tooltip  = "Choose map markers for shops, teachers, or all locations.",
       type     = UIWIDGET.RADIO,
       optTitle = {"Shops", "Teachers", "Everything"},
       values   = {"shops", "teachers", "all"},

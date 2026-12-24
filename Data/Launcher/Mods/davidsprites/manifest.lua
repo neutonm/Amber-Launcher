@@ -17,8 +17,8 @@ return {
         {src = "Assets/david.lua",                  dst = "Scripts/General/david.lua",              autoclear = true},
     },
     options = {
-        {id = "trees",      title = "New trees",    type = UIWIDGET.CHECKBOX, default = true},
-        {id = "foliage",    title = "New foliage",  type = UIWIDGET.CHECKBOX, default = true},
+        {id = "trees",      title = "New trees",    tooltip = "Use DaveHern's replacement tree sprites.", type = UIWIDGET.CHECKBOX, default = true},
+        {id = "foliage",    title = "New foliage",  tooltip = "Use DaveHern's replacement plants and foliage sprites.", type = UIWIDGET.CHECKBOX, default = true},
     },
     onApply = function(ctx)
         for id, file in pairs({trees = trees, foliage = foliage}) do

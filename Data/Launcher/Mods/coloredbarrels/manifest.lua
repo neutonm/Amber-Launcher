@@ -15,6 +15,6 @@ return {
         {src = "Assets/ColoredBarrels.lua", dst = "Scripts/General/ColoredBarrels.lua", autoclear = true},
     },
     options = {
-        {id = "enhancedHints", title = "Enhanced hints", type = UIWIDGET.CHECKBOX, default = true},
+        {id = "enhancedHints", title = "Enhanced hints", tooltip = "Show the attribute each barrel raises in its name.", type = UIWIDGET.CHECKBOX, default = true},
     },
 }
