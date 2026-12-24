@@ -192,6 +192,7 @@ typedef struct GUIOperation
     uint64_t            dTotalBytes;
     bool_t              bProgressChanged;
     bool_t              bCancelled;
+    bool_t              bCommitting;
     bool_t              bUIWaiting;
     bool_t              bUIProcessing;
     bool_t              bUIReady;
@@ -235,6 +236,7 @@ typedef struct
     bool_t              bStopped;
     uint64_t            dDeadline;
     GUIOperation       *pOutput;
+    GUIOperation       *pCancelOperation;
     ArrPt(String)      *pUpdatePaths;
 } InetUpdaterSession;
 
@@ -3479,14 +3481,14 @@ _AutoUpdate_Get(InetUpdaterSession *pSession, const char *sURL,
 
     *pStatus = 0;
     *pError  = ekIOK;
-    if (pSession->bStopped || _Operation_Cancelled(pSession->pOutput))
+    if (pSession->bStopped || _Operation_Cancelled(pSession->pCancelOperation))
     {
         *pError = ekISERVER;
         url_destroy(&pURL);
         return NULL;
     }
     bmutex_lock(_tUpdater.pMutex);
-    if (_Operation_Cancelled(pSession->pOutput))
+    if (_Operation_Cancelled(pSession->pCancelOperation))
     {
         *pError = ekIUNDEF;
         bmutex_unlock(_tUpdater.pMutex);
@@ -4055,7 +4057,7 @@ _AutoUpdate_Update_DownloadFiles(
         String *sLink = _AutoUpdate_FileURL(sManifestURL, tc(elem->path));
         String *sParent = NULL;
         const char *sFailure = NULL;
-        bool_t bSuccess = !_Operation_Cancelled(pSession->pOutput);
+        bool_t bSuccess = !_Operation_Cancelled(pSession->pCancelOperation);
 
         if (bSuccess && (bForceDownload || (!_AutoUpdate_FileMatches(tc(sLocal), elem) &&
             !(bGameFiles && _ConvertedTrackMatches(sDestination, elem)))))
@@ -4071,7 +4073,7 @@ _AutoUpdate_Update_DownloadFiles(
                 bSuccess = pBody != NULL && eError == ekIOK && dStatus >= 200 && dStatus < 300;
                 if (!bSuccess)
                 {
-                    if (!_Operation_Cancelled(pSession->pOutput))
+                    if (!_Operation_Cancelled(pSession->pCancelOperation))
                     {
                         _Transfer_Log(pApp, pSession->pOutput,
                             "[Updater] Couldn't download %s (HTTP %u, network error: %s).\n",
@@ -4118,7 +4120,7 @@ _AutoUpdate_Update_DownloadFiles(
                     bSuccess = _AutoUpdate_FileMatches(tc(sTemporary), elem);
                 }
             }
-            bSuccess = bSuccess && !_Operation_Cancelled(pSession->pOutput);
+            bSuccess = bSuccess && !_Operation_Cancelled(pSession->pCancelOperation);
             if (bSuccess && pSession->pUpdatePaths != NULL)
             {
                 arrpt_append(pSession->pUpdatePaths, str_copy(sLocal), String);
@@ -4138,7 +4140,7 @@ _AutoUpdate_Update_DownloadFiles(
                     bSuccess = bfile_rename(tc(sTemporary), tc(sLocal), NULL);
                 }
             }
-            if (!bSuccess && sFailure != NULL && !_Operation_Cancelled(pSession->pOutput))
+            if (!bSuccess && sFailure != NULL && !_Operation_Cancelled(pSession->pCancelOperation))
             {
                 _Transfer_Log(pApp, pSession->pOutput, "[Updater] %s: %s.\n", sFailure, tc(elem->path));
             }
@@ -4170,7 +4172,7 @@ _AutoUpdate_Update_DownloadFiles(
             _Operation_Progress(pApp, *fProgressIndex / fProgressMax);
         }
     arrst_end()
-    return !_Operation_Cancelled(pSession->pOutput);
+    return !_Operation_Cancelled(pSession->pCancelOperation);
 }
 
 static uint32_t
@@ -4199,6 +4201,7 @@ _Download_Main(GUIDownload *pDownload)
     }
     tSession.pApp = pApp;
     tSession.pOutput = &pDownload->tOperation;
+    tSession.pCancelOperation = tSession.pOutput;
     pManifest = _AutoUpdate_LoadManifest(pApp, &tSession, tc(pDownload->sURL));
     bSuccess = pManifest != NULL && arrst_size(pManifest->files, InetUpdaterFile) > 0;
     if (bSuccess)
@@ -4429,6 +4432,21 @@ _Download_Show(AppGUI *pApp, const char *sManifest, const char *sDestination,
     return dResult == MODAL_ACCEPT && tDownload.bSuccess;
 }
 
+/* Accept Stop until the journal is about to be committed. */
+static bool_t
+_UpdateAllow(void *context, bool_t bCommit)
+{
+    GUIOperation *pOperation = context;
+    bool_t bAllow;
+    if (pOperation == NULL)
+        return TRUE;
+    bmutex_lock(pOperation->pMutex);
+    bAllow = !pOperation->bCancelled;
+    pOperation->bCommitting = bCommit && bAllow;
+    bmutex_unlock(pOperation->pMutex);
+    return bAllow;
+}
+
 static bool_t
 _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDownload, const GUIUpdateCheck *pCheck)
 {
@@ -4519,6 +4537,7 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
             _StageMarker(pSession, tc(pLocale->sDestination), pLocale->sIndex);
     }
 
+    bSuccess = bSuccess && !_Operation_Cancelled(pSession->pCancelOperation);
     if (bSuccess)
     {
         bSuccess = UpdateFiles_Prepare(pSession->pUpdatePaths, &sFailedPath);
@@ -4528,11 +4547,16 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
         }
         else
         {
-            AmberLauncher_Update(pApp->pAppCore, CFALSE, bModUpdate);
-            bSuccess = UpdateFiles_Apply(pSession->pUpdatePaths, &sFailedPath);
+            if (!_Operation_Cancelled(pSession->pCancelOperation))
+                AmberLauncher_Update(pApp->pAppCore, CFALSE, bModUpdate);
+            bSuccess = UpdateFiles_ApplyInterruptible(pSession->pUpdatePaths, &sFailedPath,
+                _UpdateAllow, pSession->pCancelOperation);
             if (!bSuccess)
             {
-                _al_printf(pApp, "[Updater] Could not install update: %s. Rolling back.\n", sFailedPath);
+                if (_Operation_Cancelled(pSession->pCancelOperation))
+                    _al_printf(pApp, "[Updater] Rolling back.\n");
+                else
+                    _al_printf(pApp, "[Updater] Could not install update: %s. Rolling back.\n", sFailedPath);
                 if (!UpdateFiles_Recover())
                 {
                     _al_printf(pApp, "[Updater] Rollback incomplete. Close the game and restart the launcher.\n");
@@ -4548,7 +4572,8 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     }
     if (!bSuccess)
     {
-        _al_printf(pApp, "[Updater] Update failed.\n");
+        if (!_Operation_Cancelled(pSession->pCancelOperation))
+            _al_printf(pApp, "[Updater] Update failed.\n");
         return FALSE;
     }
 
@@ -4576,6 +4601,8 @@ _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUI
         _UpdateCheck_Init(pApp, &tCheck);
         pCheck = &tCheck;
     }
+    if (bDownload)
+        tSession.pCancelOperation = pApp->pOperation;
     tSession.dDeadline = pCheck->dDeadline;
     dResult = _AutoUpdate_CheckForUpdates(pApp, &tSession, pCheck);
     if (tSession.bStopped)
@@ -5040,6 +5067,15 @@ Callback_OnButtonModalUpdater(AppGUI* pApp, Event *e)
 
     if (pApp->pOperation != NULL)
     {
+        GUIOperation *pOperation = pApp->pOperation;
+        if (dButtonTag == MODAL_CANCEL && pOperation->eType == GUIOP_UPDATE)
+        {
+            bmutex_lock(pOperation->pMutex);
+            if (!pOperation->bCommitting)
+                pOperation->bCancelled = TRUE;
+            bmutex_unlock(pOperation->pMutex);
+            cell_enabled(pApp->pWidgets->pUpdateCancelCell, FALSE);
+        }
         return;
     }
     if (dButtonTag == MODAL_UPDATE_APP)
@@ -5473,9 +5509,11 @@ _Operation_Controls(AppGUI *pApp, bool_t bEnabled)
     }
     if (pApp->pWidgets->pUpdateCell != NULL)
     {
+        bool_t bStop = !bEnabled && pApp->pOperation->eType == GUIOP_UPDATE;
         cell_enabled(pApp->pWidgets->pUpdateCell, bEnabled);
         cell_enabled(pApp->pWidgets->pUpdateCheckCell, bEnabled);
-        cell_enabled(pApp->pWidgets->pUpdateCancelCell, bEnabled);
+        button_text(cell_button(pApp->pWidgets->pUpdateCancelCell), bStop ? TXT_BTN_STOP : TXT_BTN_CANCEL);
+        cell_enabled(pApp->pWidgets->pUpdateCancelCell, bEnabled || bStop);
     }
 }
 
@@ -5500,6 +5538,12 @@ _Operation_End(GUIOperation *pOperation, const uint32_t dResult)
     AppGUI *pApp = pOperation->pApp;
 
     _Operation_Update(pOperation);
+    if (pOperation->eType == GUIOP_UPDATE && pOperation->bCancelled)
+    {
+        progress_value(pOperation->pProgress, 0.f);
+        textview_printf(pOperation->pTextView, "[Updater] Update stopped.\n");
+        textview_scroll_caret(pOperation->pTextView);
+    }
     _Operation_Controls(pApp, TRUE);
     pApp->pOperation = NULL;
     if (pOperation->sPreviousStatus != NULL)

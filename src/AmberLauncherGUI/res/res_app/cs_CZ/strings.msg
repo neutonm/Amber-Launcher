@@ -43,6 +43,7 @@ TXT_BTN_CLOSE                      Zavřít
 TXT_BTN_DOWNLOAD                   Stáhnout
 TXT_BTN_DOWNLOAD_UPDATE            Stáhnout aktualizaci
 TXT_BTN_CANCEL                     Zrušit
+TXT_BTN_STOP            Zastavit
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Pokračovat
 TXT_BTN_NEXT                       Další

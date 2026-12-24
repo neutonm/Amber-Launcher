@@ -43,6 +43,7 @@ TXT_BTN_CLOSE                      Bezárás
 TXT_BTN_DOWNLOAD                   Letöltés
 TXT_BTN_DOWNLOAD_UPDATE            Frissítés letöltése
 TXT_BTN_CANCEL                     Mégse
+TXT_BTN_STOP            Leállítás
 TXT_BTN_OK                         OK
 TXT_BTN_CONTINUE                   Folytatás
 TXT_BTN_NEXT                       Tovább

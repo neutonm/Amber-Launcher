@@ -395,9 +395,17 @@ _Finish(void)
 bool_t
 UpdateFiles_Apply(ArrPt(String) *pPaths, const char **sFailedPath)
 {
+    return UpdateFiles_ApplyInterruptible(pPaths, sFailedPath, NULL, NULL);
+}
+
+bool_t
+UpdateFiles_ApplyInterruptible(ArrPt(String) *pPaths, const char **sFailedPath,
+    bool_t (*allow)(void *, bool_t), void *context)
+{
     arrpt_foreach_const(sPath, pPaths, String)
         String *sStaged = str_cpath(UPDATE_STAGE "/%s", tc(sPath));
-        bool_t  bSuccess = _EnsureParent(tc(sPath)) && _Replace(tc(sStaged), tc(sPath));
+        bool_t  bSuccess = (allow == NULL || allow(context, FALSE)) &&
+            _EnsureParent(tc(sPath)) && _Replace(tc(sStaged), tc(sPath));
 
         str_destroy(&sStaged);
         if (!bSuccess)
@@ -406,7 +414,7 @@ UpdateFiles_Apply(ArrPt(String) *pPaths, const char **sFailedPath)
             return FALSE;
         }
     arrpt_end()
-    return _Finish();
+    return (allow == NULL || allow(context, TRUE)) && _Finish();
 }
 
 bool_t

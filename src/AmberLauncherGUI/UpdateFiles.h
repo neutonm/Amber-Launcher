@@ -29,4 +29,8 @@ UpdateFiles_Prepare(ArrPt(String) *pPaths, const char **sFailedPath);
 bool_t
 UpdateFiles_Apply(ArrPt(String) *pPaths, const char **sFailedPath);
 
+bool_t
+UpdateFiles_ApplyInterruptible(ArrPt(String) *pPaths, const char **sFailedPath,
+    bool_t (*allow)(void *, bool_t), void *context);
+
 #endif

@@ -43,6 +43,7 @@ TXT_BTN_CLOSE                      Cerrar
 TXT_BTN_DOWNLOAD                   Descargar
 TXT_BTN_DOWNLOAD_UPDATE            Descargar actualización
 TXT_BTN_CANCEL                     Cancelar
+TXT_BTN_STOP            Detener
 TXT_BTN_OK                         Aceptar
 TXT_BTN_CONTINUE                   Continuar
 TXT_BTN_NEXT                       Siguiente
