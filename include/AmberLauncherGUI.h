@@ -190,7 +190,7 @@ typedef struct _GUIModElement
     String             *sVersion;
     String             *sTags;
     String             *sWebsite;
-    String             *sScreenshot;
+    String             *sPreview;
     String             *sReadme;
     String             *sDownload;
     GUIOptions         *pOptions;

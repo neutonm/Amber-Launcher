@@ -108,7 +108,7 @@ function AL_ScanMods()
                 if manifest.download == nil then manifest.download = true end
                 if type(manifest.id) == "string" and manifest.id:match("^[%w_-]+$") then
                     manifest.root       = FS.PathJoin(modsRoot, dir)
-                    manifest.screenshot = FS.PathJoin(manifest.root, "screenshot.jpg")
+                    manifest.preview    = FS.PathJoin(manifest.root, "preview.jpg")
                     list[#list + 1]      = manifest
                 end
             end
@@ -651,7 +651,7 @@ function ModalShowModManager()
                 id = mod.id, root = mod.root, name = AL_Text(mod.root, "name", mod.name or mod.id),
                 version = tostring(mod.version or ""), tags = _ModTags(mod),
                 author = mod.author or "", description = AL_Text(mod.root, "description", mod.description or ""),
-                website = mod.website or "", screenshot = mod.screenshot, settings = form,
+                website = mod.website or "", preview = mod.preview, settings = form,
                 readme = _ReadmePath(mod.root),
                 download = mod.download and _DownloadManifest(mod) or "",
                 downloaded = downloaded, update = update == true,

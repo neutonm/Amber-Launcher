@@ -2555,7 +2555,7 @@ _Mods_Clear(AppGUI *pApp)
         str_destopt(&pMod->sVersion);
         str_destopt(&pMod->sTags);
         str_destopt(&pMod->sWebsite);
-        str_destopt(&pMod->sScreenshot);
+        str_destopt(&pMod->sPreview);
         str_destopt(&pMod->sReadme);
         str_destopt(&pMod->sDownload);
         _Options_Free(&pMod->pOptions);
@@ -2755,7 +2755,7 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
     label_OnClick(pLabelModWebsite, listener(pElem->sWebsite, _Callback_OnLabelModManagerSubpanel, String));
 
     /* Image View: Mod Preview */
-    pImage = image_from_file(tc(pElem->sScreenshot), &eError);
+    pImage = image_from_file(tc(pElem->sPreview), &eError);
     imageview_image(pImageViewScreen, eError == ekFOK ? pImage : (const Image*)TITLE_JPG);
     imageview_size(pImageViewScreen, s2df(PANEL_DEFAULT_W / 2.f, 240));
     imageview_scale(pImageViewScreen, ekGUI_SCALE_ADJUST);
@@ -7531,7 +7531,7 @@ _ProcessUIEvent(
                     pDst->sVersion     = _Mod_Text(pMod, "version");
                     pDst->sTags        = _Mod_Text(pMod, "tags");
                     pDst->sWebsite     = _Mod_Text(pMod, "website");
-                    pDst->sScreenshot  = _Mod_Text(pMod, "screenshot");
+                    pDst->sPreview     = _Mod_Text(pMod, "preview");
                     pDst->sReadme      = _Mod_Text(pMod, "readme");
                     pDst->sDownload    = _Mod_Text(pMod, "download");
                     pDownloaded       = _SVar_Field(pMod, "downloaded");
