@@ -4501,6 +4501,8 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     {
         bSuccess = _AutoUpdate_Update_DownloadFiles(
             pApp, pSession, pJsonLauncher, sLauncherManifestURL, "", &fProgressIndex, fProgressMax, FALSE, bForceDownload);
+        /* Only launcher files are staged at this point. */
+        bLauncherUpdate = arrpt_size(pSession->pUpdatePaths, String) > 0;
     }
     if (bSuccess && bModUpdate)
     {

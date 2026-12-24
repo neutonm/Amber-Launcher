@@ -169,7 +169,7 @@ return {
     ["updater.localeFailed"]        = "Die gewählte Mod-Übersetzung konnte nicht vollständig angewendet werden.",
     ["updater.modSkipped"]          = "Warnung: Das Mod-Manifest war nicht verfügbar. Das Mod-Update wurde übersprungen.",
     ["updater.restart"]             = "Der Launcher wird jetzt neu gestartet…",
-    ["updater.restartOnClose"]      = "Der Launcher startet neu, wenn du das Updatefenster schließt.",
+    ["updater.restartOnClose"]      = "Starte den Launcher neu, damit die Änderungen wirksam werden.",
     ["mods.settings.read"]          = "Die Mod-Einstellungen konnten nicht gelesen werden.",
     ["mods.settings.apply"]         = "Die Mod-Einstellungen konnten nicht übernommen werden.",
     ["mods.download.required"]      = "Lade diesen Mod vor dem Aktivieren herunter.",

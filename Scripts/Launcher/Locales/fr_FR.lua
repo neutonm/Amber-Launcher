@@ -169,7 +169,7 @@ return {
     ["updater.localeFailed"]        = "Impossible de terminer l’application de la traduction du mod sélectionnée.",
     ["updater.modSkipped"]          = "Attention : le manifeste du mod était indisponible. La mise à jour du mod a été ignorée.",
     ["updater.restart"]             = "Le lanceur va maintenant redémarrer…",
-    ["updater.restartOnClose"]      = "Le lanceur redémarrera à la fermeture de la fenêtre de mise à jour.",
+    ["updater.restartOnClose"]      = "Redémarrez le lanceur pour que les modifications prennent effet.",
     ["mods.settings.read"]          = "Impossible de lire les paramètres du mod.",
     ["mods.settings.apply"]         = "Impossible d’appliquer les paramètres du mod.",
     ["mods.download.required"]      = "Téléchargez ce mod avant de l’activer.",

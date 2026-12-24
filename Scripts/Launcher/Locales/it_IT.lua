@@ -169,7 +169,7 @@ return {
     ["updater.localeFailed"]        = "Impossibile completare l’applicazione della traduzione selezionata per la mod.",
     ["updater.modSkipped"]          = "Attenzione: il manifesto del mod non era disponibile, quindi l’aggiornamento del mod è stato saltato.",
     ["updater.restart"]             = "Il launcher verrà riavviato ora…",
-    ["updater.restartOnClose"]      = "Il launcher si riavvierà alla chiusura della finestra di aggiornamento.",
+    ["updater.restartOnClose"]      = "Riavvia il launcher per rendere effettive le modifiche.",
     ["mods.settings.read"]          = "Impossibile leggere le impostazioni del mod.",
     ["mods.settings.apply"]         = "Impossibile applicare le impostazioni del mod.",
     ["mods.download.required"]      = "Scarica questa mod prima di attivarla.",

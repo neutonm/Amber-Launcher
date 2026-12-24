@@ -169,7 +169,7 @@ return {
     ["updater.localeFailed"]        = "Vybraný překlad modu se nepodařilo plně použít.",
     ["updater.modSkipped"]          = "Upozornění: manifest modu nebyl dostupný, proto byla aktualizace modu přeskočena.",
     ["updater.restart"]             = "Spouštěč se nyní restartuje…",
-    ["updater.restartOnClose"]      = "Spouštěč se restartuje po zavření okna aktualizací.",
+    ["updater.restartOnClose"]      = "Aby se změny projevily, restartujte spouštěč.",
     ["mods.settings.read"]          = "Nelze načíst nastavení modu.",
     ["mods.settings.apply"]         = "Nepodařilo se použít nastavení modu.",
     ["mods.download.required"]      = "Před zapnutím tento mod stáhněte.",
