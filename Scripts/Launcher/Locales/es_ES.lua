@@ -196,6 +196,7 @@ return {
     ["mods.impact.minor"]           = "Menor",
     ["mods.impact.major"]           = "Mayor",
     ["mods.impact.overhaul"]        = "Revisión total",
+    ["wizard.mods.info"]            = "Además de tus elecciones, algunos mods se activaron por defecto. Haz clic en el icono del puzle para abrir el Gestor de mods, donde puedes ver todos los mods disponibles, activarlos o desactivarlos y cambiar sus ajustes.",
     ["game.local"]                  = "carpeta actual",
     ["game.title"]                  = "Juego:",
     ["game.tooltip"]                = "Elige el juego que quieres configurar o iniciar.",

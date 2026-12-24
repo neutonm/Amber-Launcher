@@ -751,3 +751,25 @@ function ModalShowModManager()
     end
     return ok
 end
+
+local function _ShowModsInfo()
+    local image = FS.PathJoin(LAUNCHER_PATH, "Data", "Launcher", "Assets", "autoconfig-mods.png")
+    AL.UICall(UIEVENT.MODAL_TWEAKER, {{
+        tag       = "mods",
+        info      = AL_Text("launcher", "wizard.mods.info"),
+        imagePath = FS.IsFilePresent(image) and image or nil
+    }})
+    return true
+end
+
+function events.GameActivated(gameID)
+
+    if gameID ~= MODID.AMBER and gameID ~= MODID.AMBERBETA and gameID ~= MODID.MM7 then return end
+    AL.CommandAdd("ModsInfo", _ShowModsInfo, -35)
+end
+
+function events.GameDeactivated(gameID)
+
+    if gameID ~= MODID.AMBER and gameID ~= MODID.AMBERBETA and gameID ~= MODID.MM7 then return end
+    AL.CommandRemove("ModsInfo")
+end

@@ -196,6 +196,7 @@ return {
     ["mods.impact.minor"]           = "Minor",
     ["mods.impact.major"]           = "Major",
     ["mods.impact.overhaul"]        = "Overhaul",
+    ["wizard.mods.info"]            = "Besides your choices, some mods were enabled by default. Click the puzzle icon to open the Mod Manager, where you can see all available mods, switch them on or off and change their settings.",
     ["game.local"]                  = "current folder",
     ["game.title"]                  = "Game:",
     ["game.tooltip"]                = "Choose which game to configure or launch.",

@@ -196,6 +196,7 @@ return {
     ["mods.impact.minor"]           = "Minore",
     ["mods.impact.major"]           = "Maggiore",
     ["mods.impact.overhaul"]        = "Rifacimento",
+    ["wizard.mods.info"]            = "Oltre alle tue scelte, alcune mod sono state attivate per impostazione predefinita. Fai clic sull’icona del puzzle per aprire Gestione mod, dove puoi vedere tutte le mod disponibili, attivarle o disattivarle e modificarne le impostazioni.",
     ["game.local"]                  = "cartella corrente",
     ["game.title"]                  = "Gioco:",
     ["game.tooltip"]                = "Scegli il gioco da configurare o avviare.",

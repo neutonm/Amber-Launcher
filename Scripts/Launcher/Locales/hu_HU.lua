@@ -196,6 +196,7 @@ return {
     ["mods.impact.minor"]           = "Kisebb",
     ["mods.impact.major"]           = "Jelentős",
     ["mods.impact.overhaul"]        = "Átdolgozás",
+    ["wizard.mods.info"]            = "A választásaidon felül néhány mod alapértelmezés szerint bekapcsolt. Kattints a kirakós ikonra a Modkezelő megnyitásához, ahol láthatod az összes elérhető modot, be- vagy kikapcsolhatod őket, és módosíthatod a beállításaikat.",
     ["game.local"]                  = "aktuális mappa",
     ["game.title"]                  = "Játék:",
     ["game.tooltip"]                = "Válassza ki a beállítani vagy indítani kívánt játékot.",

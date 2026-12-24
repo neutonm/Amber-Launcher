@@ -196,6 +196,7 @@ return {
     ["mods.impact.minor"]           = "Mineur",
     ["mods.impact.major"]           = "Majeur",
     ["mods.impact.overhaul"]        = "Refonte",
+    ["wizard.mods.info"]            = "En plus de vos choix, certains mods ont été activés par défaut. Cliquez sur l’icône de puzzle pour ouvrir le Gestionnaire de mods : vous y verrez tous les mods disponibles, pourrez les activer ou les désactiver et modifier leurs paramètres.",
     ["game.local"]                  = "dossier actuel",
     ["game.title"]                  = "Jeu :",
     ["game.tooltip"]                = "Choisissez le jeu à configurer ou à lancer.",

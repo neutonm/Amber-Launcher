@@ -1433,7 +1433,7 @@ _Panel_TweakerOptionsSelector(AppGUI *pApp)
     layout_skcolor(pLayoutMain, gui_line_color());
 
     /* Label: Error about option absence */
-    if (str_empty(pTweaker->sImageTitle[0]))
+    if (pTweaker->dMaxOptions > 0 && str_empty(pTweaker->sImageTitle[0]))
     {
         pLabelError = label_create();
         label_text(pLabelError, TXT_ERROR_NO_OPTIONS);
@@ -1586,6 +1586,7 @@ Panel_GetModalTweaker(AppGUI *pApp)
     layout_panel(pLayoutMain, pPanelSelector, 0, 1);
     layout_panel(pLayoutMain, pPanelImage, 0, 2);
     layout_panel(pLayoutMain, pPanelButtons, 0, 3);
+    layout_show_row(pLayoutMain, 1, pApp->tGUITweaker[pApp->dPage].dMaxOptions > 0);
 
     /* Panel: Main */
     panel_size(pPanelMain, s2df(PANEL_DEFAULT_W, PANEL_DEFAULT_H));
@@ -5014,6 +5015,7 @@ Callback_OnButtonModalTweaker(AppGUI *pApp, Event *e)
         dImageIndex = pApp->tGUITweaker[pApp->dPage].dSelectedOption;
         layout_panel_replace(pApp->pWindows->pLayoutModalMain, _Panel_TweakerDescription(pApp), 0, 0);
         layout_panel_replace(pApp->pWindows->pLayoutModalMain, _Panel_TweakerOptionsSelector(pApp), 0, 1);
+        layout_show_row(pApp->pWindows->pLayoutModalMain, 1, pTweaker->dMaxOptions > 0);
         /* layout_panel_replace(pApp->pLayoutModalMain, _Panel_TweakerButtons(pApp), 0, 4); */
 
         /* Show appropriate button layout */
@@ -7256,6 +7258,14 @@ _ProcessUIEvent(
                                    pStep->sImagePath[k] ? tc(pStep->sImagePath[k]) : "No image");
                     }
                     pStep->dMaxOptions = k;
+                    if (k == 0)
+                    {
+                        const SVar *pImage = _SVar_Field(pGroupTable, "imagePath");
+                        if (pImage && SVAR_IS_CONSTCHAR(*pImage))
+                        {
+                            pStep->sImagePath[0] = str_c(SVAR_GET_CONSTCHAR(*pImage));
+                        }
+                    }
                     pStep->dSelectedOption = 0;
                     if (pDefault && SVAR_IS_DOUBLE(*pDefault) &&
                         SVAR_GET_DOUBLE(*pDefault) >= 0 && SVAR_GET_DOUBLE(*pDefault) < k)

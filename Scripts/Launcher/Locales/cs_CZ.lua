@@ -196,6 +196,7 @@ return {
     ["mods.impact.minor"]           = "Drobný",
     ["mods.impact.major"]           = "Zásadní",
     ["mods.impact.overhaul"]        = "Přestavba",
+    ["wizard.mods.info"]            = "Kromě vašich voleb byly některé mody zapnuty automaticky. Kliknutím na ikonu dílku skládačky otevřete Správce modů, kde uvidíte všechny dostupné mody, můžete je zapnout či vypnout a změnit jejich nastavení.",
     ["game.local"]                  = "aktuální složka",
     ["game.title"]                  = "Hra:",
     ["game.tooltip"]                = "Vyberte hru, kterou chcete nastavit nebo spustit.",

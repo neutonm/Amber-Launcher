@@ -196,6 +196,7 @@ return {
     ["mods.impact.minor"]           = "Gering",
     ["mods.impact.major"]           = "Groß",
     ["mods.impact.overhaul"]        = "Überarbeitung",
+    ["wizard.mods.info"]            = "Zusätzlich zu deiner Auswahl wurden einige Mods standardmäßig aktiviert. Klicke auf das Puzzlesymbol, um die Mod-Verwaltung zu öffnen. Dort siehst du alle verfügbaren Mods, kannst sie ein- oder ausschalten und ihre Einstellungen ändern.",
     ["game.local"]                  = "aktueller Ordner",
     ["game.title"]                  = "Spiel:",
     ["game.tooltip"]                = "Wählen Sie das Spiel, das Sie einrichten oder starten möchten.",

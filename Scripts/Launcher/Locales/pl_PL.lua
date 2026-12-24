@@ -196,6 +196,7 @@ return {
     ["mods.impact.minor"]           = "Drobny",
     ["mods.impact.major"]           = "Duży",
     ["mods.impact.overhaul"]        = "Przebudowa",
+    ["wizard.mods.info"]            = "Oprócz Twoich wyborów niektóre mody zostały domyślnie włączone. Kliknij ikonę puzzla, aby otworzyć Menedżer modów, w którym zobaczysz wszystkie dostępne mody, włączysz je lub wyłączysz i zmienisz ich ustawienia.",
     ["game.local"]                  = "bieżący folder",
     ["game.title"]                  = "Gra:",
     ["game.tooltip"]                = "Wybierz grę do skonfigurowania lub uruchomienia.",
