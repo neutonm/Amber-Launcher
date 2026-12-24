@@ -8,6 +8,8 @@ return {
     version     = "1.1.0",
     website     = "https://www.celestialheavens.com/forum/10",
     author      = "DaveHern",
+    category    = {"visual"},
+    impact      = "minor",
     description = "Complete overhaul of foliage sprites: trees, flowers, plant pots, etc.",
     install     = {
         foliage, trees,

@@ -188,6 +188,7 @@ typedef struct _GUIModElement
     String             *sAuthor;
     String             *sDescription;
     String             *sVersion;
+    String             *sTags;
     String             *sWebsite;
     String             *sScreenshot;
     String             *sReadme;

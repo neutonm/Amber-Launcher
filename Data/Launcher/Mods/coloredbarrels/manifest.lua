@@ -5,6 +5,8 @@ return {
     version     = "1.0.0",
     website     = "https://mightandmagicmod.com",
     author      = "Henrik Chukhran",
+    category    = {"visual", "interface"},
+    impact      = "minor",
     download    = false,
     description = "Colors full barrels by attribute. Turn off enhanced hints to keep the original barrel names.",
     install = {

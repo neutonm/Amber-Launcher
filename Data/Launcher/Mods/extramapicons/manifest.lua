@@ -5,6 +5,8 @@ return {
   version     = "1.0.0",
   website     = "https://mightandmagicmod.com",
   author      = "Henrik Chukhran",
+  category    = {"interface", "qol"},
+  impact      = "minor",
   description = [[
 This mod refreshes world map by replacing the base texture with a icon-rich version: shops, teachers, and dungeons are marked, making navigation faster and easier without changing core gameplay.
   ]],

@@ -20,6 +20,8 @@ return {
     version     = "1.0.0",
     website     = "https://www.celestialheavens.com/forum/10",
     author      = "DaveHern",
+    category    = {"visual"},
+    impact      = "minor",
     description = "High-resolution replacement textures for scenery and water.",
     install     = install,
 

@@ -62,6 +62,32 @@ local function _GetCompatibleGames(manifest)
     end
 end
 
+local modTags = {
+    category = {gameplay = true, balance = true, visual = true, interface = true, audio = true,
+        content = true, maps = true, ai = true, fixes = true, qol = true, locale = true},
+    impact   = {minor = true, major = true, overhaul = true}
+}
+
+local function _ModTags(mod)
+    local names = {}
+    local categories = type(mod.category) == "table" and mod.category or {mod.category}
+    for _, id in ipairs(categories) do
+        if modTags.category[id] then
+            names[#names + 1] = AL_Text("launcher", "mods.category."..id)
+        else
+            AL_print("[Mods] "..mod.id..": unknown category "..tostring(id))
+        end
+    end
+    local text = table.concat(names, ", ")
+    if modTags.impact[mod.impact] then
+        local impact = AL_Text("launcher", "mods.impact."..mod.impact)
+        text = text == "" and impact or text.." · "..impact
+    elseif mod.impact ~= nil then
+        AL_print("[Mods] "..mod.id..": unknown impact "..tostring(mod.impact))
+    end
+    return text
+end
+
 function AL_ScanMods()
     local list = {}
     if GAME_CURRENT == GAME_NULL or not FS.IsFilePresent(modsRoot) then return list end
@@ -623,7 +649,7 @@ function ModalShowModManager()
             prepared[mod.id] = {mod = mod, values = values, original = _Options(mod, nil, values), displayed = displayed}
             available[#available + 1] = {
                 id = mod.id, root = mod.root, name = AL_Text(mod.root, "name", mod.name or mod.id),
-                version = tostring(mod.version or ""),
+                version = tostring(mod.version or ""), tags = _ModTags(mod),
                 author = mod.author or "", description = AL_Text(mod.root, "description", mod.description or ""),
                 website = mod.website or "", screenshot = mod.screenshot, settings = form,
                 readme = _ReadmePath(mod.root),

@@ -2553,6 +2553,7 @@ _Mods_Clear(AppGUI *pApp)
         str_destopt(&pMod->sAuthor);
         str_destopt(&pMod->sDescription);
         str_destopt(&pMod->sVersion);
+        str_destopt(&pMod->sTags);
         str_destopt(&pMod->sWebsite);
         str_destopt(&pMod->sScreenshot);
         str_destopt(&pMod->sReadme);
@@ -2717,13 +2718,14 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
     Panel       *pPanelPreview      = panel_scroll(FALSE,TRUE);
     Layout      *pLayoutMain        = layout_create(1,2);
     Layout      *pLayoutScreen      = layout_create(1,1);
-    Layout      *pLayoutModPreview  = layout_create(1, 6);
+    Layout      *pLayoutModPreview  = layout_create(1, 7);
     Layout      *pLayoutDescription = layout_create(1,1);
     Layout      *pLayoutButtons;
     Label       *pLabelModTitle     = label_create();
     Label       *pLabelModAuthor    = label_create();
     Label       *pLabelModDesc      = label_create();
     Label       *pLabelModVersion   = label_create();
+    Label       *pLabelModTags      = label_create();
     Label       *pLabelModWebsite   = label_create();
     ImageView   *pImageViewScreen   = imageview_create();
     Font        *pFontBold          = font_system(16, ekFBOLD);
@@ -2745,6 +2747,7 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
     label_text(pLabelModDesc, tc(pElem->sDescription));
     label_text(pLabelModVersion, tc(pElem->sVersion));
     label_font(pLabelModVersion, pFontItalic);
+    label_text(pLabelModTags, tc(pElem->sTags));
     label_text(pLabelModWebsite, tc(pElem->sWebsite));
     label_multiline(pLabelModWebsite, TRUE);
     label_multiline(pLabelModDesc, TRUE);
@@ -2766,15 +2769,19 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
     layout_hsize(pLayoutDescription, 0, (PANEL_DEFAULT_W / 2.f) - (_fDefMarg * 2.f));
     layout_margin4(pLayoutDescription, _fDefMarg * 2.f, _fDefMarg, _fDefMarg, _fDefMarg);
     layout_skcolor(pLayoutDescription, gui_line_color());
+    layout_valign(pLayoutDescription, 0, 0, ekTOP);
     layout_label(pLayoutDescription, pLabelModDesc, 0, 0);
 
     /* Layout: Mod Preview */
     layout_hsize(pLayoutModPreview, 0, PANEL_DEFAULT_W / 2.f);
     layout_vsize(pLayoutModPreview, 0, 240);
-    layout_vsize(pLayoutModPreview, 1, 32);
-    layout_vsize(pLayoutModPreview, 2, 32);
-    layout_vsize(pLayoutModPreview, 3, 32);
-    layout_vsize(pLayoutModPreview, 4, 32);
+    layout_vexpand(pLayoutModPreview, 6);
+    layout_vmargin(pLayoutModPreview, 0, _fDefMarg);
+    layout_vmargin(pLayoutModPreview, 1, _fDefMarg);
+    layout_vmargin(pLayoutModPreview, 2, _fDefMarg);
+    layout_vmargin(pLayoutModPreview, 3, _fDefMarg);
+    layout_vmargin(pLayoutModPreview, 4, str_empty(pElem->sTags) ? 0.f : _fDefMarg);
+    layout_vmargin(pLayoutModPreview, 5, _fDefMarg);
     layout_valign(pLayoutModPreview, 0, 0, ekTOP);
     layout_valign(pLayoutModPreview, 0, 1, ekTOP);
     layout_valign(pLayoutModPreview, 0, 2, ekTOP);
@@ -2784,14 +2791,17 @@ _Panel_GetModalModManagerSubpanel(AppGUI *pApp, const unsigned int dModIndex)
     layout_halign(pLayoutModPreview, 0, 2, ekLEFT);
     layout_halign(pLayoutModPreview, 0, 3, ekLEFT);
     layout_halign(pLayoutModPreview, 0, 4, ekLEFT);
+    layout_halign(pLayoutModPreview, 0, 5, ekLEFT);
     
     
     layout_layout(pLayoutModPreview, pLayoutScreen, 0, 0);
     layout_label(pLayoutModPreview, pLabelModTitle, 0, 1);
     layout_label(pLayoutModPreview, pLabelModVersion, 0, 2);
     layout_label(pLayoutModPreview, pLabelModAuthor, 0, 3);
-    layout_label(pLayoutModPreview, pLabelModWebsite, 0, 4);
-    layout_layout(pLayoutModPreview, pLayoutDescription, 0, 5);
+    layout_label(pLayoutModPreview, pLabelModTags, 0, 4);
+    layout_label(pLayoutModPreview, pLabelModWebsite, 0, 5);
+    layout_layout(pLayoutModPreview, pLayoutDescription, 0, 6);
+    layout_show_row(pLayoutModPreview, 4, !str_empty(pElem->sTags));
 
     if (pElem->bDownloaded)
     {
@@ -7519,6 +7529,7 @@ _ProcessUIEvent(
                     pDst->sAuthor      = _Mod_Text(pMod, "author");
                     pDst->sDescription = _Mod_Text(pMod, "description");
                     pDst->sVersion     = _Mod_Text(pMod, "version");
+                    pDst->sTags        = _Mod_Text(pMod, "tags");
                     pDst->sWebsite     = _Mod_Text(pMod, "website");
                     pDst->sScreenshot  = _Mod_Text(pMod, "screenshot");
                     pDst->sReadme      = _Mod_Text(pMod, "readme");
