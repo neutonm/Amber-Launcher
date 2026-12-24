@@ -4584,8 +4584,16 @@ _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUI
     {
         if (UpdateFiles_Lock())
         {
-            dResult = UpdateFiles_Recover() && !tSession.bStopped && (dResult & UPDATE_CHECK_AVAILABLE) &&
-                _AutoUpdate_Update(pApp, &tSession, bForceDownload, pCheck) ? 1 : 0;
+            if (!UpdateFiles_Recover())
+            {
+                _al_printf(pApp, "[Updater] Could not recover the previous update. Close the game and restart the launcher.\n");
+                dResult = 0;
+            }
+            else
+            {
+                dResult = !tSession.bStopped && (dResult & UPDATE_CHECK_AVAILABLE) &&
+                    _AutoUpdate_Update(pApp, &tSession, bForceDownload, pCheck) ? 1 : 0;
+            }
             UpdateFiles_Unlock();
         }
         else

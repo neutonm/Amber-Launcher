@@ -19,6 +19,7 @@
 #define WORK            ".al-update"
 #define DONE            ".al-update-done"
 #define JOURNAL WORK    "/pending"
+#define COMPLETE WORK   "/complete"
 
 void
 UpdateFiles_Restart(const char *sGame)
@@ -359,9 +360,9 @@ UpdateFiles_Prepare(ArrPt(String) *pPaths, const char **sFailedPath)
     return bSuccess;
 }
 
-/* Rename the whole workspace before cleanup so an interrupted cleanup cannot trigger rollback. */
+/* Keep interrupted cleanup separate from new downloads. */
 static bool_t
-_Finish(void)
+_DiscardWorkspace(void)
 {
     if (!_Sync() || !_Replace(WORK, DONE))
     {
@@ -372,6 +373,23 @@ _Finish(void)
         fprintf(stderr, "[Updater] Will retry update cleanup at startup.\n");
     }
     return TRUE;
+}
+
+static bool_t
+_Finish(void)
+{
+#ifdef _WIN32
+    /* The running launcher can still be mapped inside WORK. Windows may
+     * refuse to rename that directory, even after a successful rollback.
+     * Retire the journal atomically before attempting directory cleanup. */
+    if (!_Replace(JOURNAL, COMPLETE))
+        return FALSE;
+    if (!_DiscardWorkspace())
+        fprintf(stderr, "[Updater] Will retry workspace cleanup at startup.\n");
+    return TRUE;
+#else
+    return _DiscardWorkspace();
+#endif
 }
 
 bool_t
@@ -410,6 +428,10 @@ UpdateFiles_Recover(void)
     }
     if (!bExists)
     {
+#ifdef _WIN32
+        if (hfile_exists(COMPLETE, NULL))
+            _DiscardWorkspace();
+#endif
         return TRUE;
     }
     sPlan = hfile_string(JOURNAL, NULL);
