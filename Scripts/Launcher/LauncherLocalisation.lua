@@ -49,6 +49,13 @@ function AL_Text(scope, key, fallback)
     return fallback or key
 end
 
+function AL_GameChoiceTitle(game)
+    if game.layout == "local" then
+        return game.title.." ("..AL_Text("launcher", "game.local")..")"
+    end
+    return game.title
+end
+
 function AL_RefreshUI(invalidate)
     if invalidate then _Catalogues = {} end
     local texts = {}
@@ -71,7 +78,7 @@ function AL_RefreshUI(invalidate)
     texts.uiGames       = {}
     texts.uiGameChoice  = 0
     for i, game in ipairs(AL_GetSelectableGames()) do
-        texts.uiGames[i] = game.title
+        texts.uiGames[i] = AL_GameChoiceTitle(game)
         if game == GAME_CURRENT then texts.uiGameChoice = i - 1 end
     end
     local response = AL.UICall(UIEVENT.LANGUAGE, _Language, texts)

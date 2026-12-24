@@ -181,6 +181,7 @@ return {
     ["mods.backup.installed"]       = "Für diese installierte Mod-Datei gibt es keine Originalsicherung: %s. Stelle das Original vor der Neuinstallation wieder her.",
     ["mods.backup.restore"]         = "Die Datei konnte nicht wiederhergestellt werden: %s",
     ["mods.backup.cleanup"]         = "Die Mod-Sicherung konnte nicht entfernt werden: %s",
+    ["game.local"]                  = "aktueller Ordner",
     ["game.title"]                  = "Spiel:",
     ["game.tooltip"]                = "Wählen Sie das Spiel, das Sie einrichten oder starten möchten.",
 }

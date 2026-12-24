@@ -63,9 +63,18 @@ function AL_DetectGameFiles(options)
         if attr then
             local root = attr.mode == "directory" and path or FS.PathGetDirectory(path)
             if FS.PathResolveCaseInsensitive(root, options.exeName) then
-                if FS.FilesCheck(root, files) then
+                -- In-place configuration may already have converted the base game's music.
+                local alternatives = root == LAUNCHER_PATH and options.localAlternatives
+                if FS.FilesCheck(root, files, alternatives) then
                     AL_print("[Game] Found valid installation at "..root)
-                    return root, "external"
+                    if alternatives then
+                        for i, file in ipairs(files) do
+                            if alternatives[i] and not FS.PathResolveCaseInsensitive(root, file) then
+                                files[i] = FS.PathNormalize(alternatives[i])
+                            end
+                        end
+                    end
+                    return root, "external", files
                 end
                 AL_print("[Game] Game data files are incomplete at "..root)
             end
@@ -110,7 +119,7 @@ function AL_DetectAndCopyGameFiles(options)
     }
 
     while true do
-        local source, location = AL_DetectGameFiles(detection)
+        local source, location, files = AL_DetectGameFiles(detection)
         if source then
             if location == "local" then
                 AL_print("[Game] No copy needed - game verified in destination folder.")
@@ -121,7 +130,7 @@ function AL_DetectAndCopyGameFiles(options)
             return AL_CopyGameFiles({
                 source      = source,
                 destination = options.destination,
-                files       = options.files
+                files       = files
             })
         end
 

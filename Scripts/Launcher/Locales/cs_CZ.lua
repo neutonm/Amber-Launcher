@@ -181,6 +181,7 @@ return {
     ["mods.backup.installed"]       = "Pro tento soubor nainstalovaného modu neexistuje záloha originálu: %s. Před přeinstalováním obnovte originál.",
     ["mods.backup.restore"]         = "Nelze obnovit soubor: %s",
     ["mods.backup.cleanup"]         = "Nelze odstranit zálohu modu: %s",
+    ["game.local"]                  = "aktuální složka",
     ["game.title"]                  = "Hra:",
     ["game.tooltip"]                = "Vyberte hru, kterou chcete nastavit nebo spustit.",
 }

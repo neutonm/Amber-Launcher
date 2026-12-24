@@ -181,6 +181,7 @@ return {
     ["mods.backup.installed"]       = "Ehhez a telepített modfájlhoz nincs eredeti biztonsági mentés: %s. Újratelepítés előtt állítsd vissza az eredetit.",
     ["mods.backup.restore"]         = "A fájl nem állítható vissza: %s",
     ["mods.backup.cleanup"]         = "A mod biztonsági mentése nem távolítható el: %s",
+    ["game.local"]                  = "aktuális mappa",
     ["game.title"]                  = "Játék:",
     ["game.tooltip"]                = "Válassza ki a beállítani vagy indítani kívánt játékot.",
 }

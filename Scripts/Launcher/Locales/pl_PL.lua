@@ -181,6 +181,7 @@ return {
     ["mods.backup.installed"]       = "Brak kopii oryginału tego pliku zainstalowanego moda: %s. Przywróć oryginał przed ponowną instalacją.",
     ["mods.backup.restore"]         = "Nie można przywrócić pliku: %s",
     ["mods.backup.cleanup"]         = "Nie można usunąć kopii zapasowej moda: %s",
+    ["game.local"]                  = "bieżący folder",
     ["game.title"]                  = "Gra:",
     ["game.tooltip"]                = "Wybierz grę do skonfigurowania lub uruchomienia.",
 }

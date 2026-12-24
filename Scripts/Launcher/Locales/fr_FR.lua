@@ -181,6 +181,7 @@ return {
     ["mods.backup.installed"]       = "Aucune sauvegarde originale n’existe pour ce fichier du mod installé : %s. Restaurez l’original avant de réinstaller.",
     ["mods.backup.restore"]         = "Impossible de restaurer le fichier : %s",
     ["mods.backup.cleanup"]         = "Impossible de supprimer la sauvegarde du mod : %s",
+    ["game.local"]                  = "dossier actuel",
     ["game.title"]                  = "Jeu :",
     ["game.tooltip"]                = "Choisissez le jeu à configurer ou à lancer.",
 }

@@ -181,6 +181,7 @@ return {
     ["mods.backup.installed"]       = "No original backup exists for this installed mod file: %s. Restore the original before reinstalling.",
     ["mods.backup.restore"]         = "Cannot restore file: %s",
     ["mods.backup.cleanup"]         = "Cannot remove mod backup: %s",
+    ["game.local"]                  = "current folder",
     ["game.title"]                  = "Game:",
     ["game.tooltip"]                = "Choose which game to configure or launch.",
 }

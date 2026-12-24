@@ -4,7 +4,7 @@
 
 local launcherScriptsRoot = FS.PathJoin("Scripts", "Launcher")
 local loadedGameScripts   = {}
-local localGameKey
+local lastSelectedGame
 local configurationGame
 
 local function _RegisterGame(def)
@@ -142,20 +142,28 @@ end
 -- Startup arguments take precedence over local games and launcher.ini.
 function AL_SelectCurrentGame()
 
-    GAME_CURRENT            = GAME_NULL
-    localGameKey            = nil
+    GAME_CURRENT = GAME_NULL
+    local gamesByModID = {}
+    for _, game in ipairs(GAMEID) do
+        if game ~= GAME_NULL then gamesByModID[MODID[game.key]] = game end
+    end
 
-    -- Specific expansions are checked before their base games in MODID order.
+    -- Resolve every destination once, independently of the selected game.
+    -- Expansions share their base executable, so only the first match owns the root.
+    local localGame, firstGame
     for id = MODID.NULL + 1, MODID.MAX - 1 do
-        for key, modID in pairs(MODID) do
-            local game = GAMEID[key]
-            if modID == id and game and type(game.detectInstalled) == "function" and
+        local game = gamesByModID[id]
+        if game then
+            firstGame = firstGame or game
+            if not localGame and type(game.detectInstalled) == "function" and
                 game.detectInstalled(LAUNCHER_PATH) then
-                localGameKey = game.key
-                break
+                localGame = game
             end
+            game.layout = game == localGame and "local" or "managed"
+            game.destinationFolder = game == localGame and "" or FS.PathJoin(GAMES_FOLDER, game.name)
+            game.destinationPath = game == localGame and LAUNCHER_PATH or
+                FS.PathJoin(LAUNCHER_PATH, game.destinationFolder)
         end
-        if localGameKey then break end
     end
 
     local requestedGame
@@ -179,24 +187,11 @@ function AL_SelectCurrentGame()
 
     local configuredGame = GAMEID[configuredKey]
     if configuredGame == GAME_NULL then configuredGame = nil end
-    local game = requestedGame or GAMEID[localGameKey] or configuredGame or GAMEID[GAME_DEFAULT_KEY]
-    local gamesByModID = {}
-    for key, id in pairs(MODID) do
-        if id > MODID.NULL and id < MODID.MAX then
-            local game = GAMEID[key]
-            if game and game ~= GAME_NULL then
-                gamesByModID[id] = game
-            end
-        end
-    end
-
-    for id = MODID.NULL + 1, MODID.MAX - 1 do
-        game = game or gamesByModID[id]
-        if game then break end
-    end
+    local game = requestedGame or localGame or configuredGame or GAMEID[GAME_DEFAULT_KEY] or firstGame
     if game then
         GAME_CURRENT = game
-        GAME_LAYOUT  = game.key == localGameKey and "local" or "managed"
+        GAME_LAYOUT = game.layout
+        lastSelectedGame = game
         AL_print(("[Game] Selected game: %s (%s)"):format(game.title, game.key))
         return true
     end
@@ -211,10 +206,10 @@ function AL_ApplyCurrentGame()
     assert(game ~= GAME_NULL, "No game selected")
 
     LOCALISATION_PACKAGES   = ""
-    GAME_LAYOUT             = game.key == localGameKey and "local" or "managed"
-    GAME_DESTINATION_FOLDER = GAME_LAYOUT == "local" and "" or FS.PathJoin(GAMES_FOLDER, game.name)
-    GAME_DESTINATION_PATH   = GAME_LAYOUT == "local" and LAUNCHER_PATH or
-        FS.PathJoin(LAUNCHER_PATH, GAME_DESTINATION_FOLDER)
+    GAME_LAYOUT             = game.layout
+    GAME_DESTINATION_FOLDER = game.destinationFolder
+    GAME_DESTINATION_PATH   = game.destinationPath
+    AL_print(("[Game] %s (%s): %s"):format(game.key, game.layout, game.destinationPath))
 
     GAME_MOD_ID             = MODID[game.key]
     GAME_MOD_ID_NAME        = game.name
@@ -228,6 +223,11 @@ function AL_ApplyCurrentGame()
     GAME_BASE_PATHS         = game.basePaths()
     GAME_EXECUTABLE_FOLDERS = {}
 
+    -- A managed expansion can use a base game installed beside the launcher.
+    local base = GAMEID[game.baseGame]
+    if base and base ~= game and base.layout == "local" then
+        table.insert(GAME_EXECUTABLE_FOLDERS, base.destinationPath)
+    end
     for _, basePath in ipairs(GAME_BASE_PATHS) do
         for _, folderName in ipairs(GAME_FOLDER_NAME) do
             local root = basePath:gsub("[/\\]+$", "")
@@ -308,12 +308,8 @@ end
 
 function AL_BeginGameConfiguration()
 
-    if configurationGame then return end
-    local ini = AL.INILoad(INI_PATH_LAUNCHER)
-    local key = ini and AL.INIGet(ini, "Settings", "CurrentGame")
-    if ini then AL.INIClose(ini) end
-    configurationGame = GAMEID[key]
-    if not configurationGame or configurationGame == GAME_NULL then configurationGame = GAME_CURRENT end
+    -- The saved preference can differ from the game selected at startup.
+    configurationGame = configurationGame or lastSelectedGame or GAME_CURRENT
 end
 
 function AL_EndGameConfiguration(success)
@@ -339,6 +335,7 @@ function AL_SaveCurrentGame()
     local saved = AL.INISet(ini, "Settings", "CurrentGame", GAME_CURRENT.key) and
         AL.INISave(ini, INI_PATH_LAUNCHER)
     AL.INIClose(ini)
+    if saved then lastSelectedGame = GAME_CURRENT end
     return saved and true or false
 end
 

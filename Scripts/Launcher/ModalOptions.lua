@@ -165,7 +165,7 @@ function events.InitLauncher()
         type     = UIWIDGET.POPUP,
         optTitle = function()
             local names = {}
-            for _, game in ipairs(AL_GetSelectableGames()) do names[#names + 1] = game.title end
+            for _, game in ipairs(AL_GetSelectableGames()) do names[#names + 1] = AL_GameChoiceTitle(game) end
             return names
         end,
         read     = function()

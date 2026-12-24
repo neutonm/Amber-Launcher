@@ -181,6 +181,7 @@ return {
     ["mods.backup.installed"]       = "No existe una copia del original de este archivo del mod instalado: %s. Restaura el original antes de reinstalar.",
     ["mods.backup.restore"]         = "No se puede restaurar el archivo: %s",
     ["mods.backup.cleanup"]         = "No se puede eliminar la copia de seguridad del mod: %s",
+    ["game.local"]                  = "carpeta actual",
     ["game.title"]                  = "Juego:",
     ["game.tooltip"]                = "Elige el juego que quieres configurar o iniciar.",
 }
