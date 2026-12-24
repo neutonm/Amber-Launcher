@@ -246,6 +246,8 @@ typedef struct _AppGUIWidgets
     ImageView          *pTitleImage;
     ListBox            *pListBox;
     Progress           *pProgressbar;
+    Label              *pFilePath;
+    Label              *pFileBytes;
     String             *pString;
     PopUp              *pGamePopup;
     PopUp              *pPopupCore;

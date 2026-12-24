@@ -187,7 +187,9 @@ typedef struct GUIOperation
     Window             *pWindow;
     EGUIOperation       eType;
     real32_t            fProgress;
-    Label              *pByteLabel;
+    Label              *pFilePath;
+    Label              *pFileBytes;
+    String             *sPendingPath;
     uint64_t            dVerifiedBytes;
     uint64_t            dTotalBytes;
     bool_t              bProgressChanged;
@@ -238,6 +240,8 @@ typedef struct
     GUIOperation       *pOutput;
     GUIOperation       *pCancelOperation;
     ArrPt(String)      *pUpdatePaths;
+    uint64_t            dVerifiedBytes;
+    uint64_t            dTotalBytes;
 } InetUpdaterSession;
 
 typedef struct
@@ -439,6 +443,18 @@ _AutoUpdate_RetryAfter(const char *sValue);
 static void
 _AutoUpdate_SetCooldown(InetUpdaterSession *pSession, uint32_t dStatus, const char *sRetryAfter);
 
+/**
+ * @relatedalso GUIOperation
+ * @brief       Creates the file details row above the progress bar.
+ *
+ * @param       bar    Overall progress bar.
+ * @param       path   Receives the local path label.
+ * @param       bytes  Receives the verified byte count label.
+ * @return      Layout containing the file details and progress bar.
+ */
+static Layout *
+_FileProgress(Progress *bar, Label **path, Label **bytes);
+
 static Stream *
 _AutoUpdate_Get(InetUpdaterSession *pSession, const char *sURL,
     uint32_t *pStatus, ierror_t *pError);
@@ -468,6 +484,16 @@ _AutoUpdate_FileURL(const char *sManifestURL, const char *sPath);
 static bool_t
 _AutoUpdate_FileMatches(const char *sPath, const InetUpdaterFile *pFile);
 
+/**
+ * @relatedalso InetUpdaterSession
+ * @brief       Sums file sizes before verification starts.
+ *
+ * @param       pManifest  Manifest selected for this update.
+ * @return      Total size in bytes, including reusable files.
+ */
+static uint64_t
+_AutoUpdate_ManifestSize(InetUpdaterJSONData *pManifest);
+
 static bool_t
 _AutoUpdate_Update_DownloadFiles(
     AppGUI *pApp,
@@ -475,8 +501,6 @@ _AutoUpdate_Update_DownloadFiles(
     InetUpdaterJSONData *pJson,
     const char *sManifestURL,
     const char *sDestination,
-    real32_t *fProgressIndex,
-    real32_t fProgressMax,
     bool_t bGameFiles,
     bool_t bForceDownload);
 
@@ -3154,6 +3178,30 @@ Panel_GetModalTools(AppGUI *pApp)
     return pPanelMain;
 }
 
+static Layout *
+_FileProgress(Progress *bar, Label **path, Label **bytes)
+{
+    Layout *layout  = layout_create(1, 2);
+    Layout *row     = layout_create(2, 1);
+    *path           = label_create();
+    *bytes          = label_create();
+
+    label_width(*path, 1.f);
+    label_trim(*path, ekELLIPBEGIN);
+    label_size_text(*bytes, "(8888.8 / 8888.8 MB)");
+    label_align(*bytes, ekRIGHT);
+    layout_label(row, *path, 0, 0);
+    layout_label(row, *bytes, 1, 0);
+    layout_hexpand(row, 0);
+    layout_hmargin(row, 0, 8.f);
+    layout_layout(layout, row, 0, 0);
+    layout_progress(layout, bar, 0, 1);
+    layout_vmargin(layout, 0, 4.f);
+
+    return layout;
+}
+
+
 static Panel*
 _Panel_GetModalUpdaterSubpanel(AppGUI *pApp)
 {
@@ -3193,7 +3241,8 @@ _Panel_GetModalUpdaterSubpanel(AppGUI *pApp)
 
     /* Layout: Progressbar */
     layout_margin(pLayoutProgressbar, LAYOUT_DEFAULT_MARGIN);
-    layout_progress(pLayoutProgressbar, pProgressbar, 0, 0);
+    layout_layout(pLayoutProgressbar, _FileProgress(pProgressbar, &pApp->pWidgets->pFilePath,
+        &pApp->pWidgets->pFileBytes), 0, 0);
 
     /* Layout: Main */
     layout_layout(pLayoutMain, pLayoutText, 0, 0);
@@ -4025,6 +4074,17 @@ _StageGameRevision(InetUpdaterSession *pSession, const char *sRoot, InetUpdaterJ
     return success;
 }
 
+static uint64_t
+_AutoUpdate_ManifestSize(InetUpdaterJSONData *pManifest)
+{
+    uint64_t dTotal = 0;
+
+    arrst_foreach(elem, pManifest->files, InetUpdaterFile)
+        dTotal += elem->size;
+    arrst_end()
+    return dTotal;
+}
+
 static bool_t
 _AutoUpdate_Update_DownloadFiles(
     AppGUI *pApp,
@@ -4032,24 +4092,11 @@ _AutoUpdate_Update_DownloadFiles(
     InetUpdaterJSONData *pJson,
     const char *sManifestURL,
     const char *sDestination,
-    real32_t *fProgressIndex,
-    real32_t fProgressMax,
     bool_t bGameFiles,
     bool_t bForceDownload)
 {
-    GUIOperation *pBytes = pSession->pUpdatePaths != NULL ? pSession->pOutput : NULL;
-    uint64_t dTotal = 0, dVerified = 0;
+    GUIOperation *pOperation = pSession->pCancelOperation;
 
-    if (pBytes != NULL)
-    {
-        arrst_foreach(elem, pJson->files, InetUpdaterFile)
-            dTotal += elem->size;
-        arrst_end()
-        bmutex_lock(pBytes->pMutex);
-        pBytes->dTotalBytes      = dTotal;
-        pBytes->bProgressChanged = TRUE;
-        bmutex_unlock(pBytes->pMutex);
-    }
     arrst_foreach(elem, pJson->files, InetUpdaterFile)
         String *sLocal = *sDestination ? str_cpath("%s/%s", sDestination, tc(elem->path)) : str_cpath("%s", tc(elem->path));
         String *sTemporary = pSession->pUpdatePaths != NULL ? str_cpath(UPDATE_STAGE "/%s", tc(sLocal)) :
@@ -4058,6 +4105,16 @@ _AutoUpdate_Update_DownloadFiles(
         String *sParent = NULL;
         const char *sFailure = NULL;
         bool_t bSuccess = !_Operation_Cancelled(pSession->pCancelOperation);
+        real32_t fProgress;
+
+        if (bSuccess && pOperation != NULL)
+        {
+            bmutex_lock(pOperation->pMutex);
+            str_upd(&pOperation->sPendingPath, tc(sLocal));
+            pOperation->dTotalBytes      = pSession->dTotalBytes;
+            pOperation->bProgressChanged = TRUE;
+            bmutex_unlock(pOperation->pMutex);
+        }
 
         if (bSuccess && (bForceDownload || (!_AutoUpdate_FileMatches(tc(sLocal), elem) &&
             !(bGameFiles && _ConvertedTrackMatches(sDestination, elem)))))
@@ -4068,7 +4125,8 @@ _AutoUpdate_Update_DownloadFiles(
                 uint32_t dStatus = 0;
                 ierror_t eError = ekIOK;
 
-                _Transfer_Log(pApp, pSession->pOutput, "[Updater] Downloading %s...\n", tc(sLink));
+                _Transfer_Log(pApp, pSession->pOutput, "[Updater] Downloading %s (%.1f %s)...\n", tc(sLocal),
+                    (double)elem->size / (elem->size < 1000000 ? 1000. : 1000000.), elem->size < 1000000 ? "KB" : "MB");
                 pBody = _AutoUpdate_Get(pSession, tc(sLink), &dStatus, &eError);
                 bSuccess = pBody != NULL && eError == ekIOK && dStatus >= 200 && dStatus < 300;
                 if (!bSuccess)
@@ -4153,23 +4211,20 @@ _AutoUpdate_Update_DownloadFiles(
         {
             return FALSE;
         }
-        *fProgressIndex += 1.f;
-        if (pBytes != NULL)
+        pSession->dVerifiedBytes += elem->size;
+        fProgress = pSession->dTotalBytes != 0 ?
+            (real32_t)((double)pSession->dVerifiedBytes / (double)pSession->dTotalBytes) : 1.f;
+        if (pOperation != NULL)
         {
-            dVerified += elem->size;
-            bmutex_lock(pBytes->pMutex);
-            pBytes->dVerifiedBytes   = dVerified;
-            pBytes->fProgress        = dTotal ? (real32_t)((double)dVerified / (double)dTotal) : 1.f;
-            pBytes->bProgressChanged = TRUE;
-            bmutex_unlock(pBytes->pMutex);
-        }
-        else if (pSession->pOutput != NULL)
-        {
-            _Operation_SetProgress(pSession->pOutput, *fProgressIndex / fProgressMax);
+            bmutex_lock(pOperation->pMutex);
+            pOperation->dVerifiedBytes   = pSession->dVerifiedBytes;
+            pOperation->fProgress        = fProgress;
+            pOperation->bProgressChanged = TRUE;
+            bmutex_unlock(pOperation->pMutex);
         }
         else
         {
-            _Operation_Progress(pApp, *fProgressIndex / fProgressMax);
+            _Operation_Progress(pApp, fProgress);
         }
     arrst_end()
     return !_Operation_Cancelled(pSession->pCancelOperation);
@@ -4181,7 +4236,6 @@ _Download_Main(GUIDownload *pDownload)
     AppGUI *pApp = pDownload->tOperation.pApp;
     InetUpdaterSession tSession = {0};
     InetUpdaterJSONData *pManifest;
-    real32_t fProgress = 0.f;
     bool_t bSuccess;
     bool_t bLocked = FALSE;
     const char *sFailedPath = UPDATE_STAGE;
@@ -4206,8 +4260,9 @@ _Download_Main(GUIDownload *pDownload)
     bSuccess = pManifest != NULL && arrst_size(pManifest->files, InetUpdaterFile) > 0;
     if (bSuccess)
     {
-        bSuccess = _AutoUpdate_Update_DownloadFiles(pApp, &tSession, pManifest, tc(pDownload->sURL),
-            pDownload->sDestination, &fProgress, (real32_t)arrst_size(pManifest->files, InetUpdaterFile), FALSE, FALSE);
+        tSession.dTotalBytes = _AutoUpdate_ManifestSize(pManifest);
+        bSuccess             = _AutoUpdate_Update_DownloadFiles(pApp, &tSession, pManifest, tc(pDownload->sURL),
+            pDownload->sDestination, FALSE, FALSE);
     }
     if (bSuccess && bLocked)
     {
@@ -4400,22 +4455,20 @@ _Download_Show(AppGUI *pApp, const char *sManifest, const char *sDestination,
     layout_button(pButtons, pNext, 2, 0);
     if (sRevision != NULL || tDownload.bLocalisation)
     {
-        tDownload.tOperation.pByteLabel = label_create();
-        layout_label(pButtons, tDownload.tOperation.pByteLabel, 1, 0);
-        layout_halign(pButtons, 1, 0, ekRIGHT);
         layout_show_col(pButtons, 2, FALSE);
     }
     layout_hexpand(pButtons, 1);
     tDownload.pCancel = layout_cell(pButtons, 0, 0);
     tDownload.pNext = layout_cell(pButtons, 2, 0);
     cell_enabled(tDownload.pNext, FALSE);
-    layout_progress(pLayout, tDownload.tOperation.pProgress, 0, 0);
-    layout_textview(pLayout, tDownload.tOperation.pTextView, 0, 1);
+    layout_textview(pLayout, tDownload.tOperation.pTextView, 0, 0);
+    layout_layout(pLayout, _FileProgress(tDownload.tOperation.pProgress, &tDownload.tOperation.pFilePath,
+        &tDownload.tOperation.pFileBytes), 0, 1);
     layout_layout(pLayout, pButtons, 0, 2);
     layout_margin(pLayout, 16.f);
     layout_vmargin(pLayout, 0, 12.f);
     layout_vmargin(pLayout, 1, 16.f);
-    layout_vexpand(pLayout, 1);
+    layout_vexpand(pLayout, 0);
     panel_layout(pPanel, pLayout);
 
     pApp->pDownload = &tDownload;
@@ -4453,8 +4506,6 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     InetUpdaterJSONData *pJsonLauncher   = NULL;
     InetUpdaterJSONData *pJsonMod        = NULL;
     LocaleUpdate       *pLocale;
-    real32_t            fProgressIndex  = 0.0f;
-    real32_t            fProgressMax    = 0.0f;
     bool_t              bSuccess        = TRUE;
     bool_t              bLauncherUpdate = FALSE;
     bool_t              bModUpdate      = FALSE;
@@ -4505,20 +4556,22 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
 
     if (bLauncherUpdate)
     {
-        fProgressMax += (real32_t)arrst_size(pJsonLauncher->files, InetUpdaterFile);
+        pSession->dTotalBytes += _AutoUpdate_ManifestSize(pJsonLauncher);
     }
     if (bModUpdate)
     {
-        fProgressMax += (real32_t)arrst_size(pJsonMod->files, InetUpdaterFile);
+        pSession->dTotalBytes += _AutoUpdate_ManifestSize(pJsonMod);
     }
     for (pLocale = pSession->pLocales; pLocale != NULL; pLocale = pLocale->pNext)
-        fProgressMax += (real32_t)arrst_size(pLocale->pManifest->files, InetUpdaterFile);
+    {
+        pSession->dTotalBytes += _AutoUpdate_ManifestSize(pLocale->pManifest);
+    }
     _Operation_Progress(pApp, 0.0f);
 
     if (bLauncherUpdate)
     {
         bSuccess = _AutoUpdate_Update_DownloadFiles(
-            pApp, pSession, pJsonLauncher, sLauncherManifestURL, "", &fProgressIndex, fProgressMax, FALSE, bForceDownload);
+            pApp, pSession, pJsonLauncher, sLauncherManifestURL, "", FALSE, bForceDownload);
         /* Only launcher files are staged at this point. */
         bLauncherUpdate = arrpt_size(pSession->pUpdatePaths, String) > 0;
     }
@@ -4526,14 +4579,14 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     {
         bSuccess = sGameFolder != NULL && (*sGameFolder == '\0' || UpdateFiles_ValidPath(sGameFolder)) &&
             _AutoUpdate_Update_DownloadFiles(
-                pApp, pSession, pJsonMod, sModManifestURL, sGameFolder, &fProgressIndex, fProgressMax, TRUE, bForceDownload) &&
+                pApp, pSession, pJsonMod, sModManifestURL, sGameFolder, TRUE, bForceDownload) &&
             _StageGameRevision(pSession, sGameFolder, pJsonMod);
     }
 
     for (pLocale = pSession->pLocales; bSuccess && pLocale != NULL; pLocale = pLocale->pNext)
     {
         bSuccess = _AutoUpdate_Update_DownloadFiles(pApp, pSession, pLocale->pManifest, tc(pLocale->sURL),
-            tc(pLocale->sDestination), &fProgressIndex, fProgressMax, FALSE, FALSE) &&
+            tc(pLocale->sDestination), FALSE, FALSE) &&
             _StageMarker(pSession, tc(pLocale->sDestination), pLocale->sIndex);
     }
 
@@ -5419,21 +5472,25 @@ _Operation_DispatchUI(GUIOperation *pOperation, Event *e)
 static void
 _Operation_Update(GUIOperation *pOperation)
 {
-    String *sLog;
-    bool_t bProgressChanged;
-    real32_t fProgress;
-    bool_t bRequest;
-    uint64_t dVerified, dTotal;
+    String   *sLog;
+    bool_t    bProgressChanged;
+    real32_t  fProgress;
+    bool_t    bRequest;
+    uint64_t  dVerified;
+    uint64_t  dTotal;
+    String   *sPath;
 
     bmutex_lock(pOperation->pMutex);
-    sLog                        = pOperation->sLog;
+    sLog                         = pOperation->sLog;
     pOperation->sLog             = NULL;
-    bProgressChanged            = pOperation->bProgressChanged;
-    fProgress                   = pOperation->fProgress;
-    dVerified                   = pOperation->dVerifiedBytes;
-    dTotal                      = pOperation->dTotalBytes;
+    bProgressChanged             = pOperation->bProgressChanged;
+    fProgress                    = pOperation->fProgress;
+    dVerified                    = pOperation->dVerifiedBytes;
+    dTotal                       = pOperation->dTotalBytes;
+    sPath                        = pOperation->sPendingPath;
+    pOperation->sPendingPath     = NULL;
     pOperation->bProgressChanged = FALSE;
-    bRequest = pOperation->bUIWaiting && !pOperation->bUIProcessing && !pOperation->bUIReady;
+    bRequest                     = pOperation->bUIWaiting && !pOperation->bUIProcessing && !pOperation->bUIReady;
     if (bRequest)
     {
         pOperation->bUIProcessing = TRUE;
@@ -5452,13 +5509,21 @@ _Operation_Update(GUIOperation *pOperation)
     if (bProgressChanged && pOperation->pProgress != NULL)
     {
         progress_value(pOperation->pProgress, fProgress);
-        if (pOperation->pByteLabel != NULL)
-        {
-            String *sBytes = str_printf("%.1f / %.1f MiB", (double)dVerified / 1048576., (double)dTotal / 1048576.);
-            label_text(pOperation->pByteLabel, tc(sBytes));
-            str_destroy(&sBytes);
-        }
     }
+    if (bProgressChanged && pOperation->pFileBytes != NULL)
+    {
+        double  dUnit  = dTotal < 1000000 ? 1000. : 1000000.;
+        String *sBytes = str_printf("(%.1f / %.1f %s)", (double)dVerified / dUnit,
+            (double)dTotal / dUnit, dUnit == 1000. ? "KB" : "MB");
+
+        if (sPath != NULL)
+        {
+            label_text(pOperation->pFilePath, tc(sPath));
+        }
+        label_text(pOperation->pFileBytes, tc(sBytes));
+        str_destroy(&sBytes);
+    }
+    str_destopt(&sPath);
     if (bRequest)
     {
         /* Keep nested modal loops outside the task scheduler's timer callback. */
@@ -5622,6 +5687,11 @@ _Operation_Start(AppGUI *pApp, EGUIOperation eType)
     if (pOperation->pProgress != NULL)
     {
         progress_value(pOperation->pProgress, 0.f);
+    }
+    if (eType == GUIOP_UPDATE)
+    {
+        pOperation->pFilePath  = pApp->pWidgets->pFilePath;
+        pOperation->pFileBytes = pApp->pWidgets->pFileBytes;
     }
     pApp->pOperation      = pOperation;
     _Operation_Controls(pApp, FALSE);
