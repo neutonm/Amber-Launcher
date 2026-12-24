@@ -4,13 +4,14 @@ local _Activated = false
 
 GAME_REGISTRY_DEFAULTS = {
     MM7 = {
-        ["2dacceloff"]       = 0,
-        ["3DSoundAvailable"] = 1,
-        ["D3DAvailable"]     = 1,
-        ["Colored Lights"]  = 0,
-        ["Use D3D"]         = 1,
-        ["Disable3DSound"]  = 0,
-        ["startinwindow"]   = 0
+        ["2dacceloff"]          = 0,
+        ["3DSoundAvailable"]    = 1,
+        ["D3DAvailable"]        = 1,
+        ["Colored Lights"]      = 0,
+        ["Use D3D"]             = 1,
+        ["Disable3DSound"]      = 0,
+        ["startinwindow"]       = 0,
+        ["Tinting"]             = 0
     }
 }
 
