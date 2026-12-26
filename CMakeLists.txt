@@ -14,8 +14,8 @@ project(AmberLauncher
     VERSION 1.0
     DESCRIPTION "Amber Island Launcher"
 )
-set(PROJECT_TITLE_SAFE 		"AmberIsland")
-set(PROJECT_TITLE_FOLDER 	"Amber Island")
+set(PROJECT_TITLE_SAFE 		"AmberLauncher")
+set(PROJECT_TITLE_FOLDER 	"Amber-Launcher")
 set(PROJECT_TITLE 			"Might and Magic 7: Amber Island")
 # The update channel follows the compiled target, including cross builds.
 string(TOLOWER "${CMAKE_SYSTEM_NAME}" AL_OS)
