@@ -696,35 +696,46 @@ function ModalShowModManager()
         for _, id in ipairs(active) do
             if not prepared[id] then enabled[#enabled + 1] = id end
         end
-        local orderChanged = not _TablesEqual(active, enabled)
+        local previousIndex = {}
+        for i, id in ipairs(active) do previousIndex[id] = i end
         local owners, conflict = _ExclusiveOwners(ordered, enabled)
         assert(owners, conflict)
-        local byPath, reapply, pending = {}, {}, {}
+        local byPath, lastIndex, reapply, pending = {}, {}, {}, {}
+        local function enqueue(mod)
+            if reapply[mod.id] then return end
+            reapply[mod.id] = true
+            pending[#pending + 1] = mod
+        end
         for _, mod in ipairs(ordered) do
             if response.active[mod.id] then
                 local entry = prepared[mod.id]
                 local _, stamp = _Downloaded(mod)
-                if orderChanged or not _TablesEqual(entry.original, entry.values) or
+                if not previousIndex[mod.id] or not _TablesEqual(entry.original, entry.values) or
                     (stamp and stamp ~= _LoadTable(_SettingsPath(mod.id, "download")).stamp) then
-                    reapply[mod.id] = true
-                    pending[#pending + 1] = mod
+                    enqueue(mod)
                 end
                 for _, rule in ipairs(mod.install or {}) do
                     local key = _RelativePath(rule.dst or rule.src):lower()
                     byPath[key] = byPath[key] or {}
                     table.insert(byPath[key], mod)
+                    -- Only relative order among writers of the same file matters.
+                    local index = previousIndex[mod.id]
+                    if index then
+                        if lastIndex[key] and index < lastIndex[key] then enqueue(mod) end
+                        lastIndex[key] = index
+                    end
                 end
+            elseif previousIndex[mod.id] then
+                -- Uninstall can remove a file still supplied by another mod.
+                enqueue(mod)
             end
         end
         -- Reapply overlapping install rules in the player's load order.
         for _, mod in ipairs(pending) do
             for _, rule in ipairs(mod.install or {}) do
                 local key = _RelativePath(rule.dst or rule.src):lower()
-                for _, other in ipairs(byPath[key]) do
-                    if not reapply[other.id] then
-                        reapply[other.id] = true
-                        pending[#pending + 1] = other
-                    end
+                for _, other in ipairs(byPath[key] or {}) do
+                    enqueue(other)
                 end
             end
         end
