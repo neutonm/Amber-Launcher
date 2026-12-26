@@ -12,6 +12,7 @@ return {
     ["showmodupdateicon.title"]     = "Modkezelő ikonjának kiemelése:",
     ["showupdateicon.tooltip"]      = "Kiemeli az ikont, ha az indítóhoz vagy a játékhoz frissítés érhető el.",
     ["showmodupdateicon.tooltip"]   = "Kiemeli a modkezelő ikonját, ha az opcionális modokhoz frissítés érhető el.",
+    ["browsegamefolder.title"]     = "Játék mappájának megnyitása",
     ["showstatusbar.title"]         = "Állapotsor megjelenítése:",
     ["laa.title"]                   = "Bővített memória (4 GB):",
     ["windowmode.title"]            = "Képernyőmód:",

@@ -12,6 +12,7 @@ return {
     ["showmodupdateicon.title"]     = "Zvýraznit ikonu správce modů:",
     ["showupdateicon.tooltip"]      = "Zvýrazní ikonu, když jsou dostupné aktualizace spouštěče nebo hry.",
     ["showmodupdateicon.tooltip"]   = "Zvýrazní ikonu správce, když jsou dostupné aktualizace volitelných modů.",
+    ["browsegamefolder.title"]     = "Otevřít složku hry",
     ["showstatusbar.title"]         = "Zobrazit stavový řádek:",
     ["laa.title"]                   = "Rozšířená paměť (4 GB):",
     ["windowmode.title"]            = "Režim zobrazení:",

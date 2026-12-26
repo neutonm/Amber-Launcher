@@ -145,6 +145,8 @@ typedef struct _GUIOptElement
 
 typedef struct _GUIOptionSection
 {
+    String             *sGameFolder;
+    String             *sBrowseTitle;
     String             *sTitle;
     unsigned int        dFirst;
     unsigned int        dEnd;

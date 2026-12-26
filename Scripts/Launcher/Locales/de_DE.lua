@@ -12,6 +12,7 @@ return {
     ["showmodupdateicon.title"]     = "Mod-Manager-Symbol hervorheben:",
     ["showupdateicon.tooltip"]      = "Hebt das Update-Symbol hervor, wenn Aktualisierungen für Launcher oder Spiel verfügbar sind.",
     ["showmodupdateicon.tooltip"]   = "Hebt das Mod-Manager-Symbol hervor, wenn Aktualisierungen für optionale Mods verfügbar sind.",
+    ["browsegamefolder.title"]     = "Spielordner öffnen",
     ["showstatusbar.title"]         = "Statusleiste anzeigen:",
     ["laa.title"]                   = "Erweiterter Adressraum (4 GB):",
     ["windowmode.title"]            = "Fenstermodus:",

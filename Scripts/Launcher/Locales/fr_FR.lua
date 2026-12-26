@@ -12,6 +12,7 @@ return {
     ["showmodupdateicon.title"]     = "Mettre en évidence l’icône du gestionnaire de mods :",
     ["showupdateicon.tooltip"]      = "Met en évidence l’icône lorsque des mises à jour du lanceur ou du jeu sont disponibles.",
     ["showmodupdateicon.tooltip"]   = "Met en évidence l’icône du gestionnaire lorsque des mises à jour de mods optionnels sont disponibles.",
+    ["browsegamefolder.title"]     = "Ouvrir le dossier du jeu",
     ["showstatusbar.title"]         = "Afficher la barre d'état :",
     ["laa.title"]                   = "Mémoire étendue (4 Go) :",
     ["windowmode.title"]            = "Mode d'affichage :",

@@ -84,6 +84,10 @@ function AL_BuildOptions(options, context, read, scope)
         if not page then
             page = {tab = key ~= false, sectionName = key == false and "" or
                 AL_Text(scope, "section."..key, AL_Text("launcher", "section."..key, key))}
+            if scope == "game" and key == "Launcher" and GAME_CURRENT then
+                page.gameFolder = GAME_CURRENT.destinationPath
+                page.browseTitle = AL_Text("launcher", "browsegamefolder.title", "Browse Game Folder")
+            end
             byPage[key] = page
             pages[#pages + 1] = page
         end

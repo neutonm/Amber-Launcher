@@ -12,6 +12,7 @@ return {
     ["showmodupdateicon.title"]     = "Evidenzia icona gestione mod:",
     ["showupdateicon.tooltip"]      = "Evidenzia l’icona quando sono disponibili aggiornamenti del launcher o del gioco.",
     ["showmodupdateicon.tooltip"]   = "Evidenzia l’icona quando sono disponibili aggiornamenti delle mod opzionali.",
+    ["browsegamefolder.title"]     = "Apri cartella del gioco",
     ["showstatusbar.title"]         = "Mostra barra di stato:",
     ["laa.title"]                   = "Memoria estesa (4 GB):",
     ["windowmode.title"]            = "Modalità schermo:",

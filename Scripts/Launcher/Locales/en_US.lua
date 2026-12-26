@@ -12,6 +12,7 @@ return {
     ["showmodupdateicon.title"]     = "Highlight Mod Manager Icon:",
     ["showupdateicon.tooltip"]      = "Highlight the update icon when launcher or game updates are available.",
     ["showmodupdateicon.tooltip"]   = "Highlight the Mod Manager icon when optional mod updates are available.",
+    ["browsegamefolder.title"]     = "Browse Game Folder",
     ["showstatusbar.title"]         = "Show Status Bar:",
     ["laa.title"]                   = "Large Address Aware (4 GB):",
     ["windowmode.title"]            = "Window Mode:",

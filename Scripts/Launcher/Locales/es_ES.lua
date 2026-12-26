@@ -12,6 +12,7 @@ return {
     ["showmodupdateicon.title"]     = "Resaltar icono del gestor de mods:",
     ["showupdateicon.tooltip"]      = "Resalta el icono cuando hay actualizaciones del lanzador o del juego.",
     ["showmodupdateicon.tooltip"]   = "Resalta el icono del gestor cuando hay actualizaciones de mods opcionales.",
+    ["browsegamefolder.title"]     = "Abrir carpeta del juego",
     ["showstatusbar.title"]         = "Mostrar barra de estado:",
     ["laa.title"]                   = "Memoria ampliada (4 GB):",
     ["windowmode.title"]            = "Modo de pantalla:",

@@ -53,6 +53,7 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <shellapi.h>
 #include <fcntl.h>
 #include <io.h>
 #endif
@@ -1858,6 +1859,8 @@ _Options_Free(GUIOptions **pOptions)
     for (i = 0; i < (*pOptions)->dSectionCount; ++i)
     {
         str_destopt(&(*pOptions)->tSections[i].sTitle);
+        str_destopt(&(*pOptions)->tSections[i].sGameFolder);
+        str_destopt(&(*pOptions)->tSections[i].sBrowseTitle);
     }
     heap_delete(pOptions, GUIOptions);
 }
@@ -1870,10 +1873,11 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
     pOptions->pApp = pApp;
     for (i = 1; i <= pTable->dCount; ++i)
     {
-        const SVar *pSection = _SVar_Index(pTable, i);
-        const SVarTable *pGroup;
-        const SVar *pName, *pTab;
+        const SVar          *pSection = _SVar_Index(pTable, i);
+        const SVarTable     *pGroup;
+        const SVar          *pName, *pTab;
         GUIOptionSection *pPage;
+
         if (pSection == NULL || pSection->eType != CTYPE_LUATABLE)
         {
             continue;
@@ -1881,15 +1885,19 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
         pGroup = (SVarTable*)SVAR_GET_LUATABLE(*pSection);
         pName  = _SVar_Field(pGroup, "sectionName");
         pTab   = _SVar_Field(pGroup, "tab");
+
         if (pName == NULL || !SVAR_IS_CONSTCHAR(*pName) ||
             (pTab != NULL && !SVAR_IS_BOOL(*pTab)) || pOptions->dSectionCount == MAX_OPT_ELEMS)
         {
             goto invalid;
         }
-        pPage          = &pOptions->tSections[pOptions->dSectionCount++];
-        pPage->sTitle  = str_c(SVAR_GET_CONSTCHAR(*pName));
-        pPage->dFirst  = pOptions->dCount;
-        pPage->bTabbed = pTab == NULL || SVAR_GET_BOOL(*pTab);
+        pPage               = &pOptions->tSections[pOptions->dSectionCount++];
+        pPage->sTitle       = str_c(SVAR_GET_CONSTCHAR(*pName));
+        pPage->sGameFolder  = _Mod_Text(pGroup, "gameFolder");
+        pPage->sBrowseTitle = _Mod_Text(pGroup, "browseTitle");
+        pPage->dFirst       = pOptions->dCount;
+        pPage->bTabbed      = pTab == NULL || SVAR_GET_BOOL(*pTab);
+
         if (pPage->bTabbed)
         {
             ++pOptions->dTabCount;
@@ -2406,6 +2414,24 @@ _Callback_OptionTabSelect(GUIOptions *pOptions, Event *e)
     }
 }
 
+static void
+_Callback_BrowseGameFolder(GUIOptionSection *pSection, Event *e)
+{
+    const char *path = tc(pSection->sGameFolder);
+#ifdef _WIN32
+    wchar_t folder[32768];
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, folder, 32768))
+        ShellExecuteW(NULL, L"open", folder, NULL, NULL, SW_SHOWNORMAL);
+#elif defined(__linux__)
+    GFile *file = g_file_new_for_path(path);
+    char *uri = g_file_get_uri(file);
+    g_app_info_launch_default_for_uri(uri, NULL, NULL);
+    g_free(uri);
+    g_object_unref(file);
+#endif
+    (void)e;
+}
+
 Panel*
 Panel_GetModalOptions(GUIOptions *pOptions)
 {
@@ -2461,12 +2487,22 @@ Panel_GetModalOptions(GUIOptions *pOptions)
     }
     for (i = 0; i < pOptions->dSectionCount; ++i)
     {
-        const GUIOptionSection *pSection = &pOptions->tSections[i];
+        GUIOptionSection *pSection = &pOptions->tSections[i];
         if (pSection->bTabbed)
         {
-            Layout *pPage = layout_create(1, 1);
+            bool_t browse = !str_empty(pSection->sGameFolder) && !str_empty(pSection->sBrowseTitle);
+            Layout *pPage = layout_create(1, browse ? 2 : 1);
             Panel *pContent = _Panel_GetModalOptionSubpanel(pOptions, pSection->dFirst, pSection->dEnd, fHeight);
             layout_panel(pPage, pContent, 0, 0);
+            if (browse)
+            {
+                Button *button = button_push();
+                button_text(button, tc(pSection->sBrowseTitle));
+                button_OnClick(button, listener(pSection, _Callback_BrowseGameFolder, GUIOptionSection));
+                layout_button(pPage, button, 0, 1);
+                layout_vmargin(pPage, 0, _fDefMarg);
+                layout_vexpand(pPage, 0);
+            }
             panel_layout(pOptions->pPages, pPage);
             if (pTabs != NULL)
             {

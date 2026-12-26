@@ -12,6 +12,7 @@ return {
     ["showmodupdateicon.title"]     = "Wyróżniaj ikonę menedżera modów:",
     ["showupdateicon.tooltip"]      = "Wyróżnia ikonę, gdy dostępne są aktualizacje launchera lub gry.",
     ["showmodupdateicon.tooltip"]   = "Wyróżnia ikonę menedżera, gdy dostępne są aktualizacje opcjonalnych modów.",
+    ["browsegamefolder.title"]     = "Otwórz folder gry",
     ["showstatusbar.title"]         = "Pokaż pasek stanu:",
     ["laa.title"]                   = "Rozszerzona pamięć (4 GB):",
     ["windowmode.title"]            = "Tryb wyświetlania:",

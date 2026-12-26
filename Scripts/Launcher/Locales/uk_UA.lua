@@ -12,6 +12,7 @@ return {
     ["showmodupdateicon.title"]     = "Виділяти значок менеджера модів:",
     ["showupdateicon.tooltip"]      = "Виділяє значок, коли доступні оновлення лаунчера або гри.",
     ["showmodupdateicon.tooltip"]   = "Виділяє значок менеджера, коли доступні оновлення додаткових модів.",
+    ["browsegamefolder.title"]     = "Відкрити папку гри",
     ["showstatusbar.title"]         = "Показувати рядок стану:",
     ["laa.title"]                   = "Розширена пам’ять (4 ГБ):",
     ["windowmode.title"]            = "Режим екрана:",
