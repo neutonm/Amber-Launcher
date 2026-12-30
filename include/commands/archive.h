@@ -29,6 +29,10 @@ SCommand_Callback_Archive(const struct SCommand* pSelf, const SVar* pArgs, const
 extern CAPI int
 LUA_ArchiveExtract(struct lua_State* L);
 extern CAPI int
+LUA_AvailableSpace(struct lua_State* L);
+extern CAPI int
+LUA_ArchiveEntries(struct lua_State* L);
+extern CAPI int
 LUA_ArchiveManifest(struct lua_State* L);
 
 __END_C

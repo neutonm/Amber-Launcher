@@ -14,8 +14,10 @@
 
 #ifdef _WIN32
 #include <direct.h>
+#include <windows.h>
 #else
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <unistd.h>
 #endif
 
@@ -187,6 +189,55 @@ LUA_ArchiveExtract(struct lua_State* L)
 
     lua_pushboolean(L, bResult);
 
+    return 1;
+}
+
+CAPI int
+LUA_AvailableSpace(struct lua_State* L)
+{
+    const char *path = luaL_checkstring(L, 1);
+#ifdef _WIN32
+    ULARGE_INTEGER available;
+    if (!GetDiskFreeSpaceExA(path, &available, NULL, NULL))
+        return 0;
+    lua_pushnumber(L, (lua_Number)available.QuadPart);
+#else
+    struct statvfs info;
+    if (statvfs(path, &info) != 0)
+        return 0;
+    lua_pushnumber(L, (lua_Number)info.f_bavail * (lua_Number)info.f_frsize);
+#endif
+    return 1;
+}
+
+/* Only read the central directory, even for large game archives. */
+CAPI int
+LUA_ArchiveEntries(struct lua_State* L)
+{
+    mz_zip_archive zip = {0};
+    mz_uint i;
+    int count = 0;
+    if (!mz_zip_reader_init_file(&zip, luaL_checkstring(L, 1), 0))
+        return 0;
+    lua_newtable(L);
+    for (i = 0; i < mz_zip_reader_get_num_files(&zip); ++i)
+    {
+        mz_zip_archive_file_stat entry;
+        if (!mz_zip_reader_file_stat(&zip, i, &entry))
+        {
+            mz_zip_reader_end(&zip);
+            return 0;
+        }
+        if (entry.m_is_directory)
+            continue;
+        lua_createtable(L, 0, 2);
+        lua_pushstring(L, entry.m_filename);
+        lua_setfield(L, -2, "path");
+        lua_pushnumber(L, (lua_Number)entry.m_uncomp_size);
+        lua_setfield(L, -2, "size");
+        lua_rawseti(L, -2, ++count);
+    }
+    mz_zip_reader_end(&zip);
     return 1;
 }
 

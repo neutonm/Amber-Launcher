@@ -6544,10 +6544,10 @@ static void
 _SetDesktopName(const char *sAppID)
 {
     /* NAppGUI regenerates this entry from the executable name before startup. */
-    const char *sName = "Amber Launcher";
-    gchar *sPath = g_strdup_printf("%s/.local/share/applications/%s.desktop",
+    const char *sName   = "Amber Launcher";
+    gchar *sPath        = g_strdup_printf("%s/.local/share/applications/%s.desktop",
                                    g_get_home_dir(), sAppID);
-    GKeyFile *pEntry = g_key_file_new();
+    GKeyFile *pEntry    = g_key_file_new();
 
     g_set_application_name(sName);
     if (g_key_file_load_from_file(pEntry, sPath,

@@ -2,6 +2,7 @@ return {
     ["name"]                        = "Magyar",
     ["mainIntro"]                   = "Készen állsz a játékra? Nyomd meg a Játék gombot az indításhoz.",
     ["configIntro"]                 = "Játék előtt végezd el a beállításokat.\n\nGyőződj meg róla, hogy az alapjáték telepítve van.",
+    ["configSpace"]                 = "Nincs elég szabad lemezterület a telepítéshez.\n%s\n\nBecsült helyigény: %d MiB\nElérhető: %d MiB",
     ["configSuccess"]               = "A beállítás kész! A folytatáshoz nyomd meg a Tovább gombot.",
     ["gameNotFound"]                = "A játék telepítése nem található. Válaszd ki a futtatható fájlját.",
     ["uilanguage.title"]            = "Az indító nyelve:",

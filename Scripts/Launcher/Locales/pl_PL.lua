@@ -2,6 +2,7 @@ return {
     ["name"]                        = "Polski",
     ["mainIntro"]                   = "Chcesz zagrać? Naciśnij Graj, aby uruchomić grę.",
     ["configIntro"]                 = "Skonfiguruj grę przed rozpoczęciem.\n\nUpewnij się, że gra podstawowa jest zainstalowana.",
+    ["configSpace"]                 = "Za mało miejsca na dysku do instalacji.\n%s\n\nSzacowane wymagane miejsce: %d MiB\nDostępne: %d MiB",
     ["configSuccess"]               = "Konfiguracja zakończona! Naciśnij Dalej, aby kontynuować.",
     ["gameNotFound"]                = "Nie znaleziono instalacji gry. Wybierz jej plik wykonywalny.",
     ["uilanguage.title"]            = "Język launchera:",

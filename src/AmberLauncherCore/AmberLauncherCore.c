@@ -665,6 +665,8 @@ luaL_Reg AL[] =
     {"Sleep",                       _LUA_Sleep                  },
     {"CreateDesktopLink",           _LUA_CreateDesktopLink      },
     {"ArchiveExtract",              LUA_ArchiveExtract          },
+    {"AvailableSpace",              LUA_AvailableSpace           },
+    {"ArchiveEntries",              LUA_ArchiveEntries           },
     {"ArchiveManifest",             LUA_ArchiveManifest         },
     {"INILoad",                     LUA_INILoad                 },
     {"INISave",                     LUA_INISave                 },

@@ -2,6 +2,7 @@ return {
     ["name"]                        = "Español",
     ["mainIntro"]                   = "¿Listo para jugar? Pulsa Jugar para iniciar el juego.",
     ["configIntro"]                 = "Configura el juego antes de jugar.\n\nAsegúrate de que el juego base está instalado.",
+    ["configSpace"]                 = "No hay suficiente espacio en disco para la instalación.\n%s\n\nEspacio estimado necesario: %d MiB\nDisponible: %d MiB",
     ["configSuccess"]               = "¡Configuración completada! Pulsa Siguiente para continuar.",
     ["gameNotFound"]                = "No se ha encontrado la instalación del juego. Selecciona su archivo ejecutable.",
     ["uilanguage.title"]            = "Idioma del lanzador:",
