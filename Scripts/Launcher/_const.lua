@@ -27,7 +27,8 @@ UIEVENT = {
     STATUSBAR           = 18,
     PROGRESS            = 19,
     DOWNLOAD            = 20,
-    MAX                 = 21
+    UNINSTALL           = 21, -- Uninstall wizard (ASYNC)
+    MAX                 = 22
 }
 
 UIWIDGET = {

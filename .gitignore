@@ -230,3 +230,5 @@ release-files.txt
 .bundled
 /Data/Launcher/Localisation/
 /Data/Launcher/Logs/
+
+/Backup/

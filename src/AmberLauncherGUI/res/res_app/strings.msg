@@ -104,3 +104,12 @@ TXT_DOWNLOAD_CANCELLED  Download cancelled. Completed files have been kept.
 TXT_DOWNLOAD_CANCELLING Waiting for the current request to finish…
 TXT_TITLE_MOD_DOWNLOAD             Mod Download
 TXT_STATUS_APPLYING_SETTINGS       Applying settings...
+
+TXT_UNINSTALL_INTRO                Uninstall %s?\nAll files in %s will be permanently deleted, including any saves you choose not to back up. A new backup replaces the previous one for this game.
+TXT_BTN_UNINSTALL                  Uninstall
+TXT_BTN_SWITCH                     Switch game
+TXT_BTN_RESTART                    Restart launcher
+TXT_UNINSTALL_RUNNING              Close the game before uninstalling.
+TXT_UNINSTALL_PROGRESS             Uninstalling game…
+TXT_UNINSTALL_DONE                 Game uninstalled.
+TXT_UNINSTALL_FAILED               Uninstall incomplete. See the log below.

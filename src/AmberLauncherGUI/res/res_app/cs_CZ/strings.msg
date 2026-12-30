@@ -104,3 +104,12 @@ TXT_DOWNLOAD_CANCELLED             Stahování zrušeno. Dokončené soubory byl
 TXT_DOWNLOAD_CANCELLING            Čekání na dokončení aktuálního požadavku…
 TXT_TITLE_MOD_DOWNLOAD             Stahování modu
 TXT_STATUS_APPLYING_SETTINGS       Používání nastavení...
+
+TXT_UNINSTALL_INTRO                Odinstalovat %s?\nVšechny soubory ve složce %s budou trvale odstraněny včetně nezálohovaných pozic. Nová záloha nahradí předchozí zálohu této hry.
+TXT_BTN_UNINSTALL                  Odinstalovat
+TXT_BTN_SWITCH                     Přepnout hru
+TXT_BTN_RESTART                    Restartovat spouštěč
+TXT_UNINSTALL_RUNNING              Před odinstalací hru ukončete.
+TXT_UNINSTALL_PROGRESS             Odinstalace hry…
+TXT_UNINSTALL_DONE                 Hra byla odinstalována.
+TXT_UNINSTALL_FAILED               Odinstalace nebyla dokončena. Viz protokol níže.

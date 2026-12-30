@@ -104,3 +104,12 @@ TXT_DOWNLOAD_CANCELLED             Letöltés megszakítva. A befejezett fájlok
 TXT_DOWNLOAD_CANCELLING            Várakozás az aktuális kérés befejezésére…
 TXT_TITLE_MOD_DOWNLOAD             Mod letöltése
 TXT_STATUS_APPLYING_SETTINGS       Beállítások alkalmazása...
+
+TXT_UNINSTALL_INTRO                Eltávolítod a játékot (%s)?\nA(z) %s mappából végleg törlődik minden fájl, a biztonsági másolat nélküli mentések is. Az új biztonsági másolat felülírja a játék előző másolatát.
+TXT_BTN_UNINSTALL                  Eltávolítás
+TXT_BTN_SWITCH                     Játékváltás
+TXT_BTN_RESTART                    Indító újraindítása
+TXT_UNINSTALL_RUNNING              Eltávolítás előtt zárd be a játékot.
+TXT_UNINSTALL_PROGRESS             Játék eltávolítása…
+TXT_UNINSTALL_DONE                 Játék eltávolítva.
+TXT_UNINSTALL_FAILED               Az eltávolítás nem fejeződött be. Lásd az alábbi naplót.

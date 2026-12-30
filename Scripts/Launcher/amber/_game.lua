@@ -5,6 +5,10 @@ return {
     title           = "Amber Island",
     exeName         = "mm7.exe",
     iniName         = "mm7.ini",
+    uninstall       = {
+        {id = "saves", folder = "Saves"},
+        {id = "settings"}
+    },
     configWeights   = {RegistryTweaks = 0.25},
     folderNames     = function()
         return {

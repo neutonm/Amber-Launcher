@@ -104,3 +104,12 @@ TXT_DOWNLOAD_CANCELLED             Завантаження скасовано. 
 TXT_DOWNLOAD_CANCELLING            Очікування завершення поточного запиту…
 TXT_TITLE_MOD_DOWNLOAD             Завантаження мода
 TXT_STATUS_APPLYING_SETTINGS       Застосування налаштувань...
+
+TXT_UNINSTALL_INTRO                Видалити %s?\nУсі файли в папці %s буде видалено назавжди, зокрема збереження без резервної копії. Нова резервна копія замінить попередню для цієї гри.
+TXT_BTN_UNINSTALL                  Видалити
+TXT_BTN_SWITCH                     Змінити гру
+TXT_BTN_RESTART                    Перезапустити лаунчер
+TXT_UNINSTALL_RUNNING              Перед видаленням закрийте гру.
+TXT_UNINSTALL_PROGRESS             Видалення гри…
+TXT_UNINSTALL_DONE                 Гру видалено.
+TXT_UNINSTALL_FAILED               Видалення не завершено. Перегляньте журнал нижче.

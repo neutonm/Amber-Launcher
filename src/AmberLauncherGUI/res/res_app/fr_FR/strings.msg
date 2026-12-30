@@ -104,3 +104,12 @@ TXT_DOWNLOAD_CANCELLED             Téléchargement annulé. Les fichiers termin
 TXT_DOWNLOAD_CANCELLING            En attente de la fin de la requête en cours…
 TXT_TITLE_MOD_DOWNLOAD             Téléchargement du mod
 TXT_STATUS_APPLYING_SETTINGS       Application des paramètres...
+
+TXT_UNINSTALL_INTRO                Désinstaller %s ?\nTous les fichiers de %s seront définitivement supprimés, y compris les sauvegardes non conservées. La nouvelle copie remplacera la précédente pour ce jeu.
+TXT_BTN_UNINSTALL                  Désinstaller
+TXT_BTN_SWITCH                     Changer de jeu
+TXT_BTN_RESTART                    Relancer le lanceur
+TXT_UNINSTALL_RUNNING              Fermez le jeu avant de le désinstaller.
+TXT_UNINSTALL_PROGRESS             Désinstallation du jeu…
+TXT_UNINSTALL_DONE                 Jeu désinstallé.
+TXT_UNINSTALL_FAILED               Désinstallation incomplète. Consultez le journal ci-dessous.

@@ -104,3 +104,12 @@ TXT_DOWNLOAD_CANCELLED             Download abgebrochen. Vollständig herunterge
 TXT_DOWNLOAD_CANCELLING            Die aktuelle Anfrage wird noch abgeschlossen…
 TXT_TITLE_MOD_DOWNLOAD             Mod-Download
 TXT_STATUS_APPLYING_SETTINGS       Einstellungen werden angewendet...
+
+TXT_UNINSTALL_INTRO                %s deinstallieren?\nAlle Dateien in %s werden dauerhaft gelöscht, auch ungesicherte Spielstände. Eine neue Sicherung ersetzt die vorherige für dieses Spiel.
+TXT_BTN_UNINSTALL                  Deinstallieren
+TXT_BTN_SWITCH                     Spiel wechseln
+TXT_BTN_RESTART                    Launcher neu starten
+TXT_UNINSTALL_RUNNING              Schließe das Spiel vor der Deinstallation.
+TXT_UNINSTALL_PROGRESS             Spiel wird deinstalliert…
+TXT_UNINSTALL_DONE                 Spiel deinstalliert.
+TXT_UNINSTALL_FAILED               Deinstallation unvollständig. Siehe Protokoll unten.

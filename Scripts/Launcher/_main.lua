@@ -233,6 +233,13 @@ function OnAppConfigure()
     end
     _ConfigWeight = defaultWeight
 
+    if configSuccessful and RESTORE_BACKUP then
+        local ok, err = pcall(AL_RestoreBackup)
+        if not ok then
+            AL_print("[Backup] "..tostring(err))
+            return false
+        end
+    end
     return configSuccessful
 end
 

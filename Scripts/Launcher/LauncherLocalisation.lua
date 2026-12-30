@@ -81,6 +81,8 @@ function AL_RefreshUI(invalidate)
         texts.uiGames[i] = AL_GameChoiceTitle(game)
         if game == GAME_CURRENT then texts.uiGameChoice = i - 1 end
     end
+    texts.uiBackupTitle = AL_Text("launcher", "backup.restore")
+    texts.uiBackupAvailable = not not AL_AvailableBackup()
     local response = AL.UICall(UIEVENT.LANGUAGE, _Language, texts)
     return response and response.status == true
 end

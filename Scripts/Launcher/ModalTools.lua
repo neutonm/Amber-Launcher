@@ -45,6 +45,7 @@ function AL_RegisterTool(tool)
         id           = id,
         key          = tool.key,
         games        = games,
+        managedOnly  = tool.managedOnly,
         iconPath     = tool.iconPath,
         iconDarkPath = tool.iconDarkPath or tool.iconPath,
         title        = tool.title,
@@ -83,11 +84,16 @@ function AL_UnregisterTool(key)
     return true
 end
 
+local function _Available(tool)
+
+    return (not tool.managedOnly or GAME_LAYOUT == "managed") and AL_IsGameCompatible(tool.games)
+end
+
 function AL_GetToolsForCurrentGame()
 
     local tools = {}
     for _, tool in ipairs(_ToolsTable) do
-        if AL_IsGameCompatible(tool.games) then
+        if _Available(tool) then
             -- Pass only the GUI fields, with a callback that rechecks compatibility.
             local entry = {
                 id           = tool.id,
@@ -96,7 +102,7 @@ function AL_GetToolsForCurrentGame()
                 title        = AL_Text("launcher", tool.key..".title", tool.title),
                 description  = AL_Text("launcher", tool.key..".description", tool.description),
                 onClick      = function()
-                    if _ToolsByKey[tool.key] == tool and AL_IsGameCompatible(tool.games) then
+                    if _ToolsByKey[tool.key] == tool and _Available(tool) then
                         return tool.onClick()
                     end
                 end
@@ -129,6 +135,23 @@ function events.InitLauncher()
             AL_BeginGameConfiguration()
             AL.UICall(UIEVENT.MODAL_CLOSE)
             AL.UICall(UIEVENT.AUTOCONFIG)
+        end
+    })
+    AL_RegisterTool({
+        key          = "uninstall",
+        managedOnly  = true,
+        games        = {"*"},
+        iconPath     = "Data/Launcher/Assets/tool-uninstall.png",
+        iconDarkPath = "Data/Launcher/Assets/tool-uninstall_dark.png",
+        title        = "Uninstall game",
+        description  = "Remove the selected game and optionally back up its saves.",
+        onClick      = function()
+            local labels = {}
+            for i, option in ipairs(GAME_CURRENT.uninstall or {}) do
+                labels[i] = AL_Text("game", "uninstall."..option.id, option.title or option.folder or option.file)
+            end
+            AL.UICall(UIEVENT.MODAL_CLOSE)
+            AL.UICall(UIEVENT.UNINSTALL, labels)
         end
     })
 end

@@ -104,3 +104,12 @@ TXT_DOWNLOAD_CANCELLED             Descarga cancelada. Se han conservado los arc
 TXT_DOWNLOAD_CANCELLING            Esperando a que termine la solicitud actual…
 TXT_TITLE_MOD_DOWNLOAD             Descarga del mod
 TXT_STATUS_APPLYING_SETTINGS       Aplicando ajustes...
+
+TXT_UNINSTALL_INTRO                ¿Desinstalar %s?\nSe eliminarán para siempre todos los archivos de %s, incluidas las partidas sin copia de seguridad. La nueva copia sustituirá a la anterior de este juego.
+TXT_BTN_UNINSTALL                  Desinstalar
+TXT_BTN_SWITCH                     Cambiar de juego
+TXT_BTN_RESTART                    Reiniciar lanzador
+TXT_UNINSTALL_RUNNING              Cierra el juego antes de desinstalarlo.
+TXT_UNINSTALL_PROGRESS             Desinstalando el juego…
+TXT_UNINSTALL_DONE                 Juego desinstalado.
+TXT_UNINSTALL_FAILED               Desinstalación incompleta. Consulta el registro.

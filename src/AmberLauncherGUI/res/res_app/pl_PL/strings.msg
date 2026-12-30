@@ -104,3 +104,12 @@ TXT_DOWNLOAD_CANCELLED             Pobieranie anulowane. Ukończone pliki zosta�
 TXT_DOWNLOAD_CANCELLING            Oczekiwanie na zakończenie bieżącego żądania…
 TXT_TITLE_MOD_DOWNLOAD             Pobieranie moda
 TXT_STATUS_APPLYING_SETTINGS       Stosowanie ustawień...
+
+TXT_UNINSTALL_INTRO                Odinstalować %s?\nWszystkie pliki w folderze %s zostaną trwale usunięte, w tym zapisy bez kopii zapasowej. Nowa kopia zapasowa zastąpi poprzednią kopię tej gry.
+TXT_BTN_UNINSTALL                  Odinstaluj
+TXT_BTN_SWITCH                     Zmień grę
+TXT_BTN_RESTART                    Uruchom ponownie
+TXT_UNINSTALL_RUNNING              Zamknij grę przed odinstalowaniem.
+TXT_UNINSTALL_PROGRESS             Odinstalowywanie gry…
+TXT_UNINSTALL_DONE                 Gra została odinstalowana.
+TXT_UNINSTALL_FAILED               Nie ukończono odinstalowywania. Sprawdź dziennik poniżej.

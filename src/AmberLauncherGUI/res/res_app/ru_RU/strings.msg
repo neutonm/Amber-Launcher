@@ -104,3 +104,12 @@ TXT_DOWNLOAD_CANCELLED             Загрузка отменена. Полно
 TXT_DOWNLOAD_CANCELLING            Ожидание завершения текущего запроса…
 TXT_TITLE_MOD_DOWNLOAD             Загрузка мода
 TXT_STATUS_APPLYING_SETTINGS       Применение настроек...
+
+TXT_UNINSTALL_INTRO                Удалить %s?\nВсе файлы в папке %s будут удалены навсегда, включая сохранения без резервной копии. Новая резервная копия заменит предыдущую для этой игры.
+TXT_BTN_UNINSTALL                  Удалить
+TXT_BTN_SWITCH                     Сменить игру
+TXT_BTN_RESTART                    Перезапустить лаунчер
+TXT_UNINSTALL_RUNNING              Перед удалением закройте игру.
+TXT_UNINSTALL_PROGRESS             Удаление игры…
+TXT_UNINSTALL_DONE                 Игра удалена.
+TXT_UNINSTALL_FAILED               Удаление не завершено. См. журнал ниже.

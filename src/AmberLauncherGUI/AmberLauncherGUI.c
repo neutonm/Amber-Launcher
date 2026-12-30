@@ -93,6 +93,7 @@ const char* EUIEventTypeStrings[] = {
     "STATUSBAR",
     "PROGRESS",
     "DOWNLOAD",
+    "UNINSTALL",
     NULL
 };
 
@@ -127,6 +128,8 @@ static const real32_t _fMinBtnWidth         = 128.f;
 typedef enum
 {
     GUIOP_CONFIGURE,
+    GUIOP_UNINSTALL,
+    GUIOP_SWITCH_GAME,
     GUIOP_MODS,
     GUIOP_SETTINGS,
     GUIOP_UPDATE,
@@ -197,6 +200,8 @@ typedef struct GUIOperation
     uint32_t            dDisplayedSeconds;
     uint64_t            dTotalBytes;
     bool_t              bProgressChanged;
+    bool_t              bRestore;
+    String             *sCommand;
     bool_t              bCancelled;
     bool_t              bCommitting;
     bool_t              bUIWaiting;
@@ -698,6 +703,9 @@ static void
 _Callback_AutoConfigSelector(AppGUI *pApp, Event *e);
 
 static void
+_Callback_Uninstall(AppGUI *pApp, Event *e);
+
+static void
 _Callback_OnButtonModalModManager(AppGUI *pApp, Event *e);
 
 static void
@@ -775,6 +783,7 @@ Panel_Set(AppGUI *pApp, const EPanelType eType, FPanelFlags dFlags)
     pApp->pWidgets->pProgressbar   = NULL;
     pApp->pWidgets->pConfigIntro   = NULL;
     pApp->pWidgets->pGamePopup     = NULL;
+    pApp->pWidgets->pRestoreCheck  = NULL;
     pApp->eCurrentPanel = eType;
     _TitleImage_Set(pApp);
 
@@ -790,11 +799,12 @@ Panel_Set(AppGUI *pApp, const EPanelType eType, FPanelFlags dFlags)
         break;
 
     case CPANEL_AUTOCONFIG:
+    case CPANEL_UNINSTALL:
         if (IS_VALID(pApp->pWindows->pLayoutWindow))
         {
             layout_show_col(pApp->pWindows->pLayoutWindow, 0, FALSE);
         }
-        pPanel = Panel_GetAutoConfigure(pApp,dFlags);
+        pPanel = Panel_GetWizard(pApp,dFlags);
         break;
 
     case CPANEL_MAIN:
@@ -847,8 +857,47 @@ Panel_GetNull(AppGUI* pApp)
     return pPanelMain;
 }
 
-Panel* 
-Panel_GetAutoConfigure(AppGUI* pApp, FPanelFlags dFlags)
+static void
+_Uninstall_Options(AppGUI *pApp, Layout *pMain, bool_t bEnd)
+{
+    unsigned int i, rows = bEnd ? 2 : pApp->dBackupCount;
+    Layout *pOptions = layout_create(1, rows);
+    AppGUIWidgets *pWidgets = pApp->pWidgets;
+
+    if (!bEnd)
+    {
+        for (i = 0; i < rows; ++i)
+        {
+            Button *pCheck = button_check();
+            button_text(pCheck, tc(pApp->sBackupLabels[i]));
+            button_state(pCheck, ekGUI_ON);
+            layout_button(pOptions, pCheck, 0, i);
+            pWidgets->pBackupChecks[i] = pCheck;
+        }
+    }
+    else
+    {
+        Label *pLabel = label_create();
+        label_text(pLabel, tc(pApp->tUIGame.sTitle));
+        layout_label(pOptions, pLabel, 0, 0);
+        pWidgets->pGamePopup = popup_create();
+        for (i = 0; i < pApp->dInstalledCount; ++i)
+        {
+            unsigned int dIndex = pApp->dInstalledGames[i];
+            popup_add_elem(pWidgets->pGamePopup, tc(pApp->tUIGame.sOptTitle[dIndex]), NULL);
+        }
+        popup_selected(pWidgets->pGamePopup, 0);
+        layout_popup(pOptions, pWidgets->pGamePopup, 0, 1);
+    }
+    for (i = 1; i < rows; ++i)
+        layout_vmargin(pOptions, i - 1, 8.f);
+    layout_margin2(pOptions, 8.f, 16.f);
+    layout_layout(pMain, pOptions, 0, 1);
+    pWidgets->pUILanguageCell = layout_cell(pMain, 0, 1);
+}
+
+Panel*
+Panel_GetWizard(AppGUI* pApp, FPanelFlags dFlags)
 {
     Panel       *pPanelMain  = panel_create();
     Layout      *pLayoutMain = layout_create(1,5);
@@ -860,7 +909,21 @@ Panel_GetAutoConfigure(AppGUI* pApp, FPanelFlags dFlags)
     Font        *pFontGreet  = font_system(18, ekFNORMAL);
     Font        *pFontCfg    = font_system(24, ekFNORMAL);
     bool_t      bIsStateEnd  = FLAG_HAS(dFlags, FLAG_PANEL_STATE_END);
+    bool_t      bUninstall   = pApp->eCurrentPanel == CPANEL_UNINSTALL;
+    bool_t      bFailed      = FLAG_HAS(dFlags, FLAG_PANEL_FAILED);
     EGameText   eText        = bIsStateEnd ? GAME_TEXT_CONFIG_SUCCESS : GAME_TEXT_CONFIG_INTRO;
+
+    if (gui_resolution().height <= 768.f)
+    {
+        /* Leave room for the action buttons when replacing the shorter main panel. */
+        if (pApp->pWindows->pWindow != NULL && !bIsStateEnd)
+        {
+            V2Df origin = window_get_origin(pApp->pWindows->pWindow);
+            if (origin.y > 16.f)
+                window_origin(pApp->pWindows->pWindow, v2df(origin.x, 16.f));
+        }
+        textview_size(pConsole, s2df(TITLE_PNG_W - 32.f, 80.f));
+    }
 
     if (bIsStateEnd)
     {
@@ -874,35 +937,47 @@ Panel_GetAutoConfigure(AppGUI* pApp, FPanelFlags dFlags)
     pApp->pWidgets->pTextView    = pConsole;
     pApp->pWidgets->pProgressbar = pProgress;
     progress_width(pProgress, TITLE_PNG_W - 32.f);
-    progress_value(pProgress, bIsStateEnd ? 1.f : 0.f);
+    progress_value(pProgress, bIsStateEnd && !bFailed ? 1.f : 0.f);
 
     /* Label: Greetings Text */
-    label_text(pLabelGreet, pApp->sGameText[eText] ? tc(pApp->sGameText[eText]) :
-        (bIsStateEnd ? TXT_CONFIGSUCCESS : TXT_CONFIGINTRO));
-    pApp->pWidgets->pConfigIntro = pLabelGreet;
-    if (bIsStateEnd && pApp->dConfigCheckDeadline != 0)
+    if (bUninstall && bIsStateEnd)
+        label_text(pLabelGreet, bFailed ? TXT_UNINSTALL_FAILED : TXT_UNINSTALL_DONE);
+    else if (bUninstall)
     {
-        label_text(pLabelGreet, TXT_STATUS_CHECKING_UPDATES);
+        const SVar tTitle = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "GAME_MOD_ID_TITLE");
+        const SVar tFolder = AmberLauncher_GetGlobalVariable(pApp->pAppCore, "GAME_DESTINATION_FOLDER");
+        String *sIntro = str_printf(gui_text(TXT_UNINSTALL_INTRO),
+            SVAR_GET_CONSTCHAR(tTitle), SVAR_GET_CONSTCHAR(tFolder));
+        label_text(pLabelGreet, tc(sIntro));
+        str_destroy(&sIntro);
     }
+    else
+    {
+        label_text(pLabelGreet, pApp->sGameText[eText] ? tc(pApp->sGameText[eText]) :
+            (bIsStateEnd ? TXT_CONFIGSUCCESS : TXT_CONFIGINTRO));
+        if (bIsStateEnd && pApp->dConfigCheckDeadline != 0)
+        {
+            label_text(pLabelGreet, TXT_STATUS_CHECKING_UPDATES);
+        }
+    }
+    pApp->pWidgets->pConfigIntro = pLabelGreet;
     label_multiline(pLabelGreet, TRUE);
     label_font(pLabelGreet, pFontGreet);
 
-    /* Button: Configure */
-    button_text(pButtonCfg, bIsStateEnd ? TXT_BTN_NEXT : TXT_BTN_CONFIGURE);
-    button_font(pButtonCfg, pFontCfg);
-    button_vpadding (pButtonCfg, 16);
-    button_tag(pButtonCfg, dFlags);
-    button_OnClick(pButtonCfg, listener(pApp, Callback_OnButtonConfigure, AppGUI));
-    
     /* Layout: Text */
     layout_margin2(pLayoutTxt, 12.f, 16.f);
     layout_valign(pLayoutTxt, 0, 0, ekTOP);
     layout_hsize(pLayoutTxt, 0, TITLE_PNG_W - 32.f);
     layout_label(pLayoutTxt, pLabelGreet, 0, 0);
 
-    if (!bIsStateEnd && pApp->tUILanguage.dNumOfOptions > 0)
+    if (bUninstall && (bIsStateEnd ? pApp->dInstalledCount : pApp->dBackupCount))
     {
-        Layout *pSelectorLayout = layout_create(1, 4);
+        _Uninstall_Options(pApp, pLayoutMain, bIsStateEnd);
+    }
+    else if (!bUninstall && !bIsStateEnd && pApp->tUILanguage.dNumOfOptions > 0)
+    {
+        unsigned int count = pApp->sRestoreTitle != NULL ? 3 : 2;
+        Layout *pSelectorLayout = layout_create(2, count);
         unsigned int i, j;
 
         for (j = 0; j < 2; ++j)
@@ -920,16 +995,33 @@ Panel_GetAutoConfigure(AppGUI* pApp, FPanelFlags dFlags)
             }
             popup_selected(pPopup, pSelector->dChoice);
             popup_OnSelect(pPopup, listener(pApp, _Callback_AutoConfigSelector, AppGUI));
-            layout_label(pSelectorLayout, pLabel, 0, j * 2);
-            layout_popup(pSelectorLayout, pPopup, 0, j * 2 + 1);
-            layout_vmargin(pSelectorLayout, j * 2, 8.f);
+            layout_label(pSelectorLayout, pLabel, 0, j);
+            layout_popup(pSelectorLayout, pPopup, 1, j);
+            if (j > 0)
+                layout_vmargin(pSelectorLayout, j - 1, 8.f);
             if (j == 1)
             {
                 pApp->pWidgets->pGamePopup = pPopup;
             }
         }
-        layout_margin4(pSelectorLayout, 12.f, 16.f, 16.f, 16.f);
-        layout_vmargin(pSelectorLayout, 1, 12.f);
+        if (pApp->sRestoreTitle != NULL)
+        {
+            Button *pCheck = button_check();
+            button_text(pCheck, tc(pApp->sRestoreTitle));
+            button_state(pCheck, ekGUI_OFF);
+            layout_button(pSelectorLayout, pCheck, 1, 2);
+            layout_halign(pSelectorLayout, 1, 2, ekLEFT);
+#if defined(__GTK3_TOOLKIT__)
+            /* Align the visible GTK check indicator with the popup borders. */
+            cell_padding4(layout_cell(pSelectorLayout, 1, 2), 0.f, 4.f, 0.f, -4.f);
+#endif
+            cell_enabled(layout_cell(pSelectorLayout, 1, 2), pApp->bBackupAvailable);
+            layout_vmargin(pSelectorLayout, 1, 8.f);
+            pApp->pWidgets->pRestoreCheck = pCheck;
+        }
+        layout_margin2(pSelectorLayout, 8.f, 16.f);
+        layout_hmargin(pSelectorLayout, 0, 12.f);
+        layout_hexpand(pSelectorLayout, 1);
         layout_layout(pLayoutMain, pSelectorLayout, 0, 1);
         pApp->pWidgets->pUILanguageCell = layout_cell(pLayoutMain, 0, 1);
     }
@@ -948,7 +1040,36 @@ Panel_GetAutoConfigure(AppGUI* pApp, FPanelFlags dFlags)
     cell_padding2(layout_cell(pLayoutMain, 0, 2), 8.f, 16.f);
     layout_progress(pLayoutMain, pProgress, 0, 3);
     cell_padding2(layout_cell(pLayoutMain, 0, 3), 8.f, 16.f);
-    layout_button(pLayoutMain,pButtonCfg,0, 4);
+    button_font(pButtonCfg, pFontCfg);
+    button_vpadding(pButtonCfg, 16);
+    button_tag(pButtonCfg, dFlags);
+    if (bUninstall)
+    {
+        button_OnClick(pButtonCfg, listener(pApp, _Callback_Uninstall, AppGUI));
+        button_text(pButtonCfg, bIsStateEnd ? TXT_BTN_RESTART : TXT_BTN_UNINSTALL);
+        if (!bIsStateEnd || pApp->dInstalledCount > 0)
+        {
+            Layout *pActions = layout_create(2, 1);
+            Button *pOther = button_push();
+            button_text(pOther, bIsStateEnd ? TXT_BTN_SWITCH : TXT_BTN_CANCEL);
+            button_font(pOther, pFontCfg);
+            button_vpadding(pOther, 16);
+            button_tag(pOther, bIsStateEnd ? MODAL_NEXT : MODAL_CANCEL);
+            button_OnClick(pOther, listener(pApp, _Callback_Uninstall, AppGUI));
+            layout_button(pActions, pOther, 0, 0);
+            layout_button(pActions, pButtonCfg, 1, 0);
+            layout_hmargin(pActions, 0, 8.f);
+            layout_layout(pLayoutMain, pActions, 0, 4);
+        }
+        else
+            layout_button(pLayoutMain, pButtonCfg, 0, 4);
+    }
+    else
+    {
+        button_text(pButtonCfg, bIsStateEnd ? TXT_BTN_NEXT : TXT_BTN_CONFIGURE);
+        button_OnClick(pButtonCfg, listener(pApp, Callback_OnButtonConfigure, AppGUI));
+        layout_button(pLayoutMain, pButtonCfg, 0, 4);
+    }
     pApp->pWidgets->pConfigureCell = layout_cell(pLayoutMain, 0, 4);
     cell_enabled(pApp->pWidgets->pConfigureCell, !bIsStateEnd || pApp->dConfigCheckDeadline == 0);
 
@@ -4906,6 +5027,29 @@ _UpdateCheck_Enabled(AppGUI *pApp)
     return !SVAR_IS_BOOL(tCheck) || SVAR_GET_BOOL(tCheck);
 }
 
+static void
+_Callback_Uninstall(AppGUI *pApp, Event *e)
+{
+    uint32_t dTag = button_get_tag(event_sender(e, Button));
+
+    if (pApp->pOperation != NULL || pApp->bPanelPending || pApp->bExitRequested)
+        return;
+
+    if (dTag == MODAL_CANCEL)
+        GUIThread_SchedulePanelSet(pApp, CPANEL_MAIN, FLAG_PANEL_NONE);
+    else if (dTag == MODAL_NEXT)
+        _Operation_Start(pApp, GUIOP_SWITCH_GAME);
+    else if (FLAG_HAS(dTag, FLAG_PANEL_STATE_END))
+    {
+        pApp->bRestartLauncher = TRUE;
+        _ProcessUIEvent(pApp->pAppCore, UIEVENT_EXITAPP, NULL, 0);
+    }
+    else if (pApp->pAppCore->pGameLaunches != NULL)
+        _al_printf(pApp, "%s", gui_text(TXT_UNINSTALL_RUNNING));
+    else if (_Operation_Start(pApp, GUIOP_UNINSTALL))
+        label_text(pApp->pWidgets->pConfigIntro, TXT_UNINSTALL_PROGRESS);
+}
+
 void
 Callback_OnButtonConfigure(AppGUI *pApp, Event *e)
 {
@@ -5399,7 +5543,8 @@ _StatusBar_Show(AppGUI *pApp, bool_t bVisible)
 {
     if (pApp->pWindows->pLayoutRoot != NULL)
     {
-        layout_show_row(pApp->pWindows->pLayoutRoot, 1, bVisible && pApp->eCurrentPanel != CPANEL_AUTOCONFIG);
+        layout_show_row(pApp->pWindows->pLayoutRoot, 1, bVisible &&
+            pApp->eCurrentPanel != CPANEL_AUTOCONFIG && pApp->eCurrentPanel != CPANEL_UNINSTALL);
         if (pApp->pWindows->pWindow != NULL)
         {
             window_update(pApp->pWindows->pWindow);
@@ -5732,7 +5877,14 @@ _Operation_Main(GUIOperation *pOperation)
     switch (pOperation->eType)
     {
         case GUIOP_CONFIGURE:
+            AmberLauncher_ExecuteLua(pApp->pAppCore, pOperation->bRestore ?
+                "RESTORE_BACKUP = true" : "RESTORE_BACKUP = false");
             AmberLauncher_ConfigureStart(pApp->pAppCore);
+            return 1;
+        case GUIOP_UNINSTALL:
+        case GUIOP_SWITCH_GAME:
+            AmberLauncher_ExecuteLua(pApp->pAppCore, tc(pOperation->sCommand));
+            str_destroy(&pOperation->sCommand);
             return 1;
         case GUIOP_SETTINGS:
             AmberLauncher_ProcessUISideButton(pApp->pAppCore, CSIDEBUTTON_SETTINGS);
@@ -5809,7 +5961,12 @@ _Operation_End(GUIOperation *pOperation, const uint32_t dResult)
         _StatusSet(pApp, tc(pOperation->sPreviousStatus));
         str_destroy(&pOperation->sPreviousStatus);
     }
-    if (pOperation->eType == GUIOP_CHECK_UPDATES)
+    if (pOperation->eType == GUIOP_UNINSTALL && !pApp->bPanelPending)
+    {
+        /* A Lua error must never leave an active Uninstall button. */
+        GUIThread_SchedulePanelSet(pApp, CPANEL_UNINSTALL, FLAG_PANEL_STATE_END | FLAG_PANEL_FAILED);
+    }
+    else if (pOperation->eType == GUIOP_CHECK_UPDATES)
     {
         _UpdateCheck_Result(pApp, dResult);
     }
@@ -5849,12 +6006,13 @@ static bool_t
 _Operation_Start(AppGUI *pApp, EGUIOperation eType)
 {
     GUIOperation *pOperation;
+    bool_t bWizard = eType == GUIOP_CONFIGURE || eType == GUIOP_UNINSTALL;
 
     if (pApp->pOperation != NULL || pApp->pDownload != NULL || pApp->bExitRequested)
     {
         return FALSE;
     }
-    if (eType == GUIOP_CONFIGURE)
+    if (bWizard)
     {
         pApp->dConfigCheckDeadline = 0;
         if (pApp->bOfferUpdate)
@@ -5863,7 +6021,7 @@ _Operation_Start(AppGUI *pApp, EGUIOperation eType)
             pApp->bOfferUpdate = FALSE;
         }
     }
-    if (eType == GUIOP_CHECK_UPDATES || eType == GUIOP_UPDATE || eType == GUIOP_CONFIGURE || pApp->bStartupCheckRunning)
+    if (eType == GUIOP_CHECK_UPDATES || eType == GUIOP_UPDATE || bWizard || pApp->bStartupCheckRunning)
     {
         ++pApp->dUpdateCheckGeneration;
         _StatusSet(pApp, eType == GUIOP_CHECK_UPDATES ? TXT_STATUS_CHECKING_UPDATES : TXT_STATUS_READY);
@@ -5875,11 +6033,28 @@ _Operation_Start(AppGUI *pApp, EGUIOperation eType)
     pOperation->pWindow   = pApp->pWindows->pWindowModal;
     pOperation->pTextView = eType == GUIOP_CHECK_UPDATES && pOperation->pWindow == NULL ?
         NULL : pApp->pWidgets->pTextView;
-    pOperation->pProgress = eType == GUIOP_UPDATE || eType == GUIOP_CONFIGURE ?
+    pOperation->pProgress = eType == GUIOP_UPDATE || bWizard ?
         pApp->pWidgets->pProgressbar : NULL;
     if (pOperation->pProgress != NULL)
     {
         progress_value(pOperation->pProgress, 0.f);
+    }
+    if (eType == GUIOP_CONFIGURE && pApp->bBackupAvailable && pApp->pWidgets->pRestoreCheck != NULL)
+        pOperation->bRestore = button_get_state(pApp->pWidgets->pRestoreCheck) == ekGUI_ON;
+    if (eType == GUIOP_UNINSTALL)
+    {
+        unsigned int i;
+        char choices[MAX_OPT_CHOICES + 1] = {0};
+        textview_clear(pOperation->pTextView);
+        for (i = 0; i < pApp->dBackupCount; ++i)
+            choices[i] = button_get_state(pApp->pWidgets->pBackupChecks[i]) == ekGUI_ON ? '1' : '0';
+        pOperation->sCommand = str_printf("OnUninstall('%s')", choices);
+    }
+    else if (eType == GUIOP_SWITCH_GAME)
+    {
+        unsigned int i = popup_get_selected(pApp->pWidgets->pGamePopup);
+        pOperation->sCommand = str_printf("OnUninstallGame(%u)", i < pApp->dInstalledCount ?
+            pApp->dInstalledGames[i] + 1 : 0);
     }
     if (eType == GUIOP_UPDATE)
     {
@@ -6352,8 +6527,14 @@ _Panel_GetRoot(AppGUI *pApp)
     /* Panel: Main */
     panel_layout(pPanelMain, pLayoutRoot);
 
-    /* Starting panel */
-    Panel_Set(pApp, CPANEL_MAIN, FLAG_PANEL_NONE);
+    /* Center the window using the size of the actual startup panel. */
+    if (pApp->bPanelPending && pApp->ePendingPanel == CPANEL_AUTOCONFIG)
+    {
+        pApp->bPanelPending = FALSE;
+        Panel_Set(pApp, CPANEL_AUTOCONFIG, pApp->dPendingPanelFlags);
+    }
+    else
+        Panel_Set(pApp, CPANEL_MAIN, FLAG_PANEL_NONE);
 
     return pPanelMain;
 }
@@ -6552,8 +6733,8 @@ _Nappgui_End(AppGUI **pApp)
     size_t j;
 
     char sGame[128] = "";
-    bool_t bRestart = (*pApp)->bUpdaterLauncherUpdated;
-    if (bRestart)
+    bool_t bRestart = (*pApp)->bUpdaterLauncherUpdated || (*pApp)->bRestartLauncher;
+    if (bRestart && !(*pApp)->bRestartLauncher)
     {
         const SVar tGame = AmberLauncher_GetGlobalVariable((*pApp)->pAppCore, "GAME_MOD_ID_NAME");
         if (SVAR_IS_CONSTCHAR(tGame))
@@ -6643,10 +6824,12 @@ _Nappgui_End(AppGUI **pApp)
     str_destopt(&(*pApp)->tUILanguage.sTooltip);
     str_destopt(&(*pApp)->tUIGame.sTitle);
     str_destopt(&(*pApp)->tUIGame.sTooltip);
+    str_destopt(&(*pApp)->sRestoreTitle);
     for (i = 0; i < MAX_OPT_CHOICES; ++i)
     {
         str_destopt(&(*pApp)->tUILanguage.sOptTitle[i]);
         str_destopt(&(*pApp)->tUIGame.sOptTitle[i]);
+        str_destopt(&(*pApp)->sBackupLabels[i]);
     }
     for (i = 0; i < GAME_TEXT_MAX; ++i)
     {
@@ -6867,7 +7050,8 @@ _Callback_UIEvent(AppCore *pAppCore, uint32 dEventID,
     if (eEventType == UIEVENT_PROGRESS)
     {
         bool_t bValid = pUserData != NULL && dNumArgs > 0 && SVAR_IS_DOUBLE(pUserData[0]) &&
-            pApp->pOperation != NULL && pApp->pOperation->eType == GUIOP_CONFIGURE;
+            pApp->pOperation != NULL && (pApp->pOperation->eType == GUIOP_CONFIGURE ||
+            pApp->pOperation->eType == GUIOP_UNINSTALL);
         if (bValid)
         {
             double fProgress = SVAR_GET_DOUBLE(pUserData[0]);
@@ -7037,6 +7221,12 @@ _ProcessUIEvent(
                 {
                     break;
                 }
+                pChoice = _SVar_Field(pTexts, "uiBackupAvailable");
+                pApp->bBackupAvailable = pChoice && SVAR_IS_BOOL(*pChoice) && SVAR_GET_BOOL(*pChoice);
+                pTitle = _SVar_Field(pTexts, "uiBackupTitle");
+                str_destopt(&pApp->sRestoreTitle);
+                if (pTitle && SVAR_IS_CONSTCHAR(*pTitle))
+                    pApp->sRestoreTitle = str_c(SVAR_GET_CONSTCHAR(*pTitle));
                 for (j = 0; j < 2; ++j)
                 {
                     GUIOptElement *pSelector = j == 0 ? &pApp->tUILanguage : &pApp->tUIGame;
@@ -7120,6 +7310,48 @@ _ProcessUIEvent(
                 {
                     window_hide(pApp->pWindows->pWindow);
                 }
+            }
+            break;
+
+        case UIEVENT_UNINSTALL:
+            if (dNumArgs == 1 && pUserData[0].eType == CTYPE_LUATABLE && pApp->pOperation == NULL)
+            {
+                const SVarTable *pLabels = (SVarTable*)SVAR_GET_LUATABLE(pUserData[0]);
+                unsigned int i;
+                if (pLabels->dCount > MAX_OPT_CHOICES)
+                    break;
+                for (i = 0; i < pLabels->dCount; ++i)
+                {
+                    const SVar *pLabel = _SVar_Index(pLabels, i + 1);
+                    if (!pLabel || !SVAR_IS_CONSTCHAR(*pLabel))
+                        break;
+                    str_upd(&pApp->sBackupLabels[i], SVAR_GET_CONSTCHAR(*pLabel));
+                }
+                if (i != pLabels->dCount)
+                    break;
+                pApp->dBackupCount = i;
+                pApp->dInstalledCount = 0;
+                GUIThread_SchedulePanelSet(pApp, CPANEL_UNINSTALL, FLAG_PANEL_NONE);
+            }
+            else if (pApp->pOperation != NULL && pApp->pOperation->eType == GUIOP_UNINSTALL &&
+                dNumArgs == 2 && SVAR_IS_BOOL(pUserData[0]) && pUserData[1].eType == CTYPE_LUATABLE)
+            {
+                const SVarTable *pGames = (SVarTable*)SVAR_GET_LUATABLE(pUserData[1]);
+                unsigned int i;
+                FPanelFlags dFlags = FLAG_PANEL_STATE_END;
+                pApp->dInstalledCount = 0;
+                if (!SVAR_GET_BOOL(pUserData[0]))
+                    FLAG_SET(dFlags, FLAG_PANEL_FAILED);
+                for (i = 1; i <= pGames->dCount && i <= MAX_OPT_CHOICES; ++i)
+                {
+                    const SVar *pIndex = _SVar_Index(pGames, i);
+                    if (pIndex && SVAR_IS_DOUBLE(*pIndex) && SVAR_GET_DOUBLE(*pIndex) >= 1 &&
+                        SVAR_GET_DOUBLE(*pIndex) <= pApp->tUIGame.dNumOfOptions)
+                    {
+                        pApp->dInstalledGames[pApp->dInstalledCount++] = (unsigned int)SVAR_GET_DOUBLE(*pIndex) - 1;
+                    }
+                }
+                GUIThread_SchedulePanelSet(pApp, CPANEL_UNINSTALL, dFlags);
             }
             break;
 

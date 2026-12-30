@@ -47,6 +47,7 @@ typedef enum
 {
     CPANEL_NULL,
     CPANEL_AUTOCONFIG,
+    CPANEL_UNINSTALL,
     CPANEL_MAIN,
     CPANEL_IMAGEDEMO,
     CPANEL_MODAL,
@@ -70,7 +71,8 @@ typedef uint32_t FPanelFlags;
 enum
 {
     FLAG_PANEL_NONE      = 0U,
-    FLAG_PANEL_STATE_END = 1U << 0
+    FLAG_PANEL_STATE_END = 1U << 0,
+    FLAG_PANEL_FAILED    = 1U << 1
 };
 
 typedef enum
@@ -96,6 +98,7 @@ typedef enum
     UIEVENT_STATUSBAR,
     UIEVENT_PROGRESS,
     UIEVENT_DOWNLOAD,
+    UIEVENT_UNINSTALL,
     UIEVENT_MAX
 } EUIEventType;
 
@@ -253,6 +256,8 @@ typedef struct _AppGUIWidgets
     Label              *pFileBytes;
     String             *pString;
     PopUp              *pGamePopup;
+    Button             *pBackupChecks[MAX_OPT_CHOICES];
+    Button             *pRestoreCheck;
     PopUp              *pPopupCore;
     PopUp              *pPopupMod;
     View               *pLocaleView;
@@ -316,9 +321,16 @@ typedef struct _AppGUI
     GUIOptions         *pActiveOptions;
     GUIOptElement       tUILanguage;
     GUIOptElement       tUIGame;
+    String             *sRestoreTitle;
+    bool_t              bBackupAvailable;
+    String             *sBackupLabels[MAX_OPT_CHOICES];
+    unsigned int        dBackupCount;
     String             *sGameText[GAME_TEXT_MAX];
     EPanelType          eCurrentPanel;
     EUIEventType        eCurrentUIEvent;
+    unsigned int        dInstalledGames[MAX_OPT_CHOICES];
+    unsigned int        dInstalledCount;
+    bool_t              bRestartLauncher;
     bool_t              bUpdaterAutoConfig;
     bool_t              bUpdaterCompleted;
     bool_t              bUpdaterModSkipped;
@@ -400,14 +412,14 @@ Panel_GetNull(AppGUI *pApp);
 
 /**
  * @relatedalso Panel
- * @brief       Returns predefined panel responsible for game auto configuration
+ * @brief       Builds the configuration or uninstall wizard
  *
  * @param       pApp
  * @param       dFlags (FPanelFlags)
  * @return      Panel*
  */
 extern Panel *
-Panel_GetAutoConfigure(AppGUI *pApp, FPanelFlags dFlags);
+Panel_GetWizard(AppGUI *pApp, FPanelFlags dFlags);
 
 /**
  * @relatedalso Panel
