@@ -1,0 +1,6 @@
+file(READ "${HEADER}" header)
+if(NOT header MATCHES "BUILD_NUMBER[ \t]+\"([0-9]+)\"")
+    message(FATAL_ERROR "Missing numeric BUILD_NUMBER in ${HEADER}")
+endif()
+set(BUILD "${CMAKE_MATCH_1}")
+configure_file("${CMAKE_CURRENT_LIST_DIR}/res/version.rc.in" "${OUTPUT}" @ONLY)

@@ -1,6 +1,6 @@
 /* Window Titles */
 TXT_TITLE_DEBUG                    Console de débogage
-TXT_TITLE_LAUNCHER                 Lanceur Amber Island
+TXT_TITLE_LAUNCHER                 Amber Launcher
 TXT_TITLE_GAMENOTFOUND             Jeu introuvable !
 TXT_TITLE_MESSAGE                  Message
 TXT_TITLE_ERROR                    Erreur

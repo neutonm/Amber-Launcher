@@ -1,6 +1,6 @@
 /* Window Titles */
 TXT_TITLE_DEBUG                    Ladicí konzole
-TXT_TITLE_LAUNCHER                 Spouštěč Amber Island
+TXT_TITLE_LAUNCHER                 Amber Launcher
 TXT_TITLE_GAMENOTFOUND             Hra nenalezena!
 TXT_TITLE_MESSAGE                  Zpráva
 TXT_TITLE_ERROR                    Chyba

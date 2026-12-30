@@ -6539,6 +6539,38 @@ _Panel_GetRoot(AppGUI *pApp)
     return pPanelMain;
 }
 
+#ifdef __linux__
+static void
+_SetDesktopName(const char *sAppID)
+{
+    /* NAppGUI regenerates this entry from the executable name before startup. */
+    const char *sName = "Amber Launcher";
+    gchar *sPath = g_strdup_printf("%s/.local/share/applications/%s.desktop",
+                                   g_get_home_dir(), sAppID);
+    GKeyFile *pEntry = g_key_file_new();
+
+    g_set_application_name(sName);
+    if (g_key_file_load_from_file(pEntry, sPath,
+                                  G_KEY_FILE_KEEP_COMMENTS | G_KEY_FILE_KEEP_TRANSLATIONS, NULL))
+    {
+        g_key_file_set_string(pEntry, G_KEY_FILE_DESKTOP_GROUP, G_KEY_FILE_DESKTOP_KEY_NAME, sName);
+        if (!g_key_file_save_to_file(pEntry, sPath, NULL))
+            g_warning("Cannot update desktop entry %s", sPath);
+    }
+    g_key_file_unref(pEntry);
+    g_free(sPath);
+}
+#endif
+
+static void
+_UpdateWindowTitle(AppGUI *pApp)
+{
+    String *sTitle = str_printf("%s - v%s (build %s)", gui_text(TXT_TITLE_LAUNCHER),
+                                AL_VERSION_STRING, BUILD_NUMBER);
+    window_title(pApp->pWindows->pWindow, tc(sTitle));
+    str_destroy(&sTitle);
+}
+
 static AppGUI*
 _Nappgui_Start(void)
 {
@@ -6580,6 +6612,7 @@ _Nappgui_Start(void)
     const char *sAppID = g_application_get_application_id(g_application_get_default());
     g_set_prgname(sAppID);
     gdk_set_program_class(sAppID);
+    _SetDesktopName(sAppID);
 #endif
 
     if (UpdateFiles_EnsureDirectory(AL_LOG_DIR))
@@ -6716,7 +6749,7 @@ _Nappgui_Start(void)
     window_hotkey(pApp->pWindows->pWindow, ekKEY_F6, 0,
                   listener(pApp, Callback_OnWindowHotkeyF6, AppGUI));
     window_panel(pApp->pWindows->pWindow, pPanel);
-    window_title(pApp->pWindows->pWindow, TXT_TITLE_LAUNCHER);
+    _UpdateWindowTitle(pApp);
     /* window_origin(pApp->pWindow, v2df(800, 400)); */
     window_OnClose(pApp->pWindows->pWindow,
                    listener(pApp, _Callback_OnCloseMainWindow, AppGUI));
@@ -7276,6 +7309,8 @@ _ProcessUIEvent(
                 {
                     str_upd(&pApp->sUILanguage, sLanguage);
                     gui_language(sLanguage);
+                    if (pApp->pWindows->pWindow != NULL)
+                        _UpdateWindowTitle(pApp);
                 }
                 if (pApp->pWindows->pWindow != NULL && pApp->pWindows->pWindowModal == NULL &&
                     pApp->eCurrentPanel == CPANEL_MAIN)

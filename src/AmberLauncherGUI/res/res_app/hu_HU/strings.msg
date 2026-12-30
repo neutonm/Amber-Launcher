@@ -1,6 +1,6 @@
 /* Window Titles */
 TXT_TITLE_DEBUG                    Hibakereső konzol
-TXT_TITLE_LAUNCHER                 Amber Island indító
+TXT_TITLE_LAUNCHER                 Amber Launcher
 TXT_TITLE_GAMENOTFOUND             A játék nem található!
 TXT_TITLE_MESSAGE                  Üzenet
 TXT_TITLE_ERROR                    Hiba

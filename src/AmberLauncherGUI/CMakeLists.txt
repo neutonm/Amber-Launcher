@@ -3,6 +3,7 @@
 set(saved_install_component "${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}")
 set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME NAppGUIDesktop)
 nap_desktop_app(AmberLauncherGUI "AmberLauncher" NRC_EMBEDDED)
+target_compile_definitions(AmberLauncherGUI PRIVATE AL_VERSION_STRING="${PROJECT_VERSION}")
 set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "${saved_install_component}")
 unset(saved_install_component)
 target_sources(AmberLauncherGUI PRIVATE
@@ -37,4 +38,21 @@ endif()
 if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
     install(FILES "${PROJECT_SOURCE_DIR}/icon.ico"
         DESTINATION . RENAME "${PROJECT_EXE_NAME}.ico")
+endif()
+
+if(WIN32)
+    # The core's post-build step can increment version.h after configuration.
+    set(version_rc "${CMAKE_CURRENT_BINARY_DIR}/version.rc")
+    add_custom_command(OUTPUT "${version_rc}"
+        COMMAND ${CMAKE_COMMAND}
+            "-DHEADER=${PROJECT_SOURCE_DIR}/include/version.h"
+            "-DVERSION=${PROJECT_VERSION}"
+            "-DMAJOR=${PROJECT_VERSION_MAJOR}"
+            "-DMINOR=${PROJECT_VERSION_MINOR}"
+            "-DOUTPUT=${version_rc}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/GenerateVersion.cmake"
+        DEPENDS AmberLauncher "${PROJECT_SOURCE_DIR}/include/version.h"
+                GenerateVersion.cmake res/version.rc.in
+        VERBATIM)
+    target_sources(AmberLauncherGUI PRIVATE "${version_rc}")
 endif()

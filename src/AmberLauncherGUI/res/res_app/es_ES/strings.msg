@@ -1,6 +1,6 @@
 /* Window Titles */
 TXT_TITLE_DEBUG                    Consola de depuración
-TXT_TITLE_LAUNCHER                 Lanzador de Amber Island
+TXT_TITLE_LAUNCHER                 Amber Launcher
 TXT_TITLE_GAMENOTFOUND             ¡No se ha encontrado el juego!
 TXT_TITLE_MESSAGE                  Mensaje
 TXT_TITLE_ERROR                    Error

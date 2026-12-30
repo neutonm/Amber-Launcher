@@ -1,6 +1,6 @@
 /* Window Titles */
 TXT_TITLE_DEBUG                    Консоль налагодження
-TXT_TITLE_LAUNCHER                 Лаунчер Amber Island
+TXT_TITLE_LAUNCHER                 Amber Launcher
 TXT_TITLE_GAMENOTFOUND             Гру не знайдено!
 TXT_TITLE_MESSAGE                  Повідомлення
 TXT_TITLE_ERROR                    Помилка

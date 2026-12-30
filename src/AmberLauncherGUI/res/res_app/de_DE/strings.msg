@@ -1,6 +1,6 @@
 /* Window Titles */
 TXT_TITLE_DEBUG                    Debug-Konsole
-TXT_TITLE_LAUNCHER                 Amber Island Launcher
+TXT_TITLE_LAUNCHER                 Amber Launcher
 TXT_TITLE_GAMENOTFOUND             Spiel nicht gefunden!
 TXT_TITLE_MESSAGE                  Nachricht
 TXT_TITLE_ERROR                    Fehler

@@ -1,6 +1,6 @@
 /* Window Titles */
 TXT_TITLE_DEBUG                    Консоль отладки
-TXT_TITLE_LAUNCHER                 Лаунчер Amber Island
+TXT_TITLE_LAUNCHER                 Amber Launcher
 TXT_TITLE_GAMENOTFOUND             Игра не найдена!
 TXT_TITLE_MESSAGE                  Сообщение
 TXT_TITLE_ERROR                    Ошибка
