@@ -45,10 +45,91 @@ local _TweakerWizardEntries = {
     }
 }
 
+-- Amber defaults for installations where the mod archive omits mm7.ini.
+local _DefaultGameIni = [[
+[Settings]
+AddDescriptions=1
+RenderMaxWidth=1920
+RenderMaxHeight=1080
+QuickSavesKey=116
+QuickLoadKey=119
+MouseLook=1
+MouseLookChangeKey=4
+MouseLookBorder=-1
+AlwaysStrafe=1
+StandardStrafe=0
+CapsLockToggleRun=0
+QuickSavesCount=3
+NoDeathMovie=0
+NoIntro=0
+InventoryKey=73
+ToggleCharacterScreenKey=192
+PlayMP3=1
+MusicLoopsCount=0
+DoubleSpeedKey=113
+TurnSpeedNormal=100
+TurnSpeedDouble=120
+FixChests=1
+MouseSensitivityX=35
+MouseSensitivityAltModeX=75
+MouseLookTempKey=0
+CapsLockToggleMouseLook=1
+MouseLookUseAltMode=0
+MouseLookWhileRightClick=0
+MouseWheelFly=1
+AutorunKey=114
+PaletteSMul=1
+PaletteVMul=1.1
+TurnBasedSpeed=1
+TurnBasedPartySpeed=1
+WindowWidth=-1
+WindowHeight=480
+StretchWidth=1
+StretchWidthFull=1
+StretchHeight=1
+StretchHeightFull=1.067
+BorderlessFullscreen=1
+MipmapsCount=2
+TurnBasedWalkDelay=0
+PaperDollInChests=1
+TreeHints=2
+TrueColorTextures=0
+HDWTRCount=14
+HDWTRDelay=15
+UILayout=UI
+BlasterRecovery=4
+HigherCloseRingsButton=1
+MouseSensitivityDirectMul=0
+MouseLookPermKey=0
+FixMonstersBlockingShots=0
+ShooterMode=0
+DeadPlayerShowItemInfo=0
+ViewDistanceD3D=12000
+ExitDialogsWithRightButton=0
+
+[MipmapsBase]
+hwtrdr*=128
+hdwtr???=32
+
+[UILayout=UI]
+Scale=1
+PartyScale=1.11
+StatusbarScale=0
+StatusbarPlace=0
+HideStatusbar=1
+ShrinkStatusbar=1
+MouseShiftY=30
+FOVMul=1
+PortraitsDistance=17
+FlyEtcOnTop=1
+FloatingScreens=0
+]]
+
 local function _ConfigTweaks()
 
     AL_print("[Game] Tweaking mm7 config...")
 
+    if not AL_EnsureConfig(INI_PATH_GAME, _DefaultGameIni) then return false end
     local ini = AL.INILoad(INI_PATH_GAME)
     if not ini then
         AL_print("[Game] Failed to load INI file: "..INI_PATH_GAME)
