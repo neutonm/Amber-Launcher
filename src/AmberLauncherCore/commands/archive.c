@@ -192,21 +192,30 @@ LUA_ArchiveExtract(struct lua_State* L)
     return 1;
 }
 
-CAPI int
-LUA_AvailableSpace(struct lua_State* L)
+CAPI CBOOL
+AmberLauncher_AvailableSpace(const char *path, uint64 *bytes)
 {
-    const char *path = luaL_checkstring(L, 1);
 #ifdef _WIN32
     ULARGE_INTEGER available;
     if (!GetDiskFreeSpaceExA(path, &available, NULL, NULL))
-        return 0;
-    lua_pushnumber(L, (lua_Number)available.QuadPart);
+        return CFALSE;
+    *bytes = available.QuadPart;
 #else
     struct statvfs info;
     if (statvfs(path, &info) != 0)
-        return 0;
-    lua_pushnumber(L, (lua_Number)info.f_bavail * (lua_Number)info.f_frsize);
+        return CFALSE;
+    *bytes = (uint64)info.f_bavail * info.f_frsize;
 #endif
+    return CTRUE;
+}
+
+CAPI int
+LUA_AvailableSpace(struct lua_State* L)
+{
+    uint64 bytes;
+    if (!AmberLauncher_AvailableSpace(luaL_checkstring(L, 1), &bytes))
+        return 0;
+    lua_pushnumber(L, (lua_Number)bytes);
     return 1;
 }
 

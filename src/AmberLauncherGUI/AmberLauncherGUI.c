@@ -3884,6 +3884,7 @@ _AutoUpdate_LoadManifest(AppGUI *pApp, InetUpdaterSession *pSession, const char 
     }
 
     arrst_foreach(elem, pJson->files, InetUpdaterFile)
+        elem->action = UPDATE_UNCHECKED;
         if (elem->path == NULL || !UpdateFiles_ValidPath(tc(elem->path)) ||
             elem->sha256 == NULL || str_len(elem->sha256) != 64 ||
             strspn(tc(elem->sha256), "0123456789abcdefABCDEF") != 64)
@@ -4226,6 +4227,7 @@ _AutoUpdate_Progress(InetUpdaterSession *pSession, uint64_t dOffset)
     if (pOperation != NULL)
     {
         bmutex_lock(pOperation->pMutex);
+        pOperation->dTotalBytes      = pSession->dTotalBytes;
         pOperation->dProcessedBytes  = dProcessed;
         pOperation->fProgress        = fProgress;
         pOperation->bProgressChanged = TRUE;
@@ -4359,6 +4361,113 @@ _AutoUpdate_ManifestSize(InetUpdaterJSONData *pManifest)
     return dTotal;
 }
 
+static EUpdateAction
+_AutoUpdate_SelectFile(InetUpdaterSession *pSession, const InetUpdaterFile *pFile,
+    const char *sLocal, const char *sTemporary, const char *sDestination, bool_t bGameFiles, bool_t bForce)
+{
+    if (bForce)
+        return UPDATE_FETCH;
+    if (_AutoUpdate_FileMatches(sLocal, pFile, pSession, sLocal) ||
+        (bGameFiles && _ConvertedTrackMatches(sDestination, pFile)))
+        return UPDATE_CURRENT;
+    if (_AutoUpdate_FileMatches(sTemporary, pFile, pSession, sLocal))
+        return UPDATE_STAGED;
+    return UPDATE_FETCH;
+}
+
+typedef struct
+{
+    uint64_t download;
+    uint64_t required;
+} UpdateSpace;
+
+/* Staging and commit share the update lock. Keep the verification result
+ * for the transfer pass so large unchanged files are only hashed once. */
+static bool_t
+_AutoUpdate_PlanFiles(InetUpdaterSession *pSession, InetUpdaterJSONData *pManifest,
+    const char *sDestination, bool_t bGameFiles, bool_t bForce, UpdateSpace *pSpace)
+{
+    arrst_foreach(elem, pManifest->files, InetUpdaterFile)
+        String *sLocal, *sTemporary;
+        uint64_t dSize = 0;
+        if (_Operation_Cancelled(pSession->pCancelOperation))
+            return FALSE;
+        sLocal = *sDestination ? str_cpath("%s/%s", sDestination, tc(elem->path)) : str_cpath("%s", tc(elem->path));
+        sTemporary = str_cpath(UPDATE_STAGE "/%s", tc(sLocal));
+        elem->action = _AutoUpdate_SelectFile(pSession, elem, tc(sLocal), tc(sTemporary),
+            sDestination, bGameFiles, bForce);
+        if (elem->action == UPDATE_CURRENT)
+        {
+            pSession->dVerifiedBytes += elem->size;
+            _AutoUpdate_Progress(pSession, 0);
+        }
+        else
+        {
+            if (elem->action == UPDATE_FETCH)
+            {
+                /* An invalid partial file is deleted before writing its replacement. */
+                if (!bfile_lstat(tc(sTemporary), NULL, &dSize, NULL, NULL))
+                    dSize = 0;
+                pSpace->download += elem->size;
+                if (elem->size > dSize)
+                    pSpace->required += elem->size - dSize;
+            }
+#ifdef _WIN32
+            /* UpdateFiles_Prepare copies originals on Windows. POSIX uses hard links. */
+            if (bfile_lstat(tc(sLocal), NULL, &dSize, NULL, NULL))
+                pSpace->required += dSize;
+#endif
+            pSpace->required += 4096 + str_len(sLocal); /* allocation slack and journal entry */
+        }
+        str_destroy(&sTemporary);
+        str_destroy(&sLocal);
+    arrst_end()
+    return !_Operation_Cancelled(pSession->pCancelOperation);
+}
+
+static String *
+_UpdateSize(uint64_t bytes)
+{
+    if (bytes < 1000)
+        return str_printf("%u B", (unsigned int)bytes);
+    if (bytes >= 1000000000)
+        return str_printf("%.2f GB", (double)bytes / 1000000000.);
+    if (bytes >= 1000000)
+        return str_printf("%.2f MB", (double)bytes / 1000000.);
+    return str_printf("%.2f KB", (double)bytes / 1000.);
+}
+
+static bool_t
+_AutoUpdate_CheckSpace(AppGUI *pApp, const UpdateSpace *pSpace)
+{
+    uint64 available;
+    String *sDownload, *sRequired, *sAvailable;
+    const char *sRoot = hfile_dir(UPDATE_STAGE) ? UPDATE_STAGE : (hfile_dir(".al-update") ? ".al-update" : ".");
+    if (!AmberLauncher_AvailableSpace(sRoot, &available))
+    {
+        _al_printf(pApp, "[Updater] Could not check free disk space in %s.\n", sRoot);
+        return FALSE;
+    }
+    sDownload = _UpdateSize(pSpace->download);
+    sRequired = _UpdateSize(pSpace->required);
+    sAvailable = _UpdateSize(available);
+    _al_printf(pApp, "[Updater] Download: %s. Disk space required: %s. Available: %s.\n",
+        tc(sDownload), tc(sRequired), tc(sAvailable));
+    str_destroy(&sDownload);
+    str_destroy(&sRequired);
+    str_destroy(&sAvailable);
+    if (available < pSpace->required)
+    {
+        uint64_t dMissing = pSpace->required - available;
+        uint64_t dStep = dMissing >= 1000000000 ? 10000000 : (dMissing >= 1000000 ? 10000 : 10);
+        String *sShortfall = _UpdateSize(((dMissing - 1) / dStep + 1) * dStep);
+        _al_printf(pApp, "[Updater] Insufficient disk space. Free at least %s and retry.\n", tc(sShortfall));
+        str_destroy(&sShortfall);
+        return FALSE;
+    }
+    return TRUE;
+}
+
 static bool_t
 _AutoUpdate_Update_DownloadFiles(
     AppGUI *pApp,
@@ -4372,13 +4481,17 @@ _AutoUpdate_Update_DownloadFiles(
     GUIOperation *pOperation = pSession->pCancelOperation;
 
     arrst_foreach(elem, pJson->files, InetUpdaterFile)
-        String *sLocal = *sDestination ? str_cpath("%s/%s", sDestination, tc(elem->path)) : str_cpath("%s", tc(elem->path));
-        String *sTemporary = pSession->pUpdatePaths != NULL ? str_cpath(UPDATE_STAGE "/%s", tc(sLocal)) :
-            str_cpath("%s/.al-download/%s", sDestination, tc(elem->path));
-        String *sLink = _AutoUpdate_FileURL(sManifestURL, tc(elem->path));
+        String *sLocal, *sTemporary, *sLink;
         String *sParent = NULL;
         const char *sFailure = NULL;
         bool_t bSuccess = !_Operation_Cancelled(pSession->pCancelOperation);
+
+        if (elem->action == UPDATE_CURRENT)
+            continue;
+        sLocal = *sDestination ? str_cpath("%s/%s", sDestination, tc(elem->path)) : str_cpath("%s", tc(elem->path));
+        sTemporary = pSession->pUpdatePaths != NULL ? str_cpath(UPDATE_STAGE "/%s", tc(sLocal)) :
+            str_cpath("%s/.al-download/%s", sDestination, tc(elem->path));
+        sLink = _AutoUpdate_FileURL(sManifestURL, tc(elem->path));
 
         if (bSuccess && pOperation != NULL)
         {
@@ -4389,10 +4502,13 @@ _AutoUpdate_Update_DownloadFiles(
             bmutex_unlock(pOperation->pMutex);
         }
 
-        if (bSuccess && (bForceDownload || (!_AutoUpdate_FileMatches(tc(sLocal), elem, pSession, tc(sLocal)) &&
-            !(bGameFiles && _ConvertedTrackMatches(sDestination, elem)))))
+        /* Standalone content downloads select files here without an update plan. */
+        if (bSuccess && elem->action == UPDATE_UNCHECKED)
+            elem->action = _AutoUpdate_SelectFile(pSession, elem, tc(sLocal), tc(sTemporary),
+                sDestination, bGameFiles, bForceDownload);
+        if (bSuccess && elem->action != UPDATE_CURRENT)
         {
-            if (bForceDownload || !_AutoUpdate_FileMatches(tc(sTemporary), elem, pSession, tc(sLocal)))
+            if (elem->action == UPDATE_FETCH)
             {
                 Stream *pBody, *pFile = NULL;
                 uint32_t dStatus = 0;
@@ -4788,6 +4904,7 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     bool_t              bSuccess        = TRUE;
     bool_t              bLauncherUpdate = FALSE;
     bool_t              bModUpdate      = FALSE;
+    UpdateSpace         space           = {0, 65536}; /* update directories and revision marker */
 
     const char *sLauncherManifestURL = tc(pCheck->sLauncherURL);
     const char *sModManifestURL      = tc(pCheck->sModURL);
@@ -4847,7 +4964,28 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     }
     _Operation_Progress(pApp, 0.0f);
 
+    _al_printf(pApp, "[Updater] Checking files and disk space...\n");
     if (bLauncherUpdate)
+        bSuccess = _AutoUpdate_PlanFiles(pSession, pJsonLauncher, "", FALSE, bForceDownload, &space);
+    if (bSuccess && bModUpdate)
+        bSuccess = sGameFolder != NULL && (*sGameFolder == '\0' || UpdateFiles_ValidPath(sGameFolder)) &&
+            _AutoUpdate_PlanFiles(pSession, pJsonMod, sGameFolder, TRUE, bForceDownload, &space);
+    for (pLocale = pSession->pLocales; bSuccess && pLocale != NULL; pLocale = pLocale->pNext)
+    {
+#ifdef _WIN32
+        String *sMarker = str_cpath("%s/.downloaded", tc(pLocale->sDestination));
+        uint64_t dOldSize;
+        if (bfile_lstat(tc(sMarker), NULL, &dOldSize, NULL, NULL))
+            space.required += dOldSize;
+        str_destroy(&sMarker);
+#endif
+        space.required += str_len(pLocale->sIndex) + 4096;
+        bSuccess = _AutoUpdate_PlanFiles(pSession, pLocale->pManifest, tc(pLocale->sDestination),
+            FALSE, FALSE, &space);
+    }
+    bSuccess = bSuccess && _AutoUpdate_CheckSpace(pApp, &space);
+
+    if (bSuccess && bLauncherUpdate)
     {
         bSuccess = _AutoUpdate_Update_DownloadFiles(
             pApp, pSession, pJsonLauncher, sLauncherManifestURL, "", FALSE, bForceDownload);
@@ -4856,8 +4994,7 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     }
     if (bSuccess && bModUpdate)
     {
-        bSuccess = sGameFolder != NULL && (*sGameFolder == '\0' || UpdateFiles_ValidPath(sGameFolder)) &&
-            _AutoUpdate_Update_DownloadFiles(
+        bSuccess = _AutoUpdate_Update_DownloadFiles(
                 pApp, pSession, pJsonMod, sModManifestURL, sGameFolder, TRUE, bForceDownload) &&
             _StageGameRevision(pSession, sGameFolder, pJsonMod);
     }

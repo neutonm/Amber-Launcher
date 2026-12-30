@@ -362,12 +362,21 @@ typedef struct _InetUpdaterLauncherData
     int32_t             build;
 } InetUpdaterLauncherData;
 
+typedef enum
+{
+    UPDATE_UNCHECKED,
+    UPDATE_CURRENT,
+    UPDATE_STAGED,
+    UPDATE_FETCH
+} EUpdateAction;
+
 typedef struct _InetUpdaterFile
 {
     String             *path;
     String             *platform;
     String             *sha256;
     uint32_t            size;
+    EUpdateAction       action; /* Local decision, never bound to JSON. */
 } InetUpdaterFile;
 
 typedef struct _InetUpdaterJSONData

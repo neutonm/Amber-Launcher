@@ -17,6 +17,9 @@ struct lua_State;
 
 __EXTERN_C
 
+extern CAPI CBOOL
+AmberLauncher_AvailableSpace(const char *path, uint64 *bytes);
+
 extern CAPI void
 AmberLauncher_Start(struct AppCore* pApp);
 
