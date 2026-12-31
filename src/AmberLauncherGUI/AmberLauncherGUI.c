@@ -2617,7 +2617,6 @@ Panel_GetModalOptions(GUIOptions *pOptions)
     {
         pTabs = tabs_create(ekGUI_POS_TOP);
         tabs_length(pTabs, PANEL_DEFAULT_W - _fDefMarg * 4.f);
-        tabs_OnSelect(pTabs, listener(pOptions, _Callback_OptionTabSelect, GUIOptions));
         layout_tabs(pLayoutMain, pTabs, 0, 1);
         layout_vmargin(pLayoutMain, 1, _fDefMarg);
     }
@@ -2648,7 +2647,9 @@ Panel_GetModalOptions(GUIOptions *pOptions)
     }
     if (pTabs != NULL)
     {
-        tabs_selected(pTabs, 0);
+        /* The first tab and layout are already active. In NAppGUI 1.6.3
+           tabs_selected() leaves GTK selection events disabled. */
+        tabs_OnSelect(pTabs, listener(pOptions, _Callback_OptionTabSelect, GUIOptions));
     }
 
     /* Button: Accept */
