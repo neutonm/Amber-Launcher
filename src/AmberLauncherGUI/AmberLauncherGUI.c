@@ -6396,7 +6396,9 @@ _Nappgui_Update(AppGUI *pApp, const real64_t prtime, const real64_t crtime)
             pApp->bPanelPending = FALSE;
             Panel_Set(pApp, ePanel, pApp->dPendingPanelFlags);
         }
-        if (pApp->bCheckUpdates && !pApp->bStartupCheckRunning && pApp->pWindows->pWindowModal == NULL)
+        /* Setup schedules its own check once the installed version is known. */
+        if (pApp->bCheckUpdates && (pApp->eCurrentPanel != CPANEL_AUTOCONFIG || pApp->bOfferUpdate) &&
+            !pApp->bStartupCheckRunning && pApp->pWindows->pWindowModal == NULL)
         {
             pApp->bCheckUpdates = FALSE;
             _UpdateCheck_Start(pApp);
