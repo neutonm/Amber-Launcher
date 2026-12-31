@@ -125,6 +125,17 @@ local function _WavSize(path, bytes)
     return bytes * 12 -- allow for a 128 kbps replacement track
 end
 
+local defaultMods = {"coloredbarrels", "davidsort"}
+
+function AL_InstallDefaultMods()
+    for _, id in ipairs(defaultMods) do
+        if not AL_IsModActive(id) then
+            local ok, err = AL_InstallMod(id)
+            if not ok then AL_print("[Game] Failed to install "..id..": "..tostring(err)) end
+        end
+    end
+end
+
 local function _CheckSetupSpace(destination, source, files)
     -- Older launcher binaries may still be running during a script update.
     if not AL.AvailableSpace or not AL.ArchiveEntries then return true end
@@ -192,7 +203,8 @@ local function _CheckSetupSpace(destination, source, files)
     end
 
     local gamePeak = peak
-    local offered = {davidsprites = true, coloredbarrels = true, extramapicons = amber}
+    local offered = {davidsprites = true, extramapicons = amber}
+    for _, id in ipairs(defaultMods) do offered[id] = true end
     for _, mod in ipairs(AL_ScanMods()) do
         if offered[mod.id] then
             for _, rule in ipairs(mod.install or {}) do

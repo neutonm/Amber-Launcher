@@ -183,12 +183,7 @@ local function _ConfigTweaks()
         end
     end
 
-    if not AL_IsModActive("coloredbarrels") then
-        local ok, err = AL_InstallMod("coloredbarrels")
-        if not ok then
-            print("[Game] Failed:", err)
-        end
-    end
+    AL_InstallDefaultMods()
 
     if uiResponse.desktoplink then
 

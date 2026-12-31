@@ -1,0 +1,30 @@
+return {
+    id           = "davidsort",
+    games        = {"AMBER", "AMBERBETA", "MM7"},
+    name         = "DaveHern's Inventory Sort",
+    version      = "1.0.0",
+    website      = "https://www.celestialheavens.com/forum/10",
+    author       = "DaveHern",
+    category     = {"interface", "qol"},
+    impact       = "minor",
+    download     = false,
+    description  = "Sort one character's inventory or the whole party's. Choose who receives alchemy items and unidentified items when sorting. With MultiBag installed, you can also switch bags.",
+    localisation = true,
+    -- Use the standalone script's filename so MMExtension never loads two sorters.
+    exclusive    = {"Scripts/General/10_Sorting.lua", "Data/dav3.ICONS.LOD"},
+    install      = {
+        {src = "Assets/dav3.ICONS.LOD", dst = "Data/dav3.ICONS.LOD", autoclear = true},
+        {src = "Assets/davidsort.lua", dst = "Scripts/General/10_Sorting.lua", autoclear = true},
+    },
+    options      = {
+        {id = "showOverlay", title = "Show overlay (dialogue buttons)",
+         tooltip = "Show buttons above the paperdoll. Keyboard shortcuts work even when the buttons are hidden.",
+         type = UIWIDGET.CHECKBOX, default = true},
+        {id = "sort", title = "Sort this inventory", type = UIWIDGET.KEY, default = string.byte("R")},
+        {id = "sortAll", title = "Sort all inventories", type = UIWIDGET.KEY, default = string.byte("T")},
+        {id = "alchemy", title = "Toggle alchemy recipient", type = UIWIDGET.KEY, default = string.byte("Y")},
+        {id = "identify", title = "Toggle unidentified item recipient", type = UIWIDGET.KEY, default = string.byte("U")},
+        {id = "nextBag", title = "Next bag (MultiBag)", type = UIWIDGET.KEY, default = string.byte("N")},
+        {id = "prevBag", title = "Previous bag (MultiBag)", type = UIWIDGET.KEY, default = string.byte("B")},
+    },
+}
