@@ -344,7 +344,7 @@ typedef struct _AppGUI
     bool_t              bPanelPending;
     bool_t              bCheckUpdates;
     bool_t              bOfferUpdate;
-    unsigned int        dOfferUpdateGeneration;
+    struct GUIUpdateCheck *pOfferedUpdate;
     uint64_t            dConfigCheckDeadline;
     bool_t              bStartupCheckRunning;
     unsigned int        dUpdateCheckGeneration;

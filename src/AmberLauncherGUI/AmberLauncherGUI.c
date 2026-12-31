@@ -183,6 +183,7 @@ static const struct
 
 typedef struct GUIOperation
 {
+    struct GUIUpdateCheck *pAcceptedUpdate;
     AppGUI             *pApp;
     Mutex              *pMutex;
     String             *sLog;
@@ -240,6 +241,8 @@ typedef struct LocaleUpdate
 
 typedef struct
 {
+    InetUpdaterJSONData *pLauncher;
+    InetUpdaterJSONData *pMod;
     LocaleUpdate       *pLocales;
     Http               *pHttp;
     String             *sOrigin;
@@ -259,8 +262,10 @@ typedef struct
     uint64_t            dFileSize;
 } FileVerification;
 
-typedef struct
+typedef struct GUIUpdateCheck
 {
+    InetUpdaterSession  tSession;
+    uint32_t            dResult;
     AppGUI             *pApp;
     String             *sLauncherURL;
     String             *sModURL;
@@ -557,8 +562,11 @@ _AutoUpdate_Update_DownloadFiles(
 static bool_t
 _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDownload, const GUIUpdateCheck *pCheck);
 
+static void
+_UpdateCheck_Clear(GUIUpdateCheck *pCheck);
+
 static uint32_t
-_AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUIUpdateCheck *pCheck);
+_AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, GUIUpdateCheck *pCheck);
 
 static void
 _Operation_DispatchUI(GUIOperation *pOperation, Event *e);
@@ -4179,12 +4187,10 @@ _AutoUpdate_CheckForUpdates(AppGUI *pApp, InetUpdaterSession *pSession, const GU
 
     dResult = (bUpdateRequired ? UPDATE_CHECK_AVAILABLE : 0) |
         (pJsonMod == NULL ? UPDATE_CHECK_PARTIAL : 0);
-    json_destroy(&pJsonLauncher, InetUpdaterJSONData);
-    if (pJsonMod != NULL)
-    {
-        json_destroy(&pJsonMod, InetUpdaterJSONData);
-    }
-
+    /* Keep exactly the manifests that produced this decision until the
+       offer is dismissed or the update finishes. */
+    pSession->pLauncher = pJsonLauncher;
+    pSession->pMod = pJsonMod;
     return dResult;
 }
 
@@ -4822,9 +4828,7 @@ _Download_Show(AppGUI *pApp, const char *sManifest, const char *sDestination,
         _AutoUpdate_InitLimiter(pApp);
     _UpdateCheck_Init(pApp, &tCheck);
     tDownload.sURL = _AutoUpdate_FileURL(tc(tCheck.sLauncherURL), sManifest);
-    str_destroy(&tCheck.sLauncherURL);
-    str_destroy(&tCheck.sModURL);
-    arrpt_destroy(&tCheck.pPackages, str_destroy, String);
+    _UpdateCheck_Clear(&tCheck);
     tDownload.sManifest = sManifest;
     tDownload.sDestination = sDestination;
     tDownload.sRevision = sRevision;
@@ -4905,8 +4909,8 @@ _UpdateAllow(void *context, bool_t bCommit)
 static bool_t
 _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDownload, const GUIUpdateCheck *pCheck)
 {
-    InetUpdaterJSONData *pJsonLauncher   = NULL;
-    InetUpdaterJSONData *pJsonMod        = NULL;
+    InetUpdaterJSONData *pJsonLauncher   = pSession->pLauncher;
+    InetUpdaterJSONData *pJsonMod        = pSession->pMod;
     LocaleUpdate       *pLocale;
     bool_t              bSuccess        = TRUE;
     bool_t              bLauncherUpdate = FALSE;
@@ -4923,18 +4927,6 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     pApp->bUpdaterModSkipped      = FALSE;
     pApp->bUpdaterLauncherUpdated = FALSE;
 
-    pJsonLauncher = _AutoUpdate_LoadLauncher(pApp, pSession, sLauncherManifestURL);
-    if (pJsonLauncher == NULL)
-    {
-        return FALSE;
-    }
-
-    pJsonMod = _AutoUpdate_LoadManifest(pApp, pSession, sModManifestURL);
-    if (pSession->bStopped)
-    {
-        json_destroy(&pJsonLauncher, InetUpdaterJSONData);
-        return FALSE;
-    }
     if (pJsonMod == NULL)
     {
         pApp->bUpdaterModSkipped = TRUE;
@@ -4944,17 +4936,6 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
 
     _AutoUpdate_CheckVersions(pCheck->dLauncherVersion, pCheck->dModVersion, pCheck->dModBuild,
         pJsonLauncher, pJsonMod, &bLauncherUpdate, &bModUpdate);
-    if (!bLauncherUpdate && !bModUpdate && pSession->pLocales == NULL)
-    {
-        json_destroy(&pJsonLauncher, InetUpdaterJSONData);
-        if (pJsonMod != NULL)
-        {
-            json_destroy(&pJsonMod, InetUpdaterJSONData);
-        }
-        _al_printf(pApp, "[Updater] No updates required.\n");
-        return TRUE;
-    }
-
     pSession->pUpdatePaths = arrpt_create(String);
 
     if (bLauncherUpdate)
@@ -5042,11 +5023,6 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
         }
     }
     arrpt_destroy(&pSession->pUpdatePaths, str_destroy, String);
-    json_destroy(&pJsonLauncher, InetUpdaterJSONData);
-    if (pJsonMod != NULL)
-    {
-        json_destroy(&pJsonMod, InetUpdaterJSONData);
-    }
     if (!bSuccess)
     {
         if (!_Operation_Cancelled(pSession->pCancelOperation))
@@ -5064,29 +5040,68 @@ _AutoUpdate_Update(AppGUI *pApp, InetUpdaterSession *pSession, bool_t bForceDown
     return TRUE;
 }
 
-static uint32_t
-_AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUIUpdateCheck *pCheck)
+static void
+_UpdateCheck_Clear(GUIUpdateCheck *pCheck)
 {
-    InetUpdaterSession tSession = {0};
+    InetUpdaterSession *pSession = &pCheck->tSession;
+    if (pSession->pLauncher != NULL)
+        json_destroy(&pSession->pLauncher, InetUpdaterJSONData);
+    if (pSession->pMod != NULL)
+        json_destroy(&pSession->pMod, InetUpdaterJSONData);
+    while (pSession->pLocales != NULL)
+    {
+        LocaleUpdate *pLocale = pSession->pLocales;
+        pSession->pLocales = pLocale->pNext;
+        _Locale_Destroy(pLocale);
+    }
+    if (pSession->pHttp != NULL)
+        http_destroy(&pSession->pHttp);
+    str_destopt(&pSession->sOrigin);
+    str_destroy(&pCheck->sLauncherURL);
+    str_destroy(&pCheck->sModURL);
+    arrpt_destroy(&pCheck->pPackages, str_destroy, String);
+}
+
+static void
+_UpdateCheck_Destroy(GUIUpdateCheck **ppCheck)
+{
+    if (*ppCheck != NULL)
+    {
+        _UpdateCheck_Clear(*ppCheck);
+        heap_delete(ppCheck, GUIUpdateCheck);
+    }
+}
+
+static uint32_t
+_AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, GUIUpdateCheck *pCheck)
+{
     GUIUpdateCheck     tCheck = {0};
+    InetUpdaterSession *pSession;
     uint32_t           dResult;
     bool_t             bFailed;
-
-    tSession.pApp = pApp;
 
     if (pCheck == NULL)
     {
         _UpdateCheck_Init(pApp, &tCheck);
         pCheck = &tCheck;
     }
+    pSession = &pCheck->tSession;
+    pSession->pApp = pApp;
     if (bDownload)
-        tSession.pCancelOperation = pApp->pOperation;
-    tSession.dDeadline = pCheck->dDeadline;
-    dResult = _AutoUpdate_CheckForUpdates(pApp, &tSession, pCheck);
-    if (tSession.bStopped)
+        pSession->pCancelOperation = pApp->pOperation;
+    /* The setup deadline applies only to the background check. */
+    pSession->dDeadline = bDownload ? 0 : pCheck->dDeadline;
+    if (pSession->pLauncher == NULL)
     {
-        dResult = UPDATE_CHECK_FAILED;
+        pCheck->dResult = _AutoUpdate_CheckForUpdates(pApp, pSession, pCheck);
+        if (pSession->bStopped)
+            pCheck->dResult = UPDATE_CHECK_FAILED;
     }
+    else
+    {
+        _al_printf(pApp, "[Updater] Using manifests from the setup check.\n");
+    }
+    dResult = pCheck->dResult;
     bFailed = (dResult & (UPDATE_CHECK_FAILED | UPDATE_CHECK_PARTIAL)) != 0;
     if (bDownload)
     {
@@ -5102,7 +5117,7 @@ _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUI
             else
             {
                 dResult = bAvailable &&
-                    _AutoUpdate_Update(pApp, &tSession, bForceDownload, pCheck) ? 1 : 0;
+                    _AutoUpdate_Update(pApp, pSession, bForceDownload, pCheck) ? 1 : 0;
                 if (bAvailable && (!dResult || pApp->bUpdaterModSkipped))
                 {
                     bFailed = TRUE;
@@ -5117,27 +5132,12 @@ _AutoUpdate_Run(AppGUI *pApp, bool_t bDownload, bool_t bForceDownload, const GUI
             dResult = 0;
         }
     }
-    if (bFailed && !_Operation_Cancelled(tSession.pCancelOperation))
+    if (bFailed && !_Operation_Cancelled(pSession->pCancelOperation))
     {
         _AutoUpdate_RecordFailure();
     }
-    while (tSession.pLocales != NULL)
-    {
-        LocaleUpdate *pLocale = tSession.pLocales;
-        tSession.pLocales = pLocale->pNext;
-        _Locale_Destroy(pLocale);
-    }
     if (pCheck == &tCheck)
-    {
-        str_destroy(&tCheck.sLauncherURL);
-        str_destroy(&tCheck.sModURL);
-        arrpt_destroy(&tCheck.pPackages, str_destroy, String);
-    }
-    if (tSession.pHttp != NULL)
-    {
-        http_destroy(&tSession.pHttp);
-    }
-    str_destopt(&tSession.sOrigin);
+        _UpdateCheck_Clear(&tCheck);
     return dResult;
 }
 
@@ -5840,7 +5840,9 @@ _UpdateCheck_End(GUIUpdateCheck *pCheck, const uint32_t dResult)
             _UpdateCheck_Result(pApp, dResult);
             if (pCheck->bOfferUpdate && (dResult & UPDATE_CHECK_AVAILABLE) && !(dResult & UPDATE_CHECK_FAILED))
             {
-                pApp->dOfferUpdateGeneration = pCheck->dGeneration;
+                _UpdateCheck_Destroy(&pApp->pOfferedUpdate);
+                pApp->pOfferedUpdate = pCheck;
+                pCheck = NULL;
                 gui_OnIdle(listener(pApp, _Callback_OfferUpdate, AppGUI));
             }
         }
@@ -5849,10 +5851,7 @@ _UpdateCheck_End(GUIUpdateCheck *pCheck, const uint32_t dResult)
             _StatusSet(pApp, TXT_STATUS_READY);
         }
     }
-    str_destroy(&pCheck->sLauncherURL);
-    str_destroy(&pCheck->sModURL);
-    arrpt_destroy(&pCheck->pPackages, str_destroy, String);
-    heap_delete(&pCheck, GUIUpdateCheck);
+    _UpdateCheck_Destroy(&pCheck);
     if (pApp->bExitRequested && pApp->pOperation == NULL && pApp->pDownload == NULL)
     {
         osapp_finish();
@@ -5903,9 +5902,11 @@ _Callback_OfferUpdate(AppGUI *pApp, Event *e)
 
     unref(e);
     if (pApp->bExitRequested || pApp->pOperation != NULL || pApp->pWindows->pWindowModal != NULL ||
-        pApp->bPanelPending || pApp->dOfferUpdateGeneration != pApp->dUpdateCheckGeneration ||
+        pApp->bPanelPending || pApp->pOfferedUpdate == NULL ||
+        pApp->pOfferedUpdate->dGeneration != pApp->dUpdateCheckGeneration ||
         pApp->dStatusGameID != pApp->pAppCore->dActiveGameID)
     {
+        _UpdateCheck_Destroy(&pApp->pOfferedUpdate);
         return;
     }
     str_upd(&pApp->pWidgets->pString, gui_text(TXT_CONFIG_UPDATE));
@@ -5914,6 +5915,7 @@ _Callback_OfferUpdate(AppGUI *pApp, Event *e)
     {
         AmberLauncher_ExecuteLua(pApp->pAppCore, "ModalShowUpdater(true)");
     }
+    _UpdateCheck_Destroy(&pApp->pOfferedUpdate);
 }
 
 static void
@@ -6037,7 +6039,7 @@ _Operation_Main(GUIOperation *pOperation)
             AmberLauncher_ProcessUISideButton(pApp->pAppCore, CSIDEBUTTON_MODS);
             return 1;
         case GUIOP_UPDATE:
-            return AutoUpdate_Update(pApp, FALSE) ? 1 : 0;
+            return _AutoUpdate_Run(pApp, TRUE, FALSE, pOperation->pAcceptedUpdate);
         case GUIOP_CHECK_UPDATES:
             return _AutoUpdate_Run(pApp, FALSE, FALSE, NULL);
         default:
@@ -6138,6 +6140,7 @@ _Operation_End(GUIOperation *pOperation, const uint32_t dResult)
             gui_OnIdle(listener(pApp, _Callback_UpdateSuccess, AppGUI));
         }
     }
+    _UpdateCheck_Destroy(&pOperation->pAcceptedUpdate);
     bmutex_close(&pOperation->pMutex);
     heap_delete(&pOperation, GUIOperation);
     if (pApp->bExitRequested && !pApp->bStartupCheckRunning && pApp->pDownload == NULL)
@@ -6165,12 +6168,20 @@ _Operation_Start(AppGUI *pApp, EGUIOperation eType)
             pApp->bOfferUpdate = FALSE;
         }
     }
+    pOperation = heap_new0(GUIOperation);
+    /* Transfer ownership once. Manual retries always perform a fresh check. */
+    if (eType == GUIOP_UPDATE && pApp->bUpdaterAutoConfig && pApp->pOfferedUpdate != NULL &&
+        pApp->pOfferedUpdate->dGeneration == pApp->dUpdateCheckGeneration &&
+        pApp->pOfferedUpdate->dGameID == pApp->pAppCore->dActiveGameID)
+    {
+        pOperation->pAcceptedUpdate = pApp->pOfferedUpdate;
+        pApp->pOfferedUpdate = NULL;
+    }
     if (eType == GUIOP_CHECK_UPDATES || eType == GUIOP_UPDATE || bWizard || pApp->bStartupCheckRunning)
     {
         ++pApp->dUpdateCheckGeneration;
         _StatusSet(pApp, eType == GUIOP_CHECK_UPDATES ? TXT_STATUS_CHECKING_UPDATES : TXT_STATUS_READY);
     }
-    pOperation            = heap_new0(GUIOperation);
     pOperation->pApp      = pApp;
     pOperation->pMutex    = bmutex_create();
     pOperation->eType     = eType;
@@ -6932,6 +6943,7 @@ _Nappgui_End(AppGUI **pApp)
         }
     }
 
+    _UpdateCheck_Destroy(&(*pApp)->pOfferedUpdate);
     bmutex_close(&_tUpdater.pMutex);
     str_destopt(&_tUpdater.sCooldownPath);
 
