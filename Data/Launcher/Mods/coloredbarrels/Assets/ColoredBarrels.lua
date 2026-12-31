@@ -1,5 +1,7 @@
 if Game.Version ~= 7 then return end
 
+local Mod = require("ModAPI")
+
 -- MM7 dispatches global event 380 + Map.Vars[sprite.EventVariable].
 -- Value 3 means empty. The other values are not in attribute order.
 local barrels = {
@@ -77,12 +79,11 @@ function events.GameInitialized2()
     patchRenderer(0x43FBB0, 0, lookup)
     patchRenderer(0x47AA88, 8, lookup)
 
-    local path = AppPath .. "Scripts/ModSettings/coloredbarrels_settings.lua"
-    local settings = loadfile(path)
-    if not settings or settings().enhancedHints ~= false then
+    local settings = Mod.Settings("coloredbarrels")
+    if settings.enhancedHints ~= false then
         for _, barrel in ipairs(barrels) do
             local topic = 380 + barrel.value
-            local stat = Game.StatsNames[const.Stats[barrel.stat]]
+            local stat  = Game.StatsNames[const.Stats[barrel.stat]]
             Game.NPCTopic[topic] = Game.NPCTopic[topic] .. " (" .. stat .. ")"
         end
     end
