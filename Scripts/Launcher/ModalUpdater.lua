@@ -84,11 +84,12 @@ end
 
 function events.AfterUpdate(gameUpdate)
 
-    local success, changed = AL_RefreshAppliedLocalisation(gameUpdate)
+    local success = AL_RefreshAppliedLocalisation(gameUpdate)
     _localeFailed = not success
     AL_RefreshUI(true)
     AL_print("[Updater] Checking mods...")
     _UpdateMods()
-    if success and changed and not AL_SyncModLanguages() then _localeFailed = true end
+    -- Optional mod catalogues can change even when the game language archives did not.
+    if success and not AL_SyncModLanguages() then _localeFailed = true end
     AL_print("[Updater] Done!")
 end

@@ -28,6 +28,7 @@ return {
     ["rendermode.choice.2"]         = "Hardware",
     ["languagecore.title"]          = "Language (Core Game):",
     ["languagemod.title"]           = "Language (Mod):",
+    ["mods.language.tooltip"]       = "Auto uses the mod language, then the core game language, then English.",
     ["strafe.title"]                = "Side Movement Behavior:",
     ["standardstrafe.title"]        = "Use Side Movement Behavior with Mouse Look:",
     ["ui.title"]                    = "User Interface:",

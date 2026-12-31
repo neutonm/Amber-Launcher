@@ -2031,7 +2031,7 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
         {
             const SVar *pEntry = _SVar_Index(pGroup, j);
             const SVarTable *pWidget;
-            const SVar *pID, *pTitle, *pTooltip, *pType, *pDefault, *pChoices, *pReset;
+            const SVar *pID, *pTitle, *pTooltip, *pType, *pDefault, *pChoices, *pReset, *pDisabled;
             GUIOptElement *pElem;
             double fType, fValue;
             unsigned int dLimit;
@@ -2043,14 +2043,15 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
             {
                 goto invalid;
             }
-            pWidget  = (SVarTable*)SVAR_GET_LUATABLE(*pEntry);
-            pID      = _SVar_Field(pWidget, "id");
-            pTitle   = _SVar_Field(pWidget, "title");
-            pTooltip = _SVar_Field(pWidget, "tooltip");
-            pType    = _SVar_Field(pWidget, "type");
-            pDefault = _SVar_Field(pWidget, "default");
-            pReset   = _SVar_Field(pWidget, "reset");
-            pChoices = _SVar_Field(pWidget, "optTitle");
+            pWidget   = (SVarTable*)SVAR_GET_LUATABLE(*pEntry);
+            pID       = _SVar_Field(pWidget, "id");
+            pTitle    = _SVar_Field(pWidget, "title");
+            pTooltip  = _SVar_Field(pWidget, "tooltip");
+            pType     = _SVar_Field(pWidget, "type");
+            pDefault  = _SVar_Field(pWidget, "default");
+            pReset    = _SVar_Field(pWidget, "reset");
+            pDisabled = _SVar_Field(pWidget, "disabled");
+            pChoices  = _SVar_Field(pWidget, "optTitle");
             if (pID == NULL || !SVAR_IS_CONSTCHAR(*pID) || pTitle == NULL ||
                 !SVAR_IS_CONSTCHAR(*pTitle) || pType == NULL || !SVAR_IS_DOUBLE(*pType) || pDefault == NULL)
             {
@@ -2072,7 +2073,8 @@ _Options_Load(AppGUI *pApp, const SVarTable *pTable)
                 }
                 pElem->sTooltip = str_c(SVAR_GET_CONSTCHAR(*pTooltip));
             }
-            pElem->eType  = (EUIWidgetType)fType;
+            pElem->eType     = (EUIWidgetType)fType;
+            pElem->bDisabled = pDisabled != NULL && SVAR_IS_BOOL(*pDisabled) && SVAR_GET_BOOL(*pDisabled);
             if (pChoices != NULL && pChoices->eType == CTYPE_LUATABLE)
             {
                 const SVarTable *pLabels = (SVarTable*)SVAR_GET_LUATABLE(*pChoices);
@@ -2509,6 +2511,11 @@ _Panel_GetModalOptionSubpanel(GUIOptions *pOptions, unsigned int dFirst, unsigne
         if (dCurRow != dCorruptedRow)
         {
             layout_layout(pLayoutMain, pLayoutLabelRow, 0, dCurRow);
+            if (pElem->bDisabled)
+            {
+                for (j = dCurRow; j < dRow; ++j)
+                    cell_enabled(layout_cell(pLayoutMain, 0, j), FALSE);
+            }
         }
     }
 

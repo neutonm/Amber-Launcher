@@ -1,7 +1,8 @@
 -- FILE:        ModalMods.lua
 -- DESCRIPTION: Compatible mods, persistent options and installation.
 
-local modsRoot = FS.PathJoin("Data", "Launcher", "Mods")
+local Localisation = require("Scripts.Launcher._modlocalisation")
+local modsRoot     = FS.PathJoin("Data", "Launcher", "Mods")
 
 local function _Serialize(t, indent)
     indent = indent or ""
@@ -294,10 +295,14 @@ end
 
 local function _ExclusiveOwners(mods, active)
     local owners = {["data/launcher/mods/_backup"] = "[Launcher]"}
+    owners["scripts/modules/modapi.lua"] = "[Launcher]"
     local byID = {}
     for _, mod in ipairs(mods) do
         byID[mod.id] = mod
         owners["scripts/modsettings/"..mod.id:lower().."_backup.lua"] = "[Launcher]"
+        if mod.localisation then
+            owners["scripts/modsettings/"..mod.id:lower().."_text.lua"] = "[Launcher]"
+        end
     end
     for _, id in ipairs(active) do
         local mod = byID[id] or {id = id}
@@ -501,7 +506,45 @@ function AL_LoadActiveMods()
     return _LoadTable(MOD_ACTIVE_PATH)
 end
 
-local function _ChangeMod(mod, enabled, overrides, force, active, mods, languageOnly)
+-- Only replace the known pre-bindings module (LF or CRLF). Game updates
+-- and manual installations may supply their own newer copy.
+local legacyModAPI = {
+    ["30cce6b6154959cf229f78804b7039ae0012bc8f0a44f9e1f8d8ec8c4e875e13"] = true,
+    ["edbd7d22d6ee2ba6e257126501d70656db63665e85dbccb8579f428e88d4cbc9"] = true,
+}
+
+local function _EnsureModAPI()
+    local source = FS.PathJoin("Data", "Launcher", "Modules", "ModAPI.lua")
+    local target = FS.PathResolveCaseInsensitive(GAME_DESTINATION_PATH, "Scripts/Modules/ModAPI.lua")
+    if not target then
+        target = FS.PathJoin(GAME_DESTINATION_PATH, "Scripts", "Modules", "ModAPI.lua")
+        if not FS.FileCopyTo(source, target) then return nil, "Cannot install "..target end
+        return true
+    end
+    if not AL.SHA256HashFile or not legacyModAPI[AL.SHA256HashFile(target)] then return true end
+
+    local backup = target..".previous"
+    if FS.IsFilePresent(backup) or not os.rename(target, backup) then return nil, "Cannot back up "..target end
+    if not FS.FileCopyTo(source, target) then
+        local restored, err = os.rename(backup, target)
+        return nil, restored and "Cannot update "..target or err
+    end
+    return os.remove(backup)
+end
+
+local function _SyncModText(mod, active, content)
+    local path = _SettingsPath(mod.id, "text")
+    if not active then
+        if FS.IsFilePresent(path) then return os.remove(path) end
+        return true
+    end
+    local catalogue = Localisation.Catalogue(mod, content)
+    if _TablesEqual(_LoadTable(path), catalogue) then return true end
+    return _SaveTable(path, catalogue)
+end
+
+local function _ChangeMod(mod, enabled, overrides, force, active, mods, request)
+    request                   = request or {}
     local path                = _SettingsPath(mod.id)
     local saved               = _LoadTable(path)
     local previous            = _Options(mod, nil, saved)
@@ -510,15 +553,24 @@ local function _ChangeMod(mod, enabled, overrides, force, active, mods, language
     local changed             = enabled ~= nil and enabled ~= (index ~= nil)
     local ready, stamp        = _Downloaded(mod)
     local downloadChanged     = stamp ~= nil and _LoadTable(_SettingsPath(mod.id, "download")).stamp ~= stamp
-    if languageOnly and (not ready or downloadChanged) then return true end
-    if (enabled or index) and enabled ~= false and not ready then
+    if request.languageOnly and (not ready or downloadChanged) then return true end
+    local willBeActive        = enabled == true or (enabled == nil and index ~= nil)
+    if willBeActive and not ready then
         return nil, AL_Text("launcher", "mods.download.required")
     end
-    force = force or downloadChanged
+    force                     = force or downloadChanged
     local languages, revision = AL_ContentLanguages()
-    local content             = {core = languages.core, mod = languages.mod, revision = revision}
     local localePath          = _SettingsPath(mod.id, "languages")
     local previousLanguages   = _LoadTable(localePath)
+    local content             = {core = languages.core, mod = languages.mod, revision = revision}
+    if not willBeActive then
+        -- Preserve the last applied game languages when editing an inactive mod.
+        content = {core = previousLanguages.core, mod = previousLanguages.mod, revision = previousLanguages.revision}
+    end
+    if mod.localisation then
+        local selection = request.selection or previousLanguages.selection
+        if selection ~= "auto" then content.selection = selection end
+    end
     local planned             = {}
     for _, id in ipairs(active) do
         if id ~= mod.id or enabled ~= false then planned[#planned + 1] = id end
@@ -526,6 +578,10 @@ local function _ChangeMod(mod, enabled, overrides, force, active, mods, language
     if enabled and not index then planned[#planned + 1] = mod.id end
     local owners, err = _ExclusiveOwners(mods or AL_ScanMods(), planned)
     if not owners then return nil, err end
+    if willBeActive then
+        local installed, apiError = _EnsureModAPI()
+        if not installed then return nil, apiError end
+    end
     local records
     records, err = _LoadBackups(mod)
     if not records then return nil, err end
@@ -545,12 +601,13 @@ local function _ChangeMod(mod, enabled, overrides, force, active, mods, language
         return nil, reason
     end
     local ok, err             = true
-    if (enabled or index) and enabled ~= false and (changed or force) then
+    if willBeActive and (changed or force) then
         ok, err = _InstallManifest(mod, context, owners)
     elseif changed then
         context.options = previous
         ok, err = _UninstallManifest(mod, context, records, owners)
-    elseif index and (not _TablesEqual(previous, values) or not _TablesEqual(previousLanguages, content)) then
+    elseif index and (not _TablesEqual(previous, values) or previousLanguages.core ~= content.core or
+                      previousLanguages.mod ~= content.mod or previousLanguages.revision ~= content.revision) then
         ok, err = _CallHook(mod, "onApply", context)
     end
     if not ok then return failed(err) end
@@ -558,11 +615,15 @@ local function _ChangeMod(mod, enabled, overrides, force, active, mods, language
         ok, err = _SaveTable(path, values)
         if not ok then return failed(err) end
     end
-    if enabled ~= false and (index or enabled) and not _TablesEqual(previousLanguages, content) then
+    if mod.localisation and (willBeActive or changed) then
+        ok, err = _SyncModText(mod, willBeActive, content)
+        if not ok then return failed(err) end
+    end
+    if not _TablesEqual(previousLanguages, content) then
         ok, err = _SaveTable(localePath, content)
         if not ok then return failed(err) end
     end
-    if downloadChanged and enabled ~= false and (index or enabled) then
+    if downloadChanged and willBeActive then
         ok, err = _SaveTable(_SettingsPath(mod.id, "download"), {stamp = stamp})
         if not ok then return failed(err) end
     end
@@ -617,7 +678,7 @@ function AL_SyncModLanguages()
     local mods = AL_ScanMods()
     for _, mod in ipairs(mods) do
         if _ActiveIndex(active, mod.id) then
-            local ok, err = _ChangeMod(mod, nil, nil, false, active, mods, true)
+            local ok, err = _ChangeMod(mod, nil, nil, false, active, mods, {languageOnly = true})
             if not ok then AL_print("[Mods] "..mod.id..": "..tostring(err)); return false end
         end
     end
@@ -642,11 +703,14 @@ function ModalShowModManager()
     local prepared, available = {}, {}
     local ok, err = pcall(function()
         for _, mod in ipairs(mods) do
-            local values = _Options(mod, nil, _LoadTable(_SettingsPath(mod.id)))
-            local form, displayed = AL_BuildOptions(mod.options or {}, values, _WidgetValue, mod.root)
+            local values                    = _Options(mod, nil, _LoadTable(_SettingsPath(mod.id)))
+            local form, displayed           = AL_BuildOptions(mod.options or {}, values, _WidgetValue, mod.root)
+            local saved                     = mod.localisation and _LoadTable(_SettingsPath(mod.id, "languages")).selection
+            local readLanguage              = Localisation.AddSelector(mod, form, saved)
             local downloaded, stamp, update = _Downloaded(mod)
-            local activeMod = _ActiveIndex(active, mod.id) ~= nil
-            prepared[mod.id] = {mod = mod, values = values, original = _Options(mod, nil, values), displayed = displayed}
+            local activeMod                 = _ActiveIndex(active, mod.id) ~= nil
+            prepared[mod.id]                = {mod = mod, values = values, original = _Options(mod, nil, values),
+                                              displayed = displayed, readLanguage = readLanguage}
             available[#available + 1] = {
                 id = mod.id, root = mod.root, name = AL_Text(mod.root, "name", mod.name or mod.id),
                 version = tostring(mod.version or ""), tags = _ModTags(mod),
@@ -673,7 +737,8 @@ function ModalShowModManager()
         for _, mod in ipairs(mods) do
             local values = response.options and response.options[mod.id]
             if values then
-                local widgetValues = AL_ReadOptionValues(prepared[mod.id].displayed, values)
+                prepared[mod.id].selection = prepared[mod.id].readLanguage(values)
+                local widgetValues         = AL_ReadOptionValues(prepared[mod.id].displayed, values)
                 for _, shown in ipairs(prepared[mod.id].displayed) do
                     local option = shown.definition
                     prepared[mod.id].values[option.id] = _RuntimeValue(option, widgetValues[option.id])
@@ -708,7 +773,7 @@ function ModalShowModManager()
         end
         for _, mod in ipairs(ordered) do
             if response.active[mod.id] then
-                local entry = prepared[mod.id]
+                local entry               = prepared[mod.id]
                 local _, stamp = _Downloaded(mod)
                 if not previousIndex[mod.id] or not _TablesEqual(entry.original, entry.values) or
                     (stamp and stamp ~= _LoadTable(_SettingsPath(mod.id, "download")).stamp) then
@@ -741,13 +806,15 @@ function ModalShowModManager()
         end
         for _, mod in ipairs(ordered) do
             if response.active[mod.id] == false then
-                local applied, applyError = _ChangeMod(mod, false, prepared[mod.id].values, false, active, mods)
+                local entry               = prepared[mod.id]
+                local applied, applyError = _ChangeMod(mod, false, entry.values, false, active, mods, {selection = entry.selection})
                 if not applied then error(mod.id..": "..tostring(applyError)) end
             end
         end
         for _, mod in ipairs(ordered) do
             if response.active[mod.id] then
-                local applied, applyError = _ChangeMod(mod, true, prepared[mod.id].values, reapply[mod.id], active, mods)
+                local entry               = prepared[mod.id]
+                local applied, applyError = _ChangeMod(mod, true, entry.values, reapply[mod.id], active, mods, {selection = entry.selection})
                 if not applied then error(mod.id..": "..tostring(applyError)) end
             end
         end

@@ -28,6 +28,7 @@ return {
     ["rendermode.choice.2"]         = "Hardware",
     ["languagecore.title"]          = "Sprache (Hauptspiel):",
     ["languagemod.title"]           = "Sprache (Mod):",
+    ["mods.language.tooltip"]       = "Automatisch wählt zuerst die Sprache der Mod, dann die des Hauptspiels und zuletzt Englisch.",
     ["strafe.title"]                = "Verhalten der Richtungstasten:",
     ["standardstrafe.title"]        = "Tastenbelegung für Links/Rechts beim Mausblick beibehalten:",
     ["ui.title"]                    = "Benutzeroberfläche:",

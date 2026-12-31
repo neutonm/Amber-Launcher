@@ -28,6 +28,7 @@ return {
     ["rendermode.choice.2"]         = "Hardveres",
     ["languagecore.title"]          = "Nyelv (alapjáték):",
     ["languagemod.title"]           = "Nyelv (mod):",
+    ["mods.language.tooltip"]       = "Az automatikus beállítás először a mod nyelvét, majd az alapjáték nyelvét, végül az angolt használja.",
     ["strafe.title"]                = "Az iránybillentyűk működése:",
     ["standardstrafe.title"]        = "A bal és jobb gomb funkciójának megtartása egérnézetben:",
     ["ui.title"]                    = "Kezelőfelület:",

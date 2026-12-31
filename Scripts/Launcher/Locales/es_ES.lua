@@ -28,6 +28,7 @@ return {
     ["rendermode.choice.2"]         = "Hardware",
     ["languagecore.title"]          = "Idioma (juego base):",
     ["languagemod.title"]           = "Idioma (mod):",
+    ["mods.language.tooltip"]       = "Auto usa el idioma del mod, luego el del juego base y, por último, el inglés.",
     ["strafe.title"]                = "Comportamiento de las teclas de dirección:",
     ["standardstrafe.title"]        = "Mantener la función de izquierda y derecha al mirar con el ratón:",
     ["ui.title"]                    = "Interfaz:",

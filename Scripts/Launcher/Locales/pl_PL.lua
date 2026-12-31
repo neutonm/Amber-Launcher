@@ -28,6 +28,7 @@ return {
     ["rendermode.choice.2"]         = "Sprzętowy",
     ["languagecore.title"]          = "Język (gra podstawowa):",
     ["languagemod.title"]           = "Język (mod):",
+    ["mods.language.tooltip"]       = "Tryb automatyczny wybiera język moda, następnie język gry podstawowej, a na końcu angielski.",
     ["strafe.title"]                = "Działanie klawiszy kierunkowych:",
     ["standardstrafe.title"]        = "Zachowaj działanie strzałek przy rozglądaniu się myszą:",
     ["ui.title"]                    = "Interfejs:",

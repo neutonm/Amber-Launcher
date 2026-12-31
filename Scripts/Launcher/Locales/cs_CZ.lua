@@ -28,6 +28,7 @@ return {
     ["rendermode.choice.2"]         = "Hardwarový",
     ["languagecore.title"]          = "Jazyk (základní hra):",
     ["languagemod.title"]           = "Jazyk (mod):",
+    ["mods.language.tooltip"]       = "Automatická volba použije jazyk modu, poté jazyk základní hry a nakonec angličtinu.",
     ["strafe.title"]                = "Chování směrových kláves:",
     ["standardstrafe.title"]        = "Zachovat chování šipek při rozhlížení myší:",
     ["ui.title"]                    = "Rozhraní:",

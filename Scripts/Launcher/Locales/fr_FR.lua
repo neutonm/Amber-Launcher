@@ -28,6 +28,7 @@ return {
     ["rendermode.choice.2"]         = "Matériel",
     ["languagecore.title"]          = "Langue (jeu de base) :",
     ["languagemod.title"]           = "Langue (mod) :",
+    ["mods.language.tooltip"]       = "Le mode Auto utilise la langue du mod, puis celle du jeu de base et enfin l’anglais.",
     ["strafe.title"]                = "Comportement des touches de direction :",
     ["standardstrafe.title"]        = "Conserver la fonction des touches gauche/droite en vue à la souris :",
     ["ui.title"]                    = "Interface :",

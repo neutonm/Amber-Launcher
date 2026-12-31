@@ -4,7 +4,7 @@ local _Language   = "en_US"
 local _Catalogues = {}
 local _Root       = FS.PathJoin("Scripts", "Launcher")
 
-local function _Catalogue(root, language)
+function AL_LoadCatalogue(root, language)
     local path = FS.PathJoin(root, "Locales", language..".lua")
     if not _Catalogues[path] then
         local ok, texts = false, nil
@@ -23,7 +23,7 @@ function AL_GetUILanguages()
     for _, file in ipairs(FS.FilesList(FS.PathJoin(_Root, "Locales"))) do
         local code = file:match("^(%l%l_%u%u)%.lua$")
         if code then
-            languages[#languages + 1] = {code = code, name = _Catalogue(_Root, code).name or code}
+            languages[#languages + 1] = {code = code, name = AL_LoadCatalogue(_Root, code).name or code}
         end
     end
     table.sort(languages, function(a, b) return a.code < b.code end)
@@ -43,7 +43,7 @@ end
 function AL_Text(scope, key, fallback)
     local directory = scope == "launcher" and _Root or
         scope == "game" and GAME_CURRENT.scriptsPath or scope
-    local text = directory and (_Catalogue(directory, _Language)[key] or _Catalogue(directory, "en_US")[key])
+    local text = directory and (AL_LoadCatalogue(directory, _Language)[key] or AL_LoadCatalogue(directory, "en_US")[key])
     if text then return text end
     if scope == "game" then return AL_Text("launcher", key, fallback) end
     return fallback or key
