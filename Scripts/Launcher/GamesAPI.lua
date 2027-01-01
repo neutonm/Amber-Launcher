@@ -125,7 +125,7 @@ local function _WavSize(path, bytes)
     return bytes * 12 -- allow for a 128 kbps replacement track
 end
 
-local defaultMods = {"coloredbarrels", "davidsort"}
+local defaultMods = {"coloredbarrels", "davidsort", "skydome"}
 
 function AL_InstallDefaultMods()
     for _, id in ipairs(defaultMods) do
