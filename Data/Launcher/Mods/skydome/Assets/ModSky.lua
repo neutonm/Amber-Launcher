@@ -7,6 +7,7 @@ if Game.Version ~= 7 or not ffi then return end
 local haveAPI, Mod = pcall(require, "ModAPI")
 local settings = haveAPI and Mod.Settings("skydome") or {}
 Game.SunAndMoon = settings.sunAndMoon ~= false
+Game.WaterLighting = settings.waterLighting ~= false
 
 local call, u4, i4 = mem.call, mem.u4, mem.i4
 local sin, cos, sqrt = math.sin, math.cos, math.sqrt
@@ -69,13 +70,19 @@ end
 
 -- Follow the same east and west horizons as twilight. The noon arc bends
 -- south so that even the highest part is visible with MM7's limited pitch.
-local function projectBody(hour, sy, cyaw, sp, cp, cx, cy, f, left, top, right, bottom)
-    if not Game.SunAndMoon then return end
+local function bodyDirection(hour)
     local moon = hour < 5.5 or hour >= 20.5
     local t = moon and ((hour - 20.5)%24)/9 or (hour - 5.5)/15
     local arc = t*math.pi
     local altitude = moon and 0.44 or 0.71
     local dx, dy, dz = cos(arc), -sin(arc)*cos(altitude), sin(arc)*sin(altitude)
+    local visibility = clamp(dz/0.055)*(Game.Weather.Fog and 0.19 or 1-clamp(Game.Weather.Shade*0.23))
+    return moon, dx, dy, dz, visibility
+end
+
+local function projectBody(hour, sy, cyaw, sp, cp, cx, cy, f, left, top, right, bottom)
+    if not Game.SunAndMoon then return end
+    local moon, dx, dy, dz, visibility = bodyDirection(hour)
     local forward = dx*cyaw + dy*sy
     local depth = forward*cp + dz*sp
     if depth < 0.25 then return end
@@ -84,7 +91,6 @@ local function projectBody(hour, sy, cyaw, sp, cp, cx, cy, f, left, top, right, 
     local radius = f*(moon and 0.057 or 0.038)/depth
     local extent = 4*radius
     if x+extent < left or x-extent > right or y+extent < top or y-extent > bottom then return end
-    local visibility = clamp(dz/0.055)*(Game.Weather.Fog and 0.19 or 1-clamp(Game.Weather.Shade*0.23))
     if visibility <= 0 then return end
     return {moon=moon, x=x, y=y, radius=radius, extent=extent, visibility=visibility}
 end
@@ -343,6 +349,177 @@ local function enabled()
         and Map.Name ~= "out15.odm" and Game.ArmageddonTimeLeft <= 0
 end
 
+-- Reflect the dome in the terrain draw itself. MM7 renders the water below
+-- each beach *before* the land mask. A later overlay cannot separate them.
+-- Keep the texture and UVs chosen by MM7 or Terrain Water in either case.
+local water, specState
+local function prepareWater()
+    local hour = (Game.Time % const.Day)/const.Hour
+    local moon, lx, ly, lz, visibility = bodyDirection(hour)
+    if not Game.SunAndMoon then visibility = 0 end
+    local yaw, pitch = i4[0x507B78]*angle, i4[0x507B74]*angle
+    local sy, cy, sp, cp = sin(yaw), cos(yaw), sin(pitch), cos(pitch)
+    local front, side = lx*cy + ly*sy, ly*cy - lx*sy
+    local m = mem.r4
+    -- View-space reflection direction, transverse axis and world vertical.
+    m[water+4], m[water+8], m[water+12] = front*cp-lz*sp, side, -front*sp-lz*cp
+    m[water+16], m[water+20], m[water+24] = -side*cp, front, side*sp
+    m[water+28], m[water+32] = sp, cp
+    m[water+36], m[water+40], m[water+44] = 128, 2048, 2.5
+
+    -- Two small color tables shared by every vertex in this frame. Limit
+    -- their summed channels to 255 so adding the packed colors is safe.
+    local day = clamp(min(hour-4.5,21.5-hour)/2)
+    local warmth = twilight(hour)
+    local clear = Game.Weather.Fog and 0.32 or 1-clamp(Game.Weather.Shade*0.16)
+    for i = 0,128 do
+        local haze = day*clear*(1-i/128)^3
+        u4[water+48+4*i] = rgb(3+36*haze+warmth*21, 5+40*haze+warmth*8, 9+42*haze)
+    end
+    for i = 0,511 do
+        local halo = visibility/(1+i/98)^2
+        local core = visibility/(1+i/22)^2
+        u4[water+564+4*i] = rgb((moon and 34 or 101)*halo+(moon and 40 or 85)*core,
+            (moon and 43 or 56)*halo+(moon and 55 or 77)*core, (moon and 83 or 12)*halo+63*core)
+    end
+end
+
+-- Use MM7's clipped view-space vectors, including offscreen vertices. This
+-- keeps highlights continuous across shared edges without a Lua callback
+-- for every polygon. D3DTLVERTEX.specular stores fog in its high byte.
+local function waterShader()
+    return ([[
+        pushfd
+        pushad
+        mov edi, %d
+        cmp dword [edi], 0
+        je done
+        mov eax, [ebp+4]
+        cmp eax, 0x4811E5
+        je shade
+        cmp eax, 0x480D76
+        je tile
+        cmp eax, 0x481172
+        jne done
+    tile:
+        mov eax, [ebp+12]
+        test byte [eax+48], 2
+        jz done
+    shade:
+        mov ecx, [ebp+8]
+        cmp ecx, 3
+        jb done
+        cmp ecx, 12
+        ja done
+        mov esi, 0x50AA9C
+        mov ebx, 0x77E45C
+        sub esp, 4
+    vertex:
+        fld dword [esi]
+        fmul st0, st0
+        fld dword [esi+4]
+        fmul st0, st0
+        faddp
+        fld dword [esi+8]
+        fmul st0, st0
+        faddp
+        fsqrt
+        fld1
+        fdivrp
+        fld dword [esi]
+        fmul dword [edi+28]
+        fld dword [esi+8]
+        fmul dword [edi+32]
+        faddp
+        fmul st0, st1
+        fabs
+        fmul dword [edi+36]
+        fistp dword [esp]
+        mov eax, [esp]
+        cmp eax, 128
+        jbe ambient
+        mov eax, 128
+    ambient:
+        mov edx, [edi+48+eax*4]
+        fld dword [esi]
+        fmul dword [edi+4]
+        fld dword [esi+4]
+        fmul dword [edi+8]
+        faddp
+        fld dword [esi+8]
+        fmul dword [edi+12]
+        faddp
+        fmul st0, st1
+        fld1
+        fsubrp
+        fld dword [esi]
+        fmul dword [edi+16]
+        fld dword [esi+4]
+        fmul dword [edi+20]
+        faddp
+        fld dword [esi+8]
+        fmul dword [edi+24]
+        faddp
+        fmul st0, st2
+        fmul st0, st0
+        fmul dword [edi+44]
+        faddp
+        fmul dword [edi+40]
+        fabs
+        fistp dword [esp]
+        fstp st0
+        mov eax, [esp]
+        cmp eax, 511
+        ja applylight
+        add edx, [edi+564+eax*4]
+    applylight:
+        and dword [ebx], 0xFF000000
+        or [ebx], edx
+        add esi, 48
+        add ebx, 32
+        dec ecx
+        jnz vertex
+        add esp, 4
+    done:
+        popad
+        popfd
+    ]]):format(water)
+end
+
+local function lightTerrain(_, original)
+    if not Game.WaterLighting or Game.RendererD3D == 0 or not enabled() then return original() end
+    local dev = u4[Game.RendererD3D+56]
+    if dev == 0 or not pcall(prepareWater) then return original() end
+    local vt = u4[dev]
+    local set = u4[vt+88]
+    if call(u4[vt+84],0,dev,29,specState) ~= 0 then return original() end
+    local old = u4[specState]
+    if old == 0 and call(set,0,dev,29,1) ~= 0 then return original() end
+    u4[water] = 1
+    local result = original()
+    u4[water] = 0
+    if old == 0 then call(set,0,dev,29,old) end
+    return result
+end
+
+local function installWater()
+    local terrain = 0x47F5CA
+    if u4[terrain] ~= 0x83EC8B55 or mem.u2[terrain+4] ~= 0x68EC then return end
+    for _,site in ipairs{0x480D71,0x48116D,0x4811E0,0x48120E} do
+        if mem.u1[site] ~= 0xE8 or site+5+i4[site+1] ~= 0x4A264C then return end
+    end
+    for _,site in ipairs{0x4A297B,0x4A2CA8} do
+        if mem.u1[site] ~= 0x68 or u4[site+1] ~= 0x77E448 or u4[site+6] ~= 452 then return end
+    end
+    water = mem.StaticAlloc(564 + 512*4)
+    u4[water] = 0
+    specState = mem.StaticAlloc(4)
+    local code = waterShader()
+    mem.asmhook(0x4A297B,code)
+    mem.asmhook(0x4A2CA8,code)
+    mem.hookfunction(terrain,0,0,lightTerrain)
+end
+
 local function sampleSky(x, cx, f, up, forward, z, sy, cyaw, dip, east)
     local side = (x - cx)/f
     local inv = 1/sqrt(1 + up*up + side*side)
@@ -452,6 +629,7 @@ function events.GameInitialized2()
     end
     if not Game.PatchOptions.Present("RenderRectLeft") then return end
     if mem.u1[skyCall] ~= 0xE8 or skyCall + 5 + i4[skyCall+1] ~= 0x479547 then return end
+    installWater()
     mem.hookcall(skyCall, 0, 0, function(_, original)
         local ok, drawn = pcall(draw)
         if ok and drawn then return 0 end
